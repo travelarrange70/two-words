@@ -167,6 +167,8 @@ export function mountSocialPanel(
   callbacks: {
     onSendChat: (text: string) => void;
     onSendEmote: (emote: string) => void;
+    onDropBeacon?: () => void;
+    onSendCrewInvite?: () => void;
   }
 ): SocialPanelController {
   if (!document.getElementById('tw-social-panel-styles')) {
@@ -193,8 +195,8 @@ export function mountSocialPanel(
         <div class="tw-social-emotes">
           <button class="tw-emote-btn" data-emote="⚔️ Ahoy!" type="button">⚔️ Ahoy</button>
           <button class="tw-emote-btn" data-emote="🏴‍☠️ Rally!" type="button">🏴‍☠️ Rally</button>
-          <button class="tw-emote-btn" data-emote="💎 Loot Here!" type="button">💎 Loot</button>
-          <button class="tw-emote-btn" data-emote="🔥 GG!" type="button">🔥 GG</button>
+          <button class="tw-emote-btn" id="tw-drop-beacon" type="button">📍 Beacon</button>
+          <button class="tw-emote-btn" id="tw-crew-invite" type="button">🤝 Crew</button>
         </div>
         <div class="tw-social-input-row">
           <input class="tw-social-input" id="tw-social-input" type="text" placeholder="Message fleet..." maxlength="160" />
@@ -271,12 +273,22 @@ export function mountSocialPanel(
     if (e.key === 'Enter') submitChat();
   });
 
-  root.querySelectorAll('.tw-emote-btn').forEach((btn) => {
+  root.querySelectorAll('.tw-emote-btn[data-emote]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const emote = (btn as HTMLElement).dataset.emote ?? '⚔️ Ahoy!';
       callbacks.onSendEmote(emote);
       appendMsgElement('system', `${escapeHtml(profile.displayName)} signaled ${escapeHtml(emote)}`);
     });
+  });
+
+  root.querySelector('#tw-drop-beacon')?.addEventListener('click', () => {
+    callbacks.onDropBeacon?.();
+    appendMsgElement('system', `📍 ${escapeHtml(profile.displayName)} dropped a shared Treasure Beacon!`);
+  });
+
+  root.querySelector('#tw-crew-invite')?.addEventListener('click', () => {
+    callbacks.onSendCrewInvite?.();
+    appendMsgElement('system', `🤝 ${escapeHtml(profile.displayName)} sent a Crew Invite to the fleet!`);
   });
 
   const refreshLeaderboard = () => {

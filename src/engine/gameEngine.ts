@@ -231,6 +231,10 @@ export class GameEngine {
     this.entityManager.removeEntity(id);
   }
 
+  spawnBeacon(lat: number, lng: number, label: string, id = `beacon_${Date.now()}`): void {
+    this.entityManager.upsertBeacon({ id, lat, lng, label }, DEFAULT_ORIGIN);
+  }
+
   dispose(): void {
     this.running = false;
     this.gps.stop();

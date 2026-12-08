@@ -27,6 +27,17 @@ mountPlayerSetup(appRoot, (profile) => {
       fleetSocket?.sendEmote(emote);
       activeHud?.updateStatus(`📣 ${profile.displayName}: ${emote}`);
     },
+    onDropBeacon: () => {
+      const { latitude, longitude } = profile.geoCoordinates;
+      const label = `${profile.displayName}'s Beacon`;
+      activeEngine?.spawnBeacon(latitude, longitude, label);
+      fleetSocket?.sendBeacon(latitude, longitude, label);
+      activeHud?.updateStatus(`📍 Shared Treasure Beacon dropped!`);
+    },
+    onSendCrewInvite: () => {
+      fleetSocket?.sendCrewInvite(`${profile.displayName}'s Crew`);
+      activeHud?.updateStatus(`🤝 Crew Invite broadcast to fleet!`);
+    },
   });
 
   activeEngine = new GameEngine(appRoot, profile, {
@@ -75,6 +86,15 @@ mountPlayerSetup(appRoot, (profile) => {
     onEmote: (evt) => {
       activeSocial?.appendSystemNotice(`${evt.name} signaled ${evt.emote}`);
       activeHud?.updateStatus(`📣 ${evt.name}: ${evt.emote}`);
+    },
+    onBeacon: (evt) => {
+      activeEngine?.spawnBeacon(evt.lat, evt.lng, evt.label, evt.id);
+      activeSocial?.appendSystemNotice(`📍 ${evt.name} dropped a Treasure Beacon!`);
+      activeHud?.updateStatus(`📍 ${evt.name} dropped a Treasure Beacon!`);
+    },
+    onCrewInvite: (evt) => {
+      activeSocial?.appendSystemNotice(`🤝 ${evt.fromName} invited you to join ${evt.crewName}!`);
+      activeHud?.updateStatus(`🤝 Crew Invite from ${evt.fromName}`);
     },
   });
 

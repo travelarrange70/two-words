@@ -397,6 +397,33 @@ export class EntityManager {
     return group;
   }
 
+  upsertBeacon(
+    beacon: { id: string; lat: number; lng: number; label: string },
+    origin: GeoCoordinates = DEFAULT_ORIGIN
+  ): void {
+    const geo: GeoCoordinates = { latitude: beacon.lat, longitude: beacon.lng, altitudeMeters: 0 };
+    const now = Date.now();
+    const node: MapNodeEntity = {
+      id: beacon.id,
+      category: 'map_node',
+      name: beacon.label,
+      geoCoordinates: geo,
+      worldCoordinates: geoToWorld3D(geo, origin),
+      state: 'active',
+      boundingRadiusMeters: 6,
+      createdAtTimestamp: now,
+      lastStateChangeTimestamp: now,
+      metadata: { isSharedBeacon: true },
+      nodeType: 'lighthouse',
+      controllingFaction: 'black_flag_corsairs',
+      captureProgressPercent: 100,
+      defenseRating: 0,
+      interactionRadiusMeters: 12,
+      connectedNodeIds: [],
+    };
+    this.spatialIndex.insert(node);
+  }
+
   dispose(): void {
     for (const mesh of this.meshes.values()) {
       this.scene.remove(mesh);

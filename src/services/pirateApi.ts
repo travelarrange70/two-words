@@ -101,6 +101,23 @@ export interface FleetEmoteEvent {
   timestamp: number;
 }
 
+export interface FleetBeaconEvent {
+  id: string;
+  playerId: string;
+  name: string;
+  lat: number;
+  lng: number;
+  label: string;
+  timestamp: number;
+}
+
+export interface FleetCrewInviteEvent {
+  fromPlayerId: string;
+  fromName: string;
+  crewName: string;
+  timestamp: number;
+}
+
 export interface FleetSocketCallbacks {
   onRoster?: (peers: FleetPeer[]) => void;
   onPeerJoined?: (peer: FleetPeer) => void;
@@ -108,6 +125,8 @@ export interface FleetSocketCallbacks {
   onPeerLeft?: (playerId: string) => void;
   onChat?: (msg: FleetChatMessage) => void;
   onEmote?: (evt: FleetEmoteEvent) => void;
+  onBeacon?: (evt: FleetBeaconEvent) => void;
+  onCrewInvite?: (evt: FleetCrewInviteEvent) => void;
 }
 
 export class FleetSocketClient {
@@ -161,6 +180,23 @@ export class FleetSocketClient {
             emote: String(msg.emote),
             timestamp: msg.timestamp ?? Date.now(),
           });
+        } else if (msg.type === 'fleet_beacon' && typeof msg.lat === 'number' && typeof msg.lng === 'number') {
+          callbacks.onBeacon?.({
+            id: msg.id ?? `beacon_${Date.now()}`,
+            playerId: msg.playerId ?? 'unknown',
+            name: msg.name ?? 'Pirate',
+            lat: msg.lat,
+            lng: msg.lng,
+            label: msg.label ?? 'Treasure Beacon',
+            timestamp: msg.timestamp ?? Date.now(),
+          });
+        } else if (msg.type === 'crew_invite') {
+          callbacks.onCrewInvite?.({
+            fromPlayerId: msg.fromPlayerId ?? 'unknown',
+            fromName: msg.fromName ?? 'Captain',
+            crewName: msg.crewName ?? 'Corsair Crew',
+            timestamp: msg.timestamp ?? Date.now(),
+          });
         }
       } catch {
         // Ignore malformed WS frames
@@ -178,6 +214,14 @@ export class FleetSocketClient {
 
   sendEmote(emote: string): void {
     this.send({ type: 'fleet_emote', emote, timestamp: Date.now() });
+  }
+
+  sendBeacon(lat: number, lng: number, label: string): void {
+    this.send({ type: 'fleet_beacon', lat, lng, label, timestamp: Date.now() });
+  }
+
+  sendCrewInvite(crewName: string): void {
+    this.send({ type: 'crew_invite', crewName, timestamp: Date.now() });
   }
 
   disconnect(): void {
