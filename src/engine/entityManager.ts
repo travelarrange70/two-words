@@ -215,6 +215,7 @@ export class EntityManager {
     const mesh = this.meshes.get(id);
     if (mesh) {
       this.scene.remove(mesh);
+      this.disposeObject3D(mesh);
       this.meshes.delete(id);
     }
   }
@@ -234,6 +235,20 @@ export class EntityManager {
       }
     }
     return best;
+  }
+
+  private disposeObject3D(obj: THREE.Object3D): void {
+    obj.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      mesh.geometry?.dispose();
+      const mat = mesh.material;
+      if (Array.isArray(mat)) {
+        mat.forEach((m) => m.dispose());
+      } else if (mat) {
+        (mat as THREE.SpriteMaterial).map?.dispose?.();
+        mat.dispose();
+      }
+    });
   }
 
   private createAnimeBillboardSprite(label: string, accentHex: string): THREE.Sprite {
