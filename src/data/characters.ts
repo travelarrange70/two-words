@@ -1,0 +1,206 @@
+import type { FactionId, PlayerProfile } from '../../types/gameEntities';
+
+export interface AnimeCharacterPreset {
+  id: string;
+  name: string;
+  title: string;
+  faction: FactionId;
+  factionLabel: string;
+  shipClass: PlayerProfile['avatarModelType'];
+  shipLabel: string;
+  accentHex: string;
+  secondaryHex: string;
+  signatureAbility: string;
+  bio: string;
+  stats: PlayerProfile['stats'];
+  loadout: PlayerProfile['loadout'];
+  portraitSvg: string;
+}
+
+export const ANIME_CHARACTERS: AnimeCharacterPreset[] = [
+  {
+    id: 'kaelen',
+    name: 'Kaelen Vance',
+    title: 'Crimson Tide',
+    faction: 'black_flag_corsairs',
+    factionLabel: 'Black Flag Corsairs',
+    shipClass: 'corsair_frigate',
+    shipLabel: 'Corsair Frigate',
+    accentHex: '#f59e0b',
+    secondaryHex: '#ef4444',
+    signatureAbility: 'Inferno Broadside',
+    bio: 'A daring corsair prodigy who rides stormfronts with twin-linked incendiary cannons.',
+    stats: {
+      hp: 110,
+      maxHp: 110,
+      attackPower: 32,
+      defenseRating: 14,
+      sailingSpeedKnots: 15,
+      stealthBonus: 6
+    },
+    loadout: {
+      primaryWeapon: 'Inferno Twin-Cannons',
+      secondaryWeapon: 'Chain Shot',
+      hullArmor: 'Reinforced Ironwood',
+      figurehead: 'Crimson Wyvern',
+      sailEmblem: 'black_flag_corsairs'
+    },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bg-kaelen" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#450a0a"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="14" fill="url(#bg-kaelen)"/>
+      <path d="M22 120 C25 88, 95 88, 98 120 Z" fill="#1e1b4b"/>
+      <path d="M40 92 L60 112 L80 92" fill="#dc2626" stroke="#fbbf24" stroke-width="2"/>
+      <ellipse cx="60" cy="56" rx="22" ry="26" fill="#fde68a"/>
+      <path d="M36 46 Q60 20 84 46 L88 64 Q76 42 60 44 Q44 42 32 64 Z" fill="#b91c1c"/>
+      <path d="M34 40 L60 14 L86 40 L74 44 L46 44 Z" fill="#0f172a" stroke="#f59e0b" stroke-width="2"/>
+      <ellipse cx="51" cy="57" rx="4" ry="5" fill="#0f172a"/>
+      <circle cx="52" cy="55" r="1.5" fill="#fff"/>
+      <path d="M64 55 L75 59 M64 59 L75 55" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M53 70 Q60 75 68 69" fill="none" stroke="#991b1b" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`
+  },
+  {
+    id: 'seraphina',
+    name: 'Seraphina Lin',
+    title: 'Azure Gale',
+    faction: 'royal_armada',
+    factionLabel: 'Royal Armada',
+    shipClass: 'royal_galleon',
+    shipLabel: 'Royal Galleon',
+    accentHex: '#38bdf8',
+    secondaryHex: '#3b82f6',
+    signatureAbility: 'Aegis Tempest',
+    bio: 'Fleet tactician of the Azure Armada, commanding fortified galleons with pinpoint precision.',
+    stats: {
+      hp: 135,
+      maxHp: 135,
+      attackPower: 26,
+      defenseRating: 24,
+      sailingSpeedKnots: 12,
+      stealthBonus: 4
+    },
+    loadout: {
+      primaryWeapon: 'Royal Culverins',
+      secondaryWeapon: 'Aegis Ward',
+      hullArmor: 'Gilded Steel Plating',
+      figurehead: 'Sapphire Phoenix',
+      sailEmblem: 'royal_armada'
+    },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bg-sera" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#082f49"/>
+          <stop offset="100%" stop-color="#38bdf8"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="14" fill="url(#bg-sera)"/>
+      <path d="M20 120 C24 86, 96 86, 100 120 Z" fill="#0f172a"/>
+      <path d="M38 92 L60 108 L82 92" fill="#e0f2fe" stroke="#38bdf8" stroke-width="2"/>
+      <ellipse cx="60" cy="56" rx="21" ry="25" fill="#ffedd5"/>
+      <path d="M32 54 Q34 22 60 22 Q86 22 88 54 L92 86 Q80 62 60 44 Q40 62 28 86 Z" fill="#0284c7"/>
+      <circle cx="51" cy="56" r="4" fill="#0369a1"/>
+      <circle cx="69" cy="56" r="4" fill="#0369a1"/>
+      <circle cx="52" cy="54.5" r="1.5" fill="#fff"/>
+      <circle cx="70" cy="54.5" r="1.5" fill="#fff"/>
+      <path d="M54 69 Q60 73 66 69" fill="none" stroke="#be123c" stroke-width="2" stroke-linecap="round"/>
+      <path d="M44 28 L60 18 L76 28" fill="none" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+    </svg>`
+  },
+  {
+    id: 'vexia',
+    name: 'Vexia Thorne',
+    title: 'Abyssal Whisper',
+    faction: 'kraken_syndicate',
+    factionLabel: 'Kraken Syndicate',
+    shipClass: 'kraken_brigantine',
+    shipLabel: 'Kraken Brigantine',
+    accentHex: '#a855f7',
+    secondaryHex: '#22d3ee',
+    signatureAbility: 'Void Maelstrom',
+    bio: 'Arcane navigator who bends deep-sea currents and strikes unseen from the mist.',
+    stats: {
+      hp: 95,
+      maxHp: 95,
+      attackPower: 30,
+      defenseRating: 13,
+      sailingSpeedKnots: 16,
+      stealthBonus: 18
+    },
+    loadout: {
+      primaryWeapon: 'Abyssal Harpoons',
+      secondaryWeapon: 'Mist Veil',
+      hullArmor: 'Obsidian Barnacle Hull',
+      figurehead: 'Kraken Idol',
+      sailEmblem: 'kraken_syndicate'
+    },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bg-vexia" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2e1065"/>
+          <stop offset="100%" stop-color="#a855f7"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="14" fill="url(#bg-vexia)"/>
+      <path d="M22 120 C26 88, 94 88, 98 120 Z" fill="#1e1b4b"/>
+      <path d="M42 94 L60 112 L78 94" fill="#6b21a8" stroke="#22d3ee" stroke-width="2"/>
+      <ellipse cx="60" cy="56" rx="21" ry="25" fill="#f3e8ff"/>
+      <path d="M34 52 Q36 20 60 20 Q84 20 86 52 L88 78 Q72 46 60 42 Q48 46 32 78 Z" fill="#4c1d95"/>
+      <ellipse cx="51" cy="56" rx="4" ry="4.5" fill="#22d3ee"/>
+      <ellipse cx="69" cy="56" rx="4" ry="4.5" fill="#22d3ee"/>
+      <circle cx="52" cy="54.5" r="1.4" fill="#fff"/>
+      <circle cx="70" cy="54.5" r="1.4" fill="#fff"/>
+      <path d="M55 70 Q60 72 65 70" fill="none" stroke="#7e22ce" stroke-width="2" stroke-linecap="round"/>
+    </svg>`
+  },
+  {
+    id: 'kuro',
+    name: 'Kuro Hayabusa',
+    title: 'Ironclad Ronin',
+    faction: 'neutral',
+    factionLabel: 'Freebooter Guild',
+    shipClass: 'skiff_scout',
+    shipLabel: 'Skiff Scout',
+    accentHex: '#10b981',
+    secondaryHex: '#94a3b8',
+    signatureAbility: 'Gale Slash',
+    bio: 'A swift freebooter scout who outmaneuvers entire fleets on a razor-sharp skiff.',
+    stats: {
+      hp: 100,
+      maxHp: 100,
+      attackPower: 28,
+      defenseRating: 16,
+      sailingSpeedKnots: 19,
+      stealthBonus: 14
+    },
+    loadout: {
+      primaryWeapon: 'Tempest Swivel Gun',
+      secondaryWeapon: 'Grapple Hook',
+      hullArmor: 'Lightweight Bamboo-Steel',
+      figurehead: 'Emerald Falcon',
+      sailEmblem: 'neutral'
+    },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="bg-kuro" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#064e3b"/>
+          <stop offset="100%" stop-color="#10b981"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="14" fill="url(#bg-kuro)"/>
+      <path d="M22 120 C26 88, 94 88, 98 120 Z" fill="#0f172a"/>
+      <path d="M40 94 L60 110 L80 94" fill="#065f46" stroke="#34d399" stroke-width="2"/>
+      <ellipse cx="60" cy="56" rx="21" ry="25" fill="#fed7aa"/>
+      <path d="M35 48 L48 22 L60 32 L72 22 L85 48 L80 58 Q60 40 40 58 Z" fill="#0f172a"/>
+      <ellipse cx="51" cy="57" rx="3.8" ry="4.2" fill="#0f172a"/>
+      <ellipse cx="69" cy="57" rx="3.8" ry="4.2" fill="#0f172a"/>
+      <circle cx="52" cy="55.5" r="1.4" fill="#34d399"/>
+      <circle cx="70" cy="55.5" r="1.4" fill="#34d399"/>
+      <path d="M54 70 L66 70" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>`
+  }
+];

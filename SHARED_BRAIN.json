@@ -1,0 +1,187 @@
+{
+  "version": "1.0.0",
+  "project": "TwoWords",
+  "projectPath": "C:\\Users\\x\\Desktop\\TwoWords",
+  "updatedAt": "2026-11-30T16:40:00-08:00",
+  "activeGoal": "Deep player immersion via unified Web + Unity 3D AR & real-time shared brain coordination across AI agents and human developer",
+  "currentFileLock": {
+    "file": null,
+    "lockedBy": null,
+    "lockedAt": null,
+    "purpose": null
+  },
+  "connectedAgents": {
+    "user": {
+      "name": "User",
+      "role": "Creator / Lead Architect",
+      "status": "online",
+      "activeTool": "VisualStudio / Unity"
+    },
+    "antigravity": {
+      "name": "Antigravity",
+      "role": "Full-Stack & Systems Agent",
+      "status": "online",
+      "activeTool": "Antigravity IDE"
+    },
+    "claude": {
+      "name": "Claude Code",
+      "role": "Architecture & Logic Agent",
+      "status": "standby",
+      "activeTool": "CLI"
+    },
+    "gemini": {
+      "name": "Gemini CLI",
+      "role": "Cartography & Multimodal Agent",
+      "status": "standby",
+      "activeTool": "CLI"
+    },
+    "unity": {
+      "name": "Unity Editor Bridge",
+      "role": "3D Immersion Engine & Live AR Engine",
+      "status": "listening",
+      "activeTool": "Unity 2022/2023"
+    }
+  },
+  "recentEvents": [
+    {
+      "timestamp": "2026-11-29T21:42:00-08:00",
+      "agent": "Antigravity",
+      "action": "Initialized shared brain and collaborative file locking system"
+    },
+    {
+      "timestamp": "2026-11-29T21:43:20-08:00",
+      "agent": "User",
+      "action": "LOCKED 'index.html' (Testing Lock)"
+    },
+    {
+      "timestamp": "2026-11-29T21:43:20-08:00",
+      "agent": "User",
+      "action": "UNLOCKED 'index.html'"
+    },
+    {
+      "timestamp": "2026-11-29T21:44:53-08:00",
+      "agent": "Antigravity",
+      "action": "LOCKED 'index.html' (Restore view mode selector button for Playwright E2E and UI navigation)"
+    },
+    {
+      "timestamp": "2026-11-29T21:46:36-08:00",
+      "agent": "Antigravity",
+      "action": "UNLOCKED index.html"
+    },
+    {
+      "timestamp": "2026-11-29T21:46:37-08:00",
+      "agent": "Antigravity",
+      "action": "Verified 9/9 passing Playwright E2E tests and unlocked index.html"
+    },
+    {
+      "timestamp": "2026-11-30T07:09:24-08:00",
+      "agent": "Antigravity",
+      "action": "LOCKED server/pirateServer.js (Add multiplayer fleet events & unified Unity/Web AR sync)"
+    },
+    {
+      "timestamp": "2026-11-30T07:10:05-08:00",
+      "agent": "Antigravity",
+      "action": "UNLOCKED server/pirateServer.js"
+    },
+    {
+      "timestamp": "2026-11-30T07:10:25-08:00",
+      "agent": "Antigravity",
+      "action": "LOCKED TwoWords/Assets/Scripts/PirateFleetARSync.cs (Create Unity 3D AR Pirate Fleet & World Event sync component)"
+    },
+    {
+      "timestamp": "2026-11-30T07:11:02-08:00",
+      "agent": "Antigravity",
+      "action": "UNLOCKED TwoWords/Assets/Scripts/PirateFleetARSync.cs"
+    },
+    {
+      "timestamp": "2026-11-30T07:11:53-08:00",
+      "agent": "Antigravity",
+      "action": "Added Multiplayer Fleet Events (/api/fleet/events, spawn, engage) & unified Web/Unity peer sync in pirateServer.js, created PirateFleetARSync.cs for Unity 3D AR Geospatial anchors, verified E2E + API tests"
+    },
+    {
+      "timestamp": "2026-11-30T07:29:49-08:00",
+      "agent": "Antigravity",
+      "action": "LOCKED js/pirateFleetSync.js (Integrate Fleet World Events map markers, HUD raids & engagement buttons)"
+    },
+    {
+      "timestamp": "2026-11-30T07:30:58-08:00",
+      "agent": "Antigravity",
+      "action": "UNLOCKED js/pirateFleetSync.js"
+    },
+    {
+      "timestamp": "2026-11-30T07:31:36-08:00",
+      "agent": "Antigravity",
+      "action": "LOCKED js/pirateEngine.js (Add specialized ammo selector (Greek Fire, Chain Shot, Mortar) & damage balancing)"
+    },
+    {
+      "timestamp": "2026-11-30T07:32:31-08:00",
+      "agent": "Antigravity",
+      "action": "UNLOCKED js/pirateEngine.js"
+    },
+    {
+      "timestamp": "2026-11-30T07:33:18-08:00",
+      "agent": "Antigravity",
+      "action": "LOCKED TwoWords/Assets/Scripts/Editor/GeospatialCreatorSceneSetup.cs (Register PirateFleetARSync component into GeospatialCreatorSceneSetup)"
+    },
+    {
+      "timestamp": "2026-11-30T07:33:27-08:00",
+      "agent": "Antigravity",
+      "action": "UNLOCKED TwoWords/Assets/Scripts/Editor/GeospatialCreatorSceneSetup.cs"
+    },
+    {
+      "timestamp": "2026-11-30T07:35:52-08:00",
+      "agent": "Antigravity",
+      "action": "Completed all 4 tasks: (1) Web UI for Fleet World Events, (2) Specialized ammo balancing (Iron Shot, Chain Shot, Greek Fire), (3) Unity 3D AR sync integration, (4) E2E verification & git commits."
+    },
+    {
+      "timestamp": "2026-11-30T09:39:12-08:00",
+      "agent": "Antigravity",
+      "action": "LOCKED Start-TwoWordsEnvironment.ps1 (Update one-click launcher to start pirateServer, vite, browser and unity)"
+    },
+    {
+      "timestamp": "2026-11-30T09:39:37-08:00",
+      "agent": "Antigravity",
+      "action": "UNLOCKED Start-TwoWordsEnvironment.ps1"
+    },
+    {
+      "timestamp": "2026-11-30T16:40:00-08:00",
+      "agent": "Antigravity",
+      "action": "Fixed View Mode buttons: unhid #btn-toggle-viewmode & #ar-mode-menu, resolved z-index stacking with #xp-bar (30000 vs 10002), removed duplicate hidden stubs, properly closed unclosed daily-challenge-chip div, restored AR mode sliding chip strip (#ar-mode-strip), verified 9/9 button E2E and 9/9 view modes tests pass"
+    },
+    {
+      "timestamp": "2026-12-02T00:52:00-08:00",
+      "agent": "Antigravity",
+      "action": "Fixed AR view modes in index.html: (1) hid #ar-scanning-overlay by default and decoupled triggerVPSCalibration() from awaiting requestOrientationPermission(), (2) added 6s getUserMedia timeout + desktop no-camera fallback and removed double selectARMode() race, (3) added applyThreeARTheme() so Daylight 3D, Pirate Sea Chart, Night Radar, and Cyber 3D City are visually distinct, (4) fixed 3D pirate flagship hull/sail/lantern/wake orientation, yaw rotation, and pulled camera back (16.5m, y=9.5), (5) enforced StreetViewSource.OUTDOOR in checkAndActivateStreetView()."
+    },
+    {
+      "timestamp": "2026-12-02T21:56:00-08:00",
+      "agent": "Antigravity",
+      "action": "Completed multi-agent audit fixes: (1) reconstructed js/mmoGameViewEngine.js to fix SyntaxError at line 58 and duplicate nested IIFE, (2) fixed index.html #bottom-nav inverted toggle, First Person AR 3D overlay + eye-level camera + dropdown highlight, #ar-gmaps-badge-txt caret preservation, #ar-joystick-wrap display override, 3D pickup rotation & reward credits, reapplyRadarMask(), and satellite/streetview MapLibre sync, (3) updated js/pirateFleetSync.js port routing (5173/8000->3001) & #fleet-online-chip click handler, (4) guarded Stripe null checks (503) in server/pirateServer.js. Verified 18 JS files + 4 inline scripts with 0 syntax errors."
+    }
+  ],
+  "sharedMemory": {
+    "worldState": {
+      "originGPS": {
+        "lat": 37.804456,
+        "lng": -122.271356,
+        "city": "Oakland, CA"
+      },
+      "activeModes": [
+        "mmo",
+        "cyber",
+        "realmap",
+        "firstperson",
+        "streetview",
+        "satellite",
+        "camera"
+      ],
+      "unityIntegration": "Cesium 3D Tiles + ARCore Geospatial + WebXR Bridge"
+    },
+    "keyRules": [
+      "Only edit one file at a time per agent to avoid collisions.",
+      "Check or acquire file lock in SHARED_BRAIN.json before large refactors.",
+      "Release file lock immediately when done and log completed action to recentEvents.",
+      "Preserve all 7 view modes and existing 3D GIS cartography."
+    ]
+  }
+}

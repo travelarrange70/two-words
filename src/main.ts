@@ -1,0 +1,91 @@
+import { GameEngine } from './engine/gameEngine';
+import { FleetSocketClient, pirateApi } from './services/pirateApi';
+import { mountAnimeHud, type AnimeHudController } from './ui/animeHud';
+import { mountPlayerSetup } from './ui/playerSetup';
+
+const appRoot = document.getElementById('app') || document.body;
+const hudBar = document.getElementById('hud-bar');
+
+let activeEngine: GameEngine | null = null;
+let activeHud: AnimeHudController | null = null;
+let fleetSocket: FleetSocketClient | null = null;
+let syncTimer: number | null = null;
+
+mountPlayerSetup(appRoot, (profile) => {
+  const twoWords = (profile as typeof profile & { twoWords?: string }).twoWords ?? 'crimson tide';
+  if (hudBar) hudBar.style.display = 'none';
+  activeHud?.destroy();
+  activeHud = mountAnimeHud(appRoot, profile);
+  activeHud.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
+
+  activeEngine = new GameEngine(appRoot, profile, {
+    onDoubloonsChanged: (doubloons, collected) => {
+      activeHud?.updateDoubloons(doubloons, collected);
+      pirateApi.reportLoot(profile.id, collected.id, collected.valueDoubloons).catch(() => {
+        // Offline / local-only mode
+      });
+    },
+    onStatusChanged: (statusText) => {
+      activeHud?.updateStatus(statusText);
+    }
+  });
+  activeEngine.start();
+
+  pirateApi
+    .getBuildings()
+    .then((res) => {
+      res.buildings?.slice(0, 40).forEach((b) => activeEngine?.upsertBuilding(b));
+    })
+    .catch(() => {
+      // Offline / local-only mode
+    });
+
+  const initialPayload = {
+    playerId: profile.id,
+    name: profile.displayName,
+    lat: profile.geoCoordinates.latitude,
+    lng: profile.geoCoordinates.longitude,
+    altitude: profile.geoCoordinates.altitudeMeters ?? 0,
+    heading: 0,
+    ship: profile.avatarModelType,
+    faction: profile.faction,
+    platform: 'web',
+  };
+
+  fleetSocket?.disconnect();
+  fleetSocket = new FleetSocketClient();
+  fleetSocket.connect(initialPayload, {
+    onRoster: (peers) => peers.forEach((p) => activeEngine?.upsertPeer(p)),
+    onPeerJoined: (peer) => activeEngine?.upsertPeer(peer),
+    onPeerMoved: (playerId, lat, lng, heading) =>
+      activeEngine?.upsertPeer({ id: playerId, name: playerId, lat, lng, heading }),
+    onPeerLeft: (playerId) => activeEngine?.removePeer(playerId),
+  });
+
+  if (syncTimer !== null) window.clearInterval(syncTimer);
+  syncTimer = window.setInterval(() => {
+    const lat = profile.geoCoordinates.latitude;
+    const lng = profile.geoCoordinates.longitude;
+    fleetSocket?.sendPosition(lat, lng, 0);
+    pirateApi
+      .syncFleet({
+        playerId: profile.id,
+        name: profile.displayName,
+        lat,
+        lng,
+        altitude: profile.geoCoordinates.altitudeMeters ?? 0,
+        heading: 0,
+        ship: profile.avatarModelType,
+        faction: profile.faction,
+        platform: 'web',
+      })
+      .then((res) => {
+        res.peers?.forEach((p) => {
+          if (p.id !== profile.id) activeEngine?.upsertPeer(p);
+        });
+      })
+      .catch(() => {
+        // Offline / local-only mode
+      });
+  }, 3000);
+});

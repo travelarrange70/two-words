@@ -1,0 +1,2325 @@
+/* ============================================================
+   MMORPG GAMEVIEW MODE & HIGH-FANTASY / ANIME HUD OVERHAUL
+   TWOWORDS AR-RPG OVERWORLD & ENCOUNTER VISUAL SYSTEM
+   Modeled after:
+   - Pokémon GO: Bright, high-contrast stylized overworld & clean peripheral HUD
+   - Monster Hunter Now: Action-RPG encounter framing, resource nodes & gear forge
+   - Jurassic World Alive: Camera-grounded AR battle mode & status bars
+   - Orna / Ingress: Territory control beacons & RPG stat progression
+   ============================================================ */
+
+/* Root MMORPG Palette & Design Tokens */
+:root {
+  --mmo-gold: #fbbf24;
+  --mmo-gold-dark: #b45309;
+  --mmo-hp-red: #ef4444;
+  --mmo-hp-dark: #7f1d1d;
+  --mmo-mp-blue: #3b82f6;
+  --mmo-mp-dark: #1e3a8a;
+  --mmo-exp-purple: #a855f7;
+  --mmo-stamina-green: #10b981;
+  --mmo-glass-bg: rgba(12, 17, 29, 0.82);
+  --mmo-glass-border: rgba(251, 191, 36, 0.35);
+  --mmo-glass-border-cyan: rgba(0, 229, 255, 0.4);
+  --mmo-font-serif: 'Cinzel', 'Trajan Pro', Georgia, serif;
+  --rpg-gold: #fbbf24;
+  --rpg-gold-glow: rgba(251, 191, 36, 0.45);
+  --rpg-emerald: #10b981;
+  --rpg-cyan: #06b6d4;
+  --rpg-sky: #38bdf8;
+  --rpg-crimson: #ef4444;
+  --rpg-violet: #8b5cf6;
+  --rpg-surface: rgba(12, 18, 32, 0.86);
+  --rpg-surface-bright: rgba(248, 250, 252, 0.94);
+  --rpg-border: rgba(255, 255, 255, 0.16);
+  --rpg-border-gold: rgba(251, 191, 36, 0.5);
+  --rpg-font-display: 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --rpg-font-serif: 'Cinzel', Georgia, serif;
+}
+
+/* Screen Flash Vignettes (Diegetic Feedback) */
+/* Vibrant Stylized Overworld Map Filter (Pokémon GO / MH Now Daylight-Fantasy Feel) */
+body.mmo-overworld-active #ar-realmap-3d .maplibregl-canvas {
+  filter: saturate(1.38) contrast(1.06) brightness(1.05);
+}
+
+/* Diegetic Screen Vignettes */
+#mmo-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  transition: opacity 0.4s ease;
+  opacity: 0;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 999;
+  transition: opacity 0.35s ease;
+  opacity: 0;
+}
+
+#mmo-vignette.damage {
+  background: radial-gradient(circle at center, transparent 40%, rgba(239, 68, 68, 0.45) 100%);
+  background: radial-gradient(circle at center, transparent 42%, rgba(239, 68, 68, 0.55) 100%);
+  opacity: 1;
+}
+
+#mmo-vignette.level-up {
+  background: radial-gradient(circle at center, transparent 35%, rgba(251, 191, 36, 0.5) 100%);
+  background: radial-gradient(circle at center, transparent 35%, rgba(251, 191, 36, 0.55) 100%);
+  opacity: 1;
+}
+
+#mmo-vignette.mana-burst {
+  background: radial-gradient(circle at center, transparent 40%, rgba(0, 229, 255, 0.45) 100%);
+  background: radial-gradient(circle at center, transparent 40%, rgba(56, 189, 248, 0.48) 100%);
+  opacity: 1;
+}
+
+#mmo-vignette.heal-pulse {
+  background: radial-gradient(circle at center, transparent 42%, rgba(16, 185, 129, 0.45) 100%);
+  opacity: 1;
+}
+
+/* Floating World-Space Target Damage / Healing Numbers */
+/* Floating World-Space Damage / Loot / EXP Popups */
+.mmo-dmg-popup {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1000;
+  font-weight: 900;
+  font-size: 1.3rem;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.9), 0 2px 4px rgba(0, 0, 0, 0.8);
+  animation: mmoFloatUp 1.2s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  letter-spacing: 0.05em;
+  position: fixed;
+  pointer-events: none;
+  z-index: 1200;
+  font-family: var(--rpg-font-display);
+  font-weight: 900;
+  font-size: 1.35rem;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.7);
+  animation: mmoFloatUp 1.15s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+
+.mmo-dmg-popup.damage {
+  color: #f87171;
+}
+
+.mmo-dmg-popup.crit {
+  color: #fbbf24;
+  font-size: 1.7rem;
+  transform: scale(1.2);
+}
+
+.mmo-dmg-popup.crit {
+  color: #fbbf24;
+  font-size: 1.75rem;
+}
+
+.mmo-dmg-popup.heal {
+  color: #34d399;
+}
+
+.mmo-dmg-popup.exp {
+  color: #c084fc;
+  font-size: 1.1rem;
+}
+
+.mmo-dmg-popup.exp {
+  color: #c084fc;
+  font-size: 1.05rem;
+}
+
+.mmo-dmg-popup.loot {
+  color: #38bdf8;
+  font-size: 1.05rem;
+}
+
+@keyframes mmoFloatUp {
+  0% {
+    transform: translate(-50%, 0) scale(0.7);
+    opacity: 0;
+  }
+
+  25% {
+    transform: translate(-50%, -18px) scale(1.15);
+    opacity: 1;
+  }
+
+  80% {
+    transform: translate(-50%, -45px) scale(1);
+    opacity: 0.9;
+  }
+
+  100% {
+    transform: translate(-50%, -65px) scale(0.9);
+    opacity: 0;
+  }
+
+  20% {
+    transform: translate(-50%, -18px) scale(1.15);
+    opacity: 1;
+  }
+
+  80% {
+    transform: translate(-50%, -46px) scale(1);
+    opacity: 0.95;
+  }
+
+  100% {
+    transform: translate(-50%, -72px) scale(0.9);
+    opacity: 0;
+  }
+}
+
+/* Zone Banner Overlay */
+/* Zone Arrival Banner */
+#mmo-zone-banner {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  z-index: 850;
+  pointer-events: none;
+  opacity: 0;
+  transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-18px);
+  z-index: 860;
+  pointer-events: none;
+  opacity: 0;
+  transition: all 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(12, 18, 32, 0.88), rgba(12, 18, 32, 0.55));
+  border: 1px solid var(--rpg-border-gold);
+  border-radius: 20px;
+  padding: 10px 26px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
+#mmo-zone-banner.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.mmo-zone-crest {
+  font-size: 2.2rem;
+  filter: drop-shadow(0 0 16px rgba(251, 191, 36, 0.7));
+  margin-bottom: 4px;
+  font-size: 1.5rem;
+  filter: drop-shadow(0 0 10px var(--rpg-gold-glow));
+}
+
+.mmo-zone-title {
+  font-size: 1.8rem;
+  font-weight: 900;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fff 0%, #fbbf24 65%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.9));
+  font-family: var(--rpg-font-serif);
+  font-size: 1.15rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #fff 0%, #fbbf24 70%, #d97706 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.mmo-zone-subtitle {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: rgba(240, 240, 245, 0.8);
+  margin-top: 4px;
+  border-top: 1px solid rgba(251, 191, 36, 0.4);
+  padding-top: 4px;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #cbd5e1;
+  margin-top: 2px;
+  text-transform: uppercase;
+}
+
+/* MMORPG GameView Master Container */
+/* Master HUD Overlay */
+#mmo-gameview-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 120;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 420;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+#mmo-gameview-hud.active {
+  display: flex;
+}
+
+/* Top Left Player Vitals Unit Frame (Ornate MMORPG Style) */
+/* Top Bar: Left Player Unit Frame + Right Territory & Resource Pill */
+.mmo-hud-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 66px 14px 0 14px;
+  gap: 10px;
+}
+
+.mmo-unit-frame {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(8, 12, 22, 0.92) 100%);
+  border: 1.5px solid var(--mmo-glass-border);
+  border-radius: 40px 18px 18px 40px;
+  padding: 6px 14px 6px 6px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65), 0 0 15px rgba(251, 191, 36, 0.15);
+  backdrop-filter: blur(16px);
+  transition: transform 0.2s ease;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--rpg-surface);
+  border: 1.5px solid var(--rpg-border-gold);
+  border-radius: 36px 16px 16px 36px;
+  padding: 5px 14px 5px 5px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 14px rgba(251, 191, 36, 0.15);
+  backdrop-filter: blur(14px);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.mmo-unit-frame:hover {
+  transform: translateY(-2px);
+  border-color: var(--mmo-gold);
+}
+
+.mmo-unit-frame:hover {
+  transform: translateY(-1px);
+  border-color: var(--rpg-gold);
+}
+
+.mmo-portrait-wrap {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1e293b 0%, #0f172a 100%);
+  border: 2px solid var(--mmo-gold);
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.7rem;
+  flex-shrink: 0;
+  cursor: pointer;
+  border: 2px solid var(--rpg-gold);
+  box-shadow: 0 0 12px var(--rpg-gold-glow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.mmo-portrait-level {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  background: linear-gradient(135deg, #fbbf24, #d97706);
+  color: #000;
+  font-size: 0.65rem;
+  font-weight: 900;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+  color: #000;
+  font-size: 0.65rem;
+  font-weight: 900;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid #fff;
+}
+
+.mmo-bars-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 132px;
+}
+
+.mmo-player-name-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.mmo-player-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.03em;
+}
+
+.mmo-class-tag {
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--mmo-gold);
+  background: rgba(251, 191, 36, 0.15);
+  padding: 1px 6px;
+  border-radius: 10px;
+  border: 1px solid rgba(251, 191, 36, 0.3);
+
+  .mmo-power-badge {
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #fbbf24;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    padding: 1px 6px;
+    border-radius: 8px;
+  }
+
+  /* High-Density Bar Tracks */
+  .mmo-bar-track {
+    width: 100%;
+    height: 8px;
+    background: rgba(0, 0, 0, 0.6);
+    border-radius: 4px;
+    overflow: hidden;
+    position: relative;
+    position: relative;
+    height: 11px;
+    background: rgba(0, 0, 0, 0.65);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .mmo-bar-fill {
+    height: 100%;
+    width: 100%;
+    border-radius: 4px;
+    transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    height: 100%;
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mmo-hp-fill {
+    background: linear-gradient(90deg, #ef4444 0%, #f87171 100%);
+    box-shadow: 0 0 8px rgba(239, 68, 68, 0.6);
+
+    .mmo-bar-fill.hp {
+      background: linear-gradient(90deg, #10b981, #34d399);
+    }
+
+    .mmo-mp-fill {
+      background: linear-gradient(90deg, #2563eb 0%, #38bdf8 100%);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+
+      .mmo-bar-fill.mp {
+        background: linear-gradient(90deg, #2563eb, #38bdf8);
+      }
+
+      .mmo-bar-label {
+        position: absolute;
+        right: 4px;
+        top: -1px;
+        font-size: 7px;
+        font-weight: 900;
+        color: #fff;
+        text-shadow: 0 0 4px #000;
+        line-height: 8px;
+        pointer-events: none;
+
+        .mmo-bar-text {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 0.56rem;
+          font-weight: 800;
+          color: #fff;
+          text-shadow: 0 1px 2px #000;
+        }
+
+        /* Target Lock-On Frame (Appears when NPC/Enemy/Player Targeted) */
+        #mmo-target-frame {
+          position: absolute;
+          top: 14px;
+          left: 245px;
+          pointer-events: auto;
+          display: none;
+          align-items: center;
+          gap: 8px;
+          background: linear-gradient(135deg, rgba(20, 10, 25, 0.94) 0%, rgba(10, 8, 16, 0.92) 100%);
+          border: 1.5px solid rgba(244, 63, 94, 0.4);
+          border-radius: 18px 40px 40px 18px;
+          padding: 6px 8px 6px 12px;
+          box-shadow: 0 8px 28px rgba(0, 0, 0, 0.7), 0 0 15px rgba(244, 63, 94, 0.25);
+          backdrop-filter: blur(16px);
+          animation: targetSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+          /* Top-Right Resource, Territory & Quick Actions */
+          .mmo-top-right-col {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            pointer-events: auto;
+          }
+
+          @keyframes targetSlideIn {
+            from {
+              transform: translateX(20px);
+              opacity: 0;
+            }
+
+            to {
+              transform: translateX(0);
+              opacity: 1;
+            }
+
+            .mmo-resource-strip {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              background: var(--rpg-surface);
+              border: 1px solid var(--rpg-border);
+              border-radius: 20px;
+              padding: 5px 12px;
+              backdrop-filter: blur(12px);
+              box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            }
+
+            .mmo-target-portrait {
+              width: 44px;
+              height: 44px;
+              border-radius: 50%;
+              background: #1e1b4b;
+              border: 2px solid #f43f5e;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 1.4rem;
+
+              .mmo-res-chip {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                font-size: 0.74rem;
+                font-weight: 800;
+                color: #f8fafc;
+              }
+
+              .mmo-target-info {
+                display: flex;
+                flex-direction: column;
+                gap: 3px;
+                min-width: 110px;
+
+                .mmo-res-divider {
+                  width: 1px;
+                  height: 14px;
+                  background: rgba(255, 255, 255, 0.16);
+                }
+
+                .mmo-target-name {
+                  font-size: 0.74rem;
+                  font-weight: 800;
+                  color: #fff;
+                }
+
+                .mmo-target-type {
+                  font-size: 0.6rem;
+                  font-weight: 700;
+                  color: #f43f5e;
+                }
+
+                /* Top Center Nav Compass & Zone Header */
+                .mmo-top-center {
+                  position: absolute;
+                  top: 12px;
+                  left: 50%;
+                  transform: translateX(-50%);
+                  display: flex;
+                  flex-direction: column;
+                  align-items: center;
+                  gap: 4px;
+                  pointer-events: auto;
+
+                  .mmo-quick-pills {
+                    display: flex;
+                    gap: 6px;
+                  }
+
+                  .mmo-zone-chip {
+                    background: rgba(10, 14, 26, 0.85);
+                    backdrop-filter: blur(16px);
+                    border: 1px solid var(--mmo-glass-border-cyan);
+                    border-radius: 20px;
+                    padding: 5px 14px;
+                    display: flex;
+                    align-items: center;
+                    gap: 8px;
+                    cursor: pointer;
+                    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+                    transition: all 0.2s ease;
+
+                    .mmo-pill-btn {
+                      display: flex;
+                      align-items: center;
+                      gap: 5px;
+                      padding: 6px 11px;
+                      border-radius: 14px;
+                      background: var(--rpg-surface);
+                      border: 1px solid var(--rpg-border-gold);
+                      color: #f8fafc;
+                      font-size: 0.72rem;
+                      font-weight: 800;
+                      cursor: pointer;
+                      backdrop-filter: blur(12px);
+                      transition: all 0.18s ease;
+                      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+                    }
+
+                    .mmo-zone-chip:hover {
+                      border-color: #00e5ff;
+                      background: rgba(0, 229, 255, 0.15);
+                    }
+
+                    .mmo-zone-dot {
+                      width: 7px;
+                      height: 7px;
+                      border-radius: 50%;
+                      background: #00e5ff;
+                      box-shadow: 0 0 8px #00e5ff;
+                    }
+
+                    .mmo-zone-name {
+                      font-size: 0.72rem;
+                      font-weight: 800;
+                      color: #fff;
+                      letter-spacing: 0.06em;
+                      text-transform: uppercase;
+                    }
+
+                    .mmo-pill-btn:hover {
+                      transform: translateY(-2px);
+                      background: rgba(251, 191, 36, 0.2);
+                      border-color: var(--rpg-gold);
+                    }
+
+                    /* Dynamic Camera Mode Switcher (Tab-style) */
+                    .mmo-cam-toggle-group {
+                      display: flex;
+                      gap: 4px;
+                      background: rgba(15, 23, 42, 0.85);
+                      padding: 3px;
+                      border-radius: 16px;
+                      border: 1px solid rgba(255, 255, 255, 0.1);
+
+                      /* Middle Peripheral: Left Quest/Territory Tracker & Right Nearby Radar */
+                      .mmo-hud-mid {
+                        flex: 1;
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: flex-start;
+                        padding: 12px 14px;
+                        pointer-events: none;
+                      }
+
+                      .mmo-cam-btn {
+                        background: transparent;
+                        border: none;
+                        color: rgba(255, 255, 255, 0.7);
+                        font-size: 0.65rem;
+                        font-weight: 800;
+                        padding: 4px 10px;
+                        border-radius: 12px;
+                        cursor: pointer;
+                        transition: all 0.2s ease;
+
+                        .mmo-side-panel {
+                          pointer-events: auto;
+                          width: 220px;
+                          background: var(--rpg-surface);
+                          border: 1px solid var(--rpg-border);
+                          border-radius: 16px;
+                          padding: 10px 12px;
+                          backdrop-filter: blur(14px);
+                          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+                        }
+
+                        .mmo-cam-btn.active {
+                          background: linear-gradient(135deg, #00e5ff 0%, #3b82f6 100%);
+                          color: #000;
+                          font-weight: 900;
+                          box-shadow: 0 2px 8px rgba(0, 229, 255, 0.4);
+
+                          .mmo-side-header {
+                            display: flex;
+                            align-items: center;
+                            justify-content: space-between;
+                            font-size: 0.68rem;
+                            font-weight: 900;
+                            text-transform: uppercase;
+                            letter-spacing: 0.1em;
+                            color: var(--rpg-gold);
+                            margin-bottom: 8px;
+                            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                            padding-bottom: 5px;
+                          }
+
+                          .mmo-quest-row {
+                            font-size: 0.72rem;
+                            color: #e2e8f0;
+                            line-height: 1.35;
+                            margin-bottom: 6px;
+                          }
+
+                          .mmo-quest-prog {
+                            height: 4px;
+                            background: rgba(255, 255, 255, 0.1);
+                            border-radius: 4px;
+                            margin-top: 4px;
+                            overflow: hidden;
+                          }
+
+                          .mmo-quest-prog-fill {
+                            height: 100%;
+                            background: linear-gradient(90deg, #fbbf24, #10b981);
+                            transition: width 0.3s ease;
+                          }
+
+                          /* Top Right Quest Tracker Drawer (Collapsible) */
+                          #mmo-quest-tracker {
+                            position: absolute;
+                            top: 14px;
+                            right: 16px;
+                            pointer-events: auto;
+                            width: 200px;
+                            background: rgba(12, 17, 29, 0.85);
+                            backdrop-filter: blur(16px);
+                            border: 1px solid rgba(251, 191, 36, 0.3);
+                            border-radius: 14px;
+                            padding: 10px 12px;
+                            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+                            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+
+                            /* Nearby Overworld Entities Radar List (Pokémon GO / MH Now Nearby Bar) */
+                            .mmo-nearby-list {
+                              display: flex;
+                              flex-direction: column;
+                              gap: 6px;
+                              max-height: 220px;
+                              overflow-y: auto;
+                            }
+
+                            #mmo-quest-tracker.collapsed {
+                              transform: translateX(160px);
+                              opacity: 0.6;
+                            }
+
+                            .mmo-quest-header {
+                              display: flex;
+                              justify-content: space-between;
+                              align-items: center;
+                              font-size: 0.7rem;
+                              font-weight: 900;
+                              color: var(--mmo-gold);
+                              letter-spacing: 0.08em;
+                              text-transform: uppercase;
+                              margin-bottom: 6px;
+
+                              .mmo-nearby-item {
+                                display: flex;
+                                align-items: center;
+                                gap: 8px;
+                                padding: 6px 8px;
+                                border-radius: 10px;
+                                background: rgba(255, 255, 255, 0.05);
+                                border: 1px solid rgba(255, 255, 255, 0.08);
+                                cursor: pointer;
+                                transition: all 0.16s ease;
+                              }
+
+                              .mmo-quest-title {
+                                font-size: 0.75rem;
+                                font-weight: 800;
+                                color: #fff;
+                                margin-bottom: 2px;
+
+                                .mmo-nearby-item:hover {
+                                  background: rgba(251, 191, 36, 0.14);
+                                  border-color: var(--rpg-border-gold);
+                                  transform: translateX(-2px);
+                                }
+
+                                .mmo-quest-step {
+                                  font-size: 0.65rem;
+                                  color: #94a3b8;
+                                  line-height: 1.3;
+
+                                  .mmo-nearby-icon {
+                                    font-size: 1.2rem;
+                                    width: 28px;
+                                    height: 28px;
+                                    border-radius: 8px;
+                                    background: rgba(0, 0, 0, 0.35);
+                                    display: flex;
+                                    align-items: center;
+                                    justify-content: center;
+                                    flex-shrink: 0;
+                                  }
+
+                                  .mmo-quest-bar {
+                                    width: 100%;
+                                    height: 4px;
+                                    background: rgba(255, 255, 255, 0.1);
+                                    border-radius: 2px;
+                                    margin-top: 6px;
+                                    overflow: hidden;
+
+                                    .mmo-nearby-info {
+                                      flex: 1;
+                                      min-width: 0;
+                                    }
+
+                                    .mmo-quest-fill {
+                                      height: 100%;
+                                      width: 60%;
+                                      background: var(--mmo-gold);
+                                      border-radius: 2px;
+
+                                      .mmo-nearby-name {
+                                        font-size: 0.72rem;
+                                        font-weight: 800;
+                                        color: #fff;
+                                        white-space: nowrap;
+                                        overflow: hidden;
+                                        text-overflow: ellipsis;
+                                      }
+
+                                      .mmo-nearby-meta {
+                                        font-size: 0.62rem;
+                                        color: #94a3b8;
+                                      }
+
+                                      /* Center Stage Viewport (Retains Clear Sightlines) */
+                                      .mmo-center-reticle {
+                                        position: absolute;
+                                        top: 50%;
+                                        left: 50%;
+                                        transform: translate(-50%, -50%);
+                                        pointer-events: none;
+                                        width: 32px;
+                                        height: 32px;
+                                        display: flex;
+                                        align-items: center;
+                                        justify-content: center;
+                                        opacity: 0.45;
+                                        transition: opacity 0.2s, transform 0.2s;
+
+                                        /* Bottom Action Dock (Liquid Orbs + Action Hotbar + Camera Switcher) */
+                                        .mmo-hud-bottom {
+                                          pointer-events: none;
+                                          display: flex;
+                                          flex-direction: column;
+                                          align-items: center;
+                                          gap: 8px;
+                                          padding: 0 14px 18px 14px;
+                                        }
+
+                                        .mmo-center-reticle.active {
+                                          opacity: 0.9;
+                                          transform: translate(-50%, -50%) scale(1.15);
+
+                                          .mmo-camera-pills {
+                                            pointer-events: auto;
+                                            display: flex;
+                                            gap: 6px;
+                                            background: rgba(12, 18, 32, 0.8);
+                                            border: 1px solid var(--rpg-border);
+                                            padding: 4px;
+                                            border-radius: 18px;
+                                            backdrop-filter: blur(10px);
+                                          }
+
+                                          .mmo-reticle-ring {
+                                            width: 24px;
+                                            height: 24px;
+                                            border: 1.5px solid #00e5ff;
+                                            border-radius: 50%;
+                                            box-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+
+                                            .mmo-cam-pill {
+                                              background: transparent;
+                                              border: none;
+                                              color: #94a3b8;
+                                              font-size: 0.68rem;
+                                              font-weight: 800;
+                                              padding: 4px 10px;
+                                              border-radius: 14px;
+                                              cursor: pointer;
+                                              transition: all 0.15s ease;
+                                            }
+
+                                            .mmo-reticle-dot {
+                                              width: 4px;
+                                              height: 4px;
+                                              background: #fff;
+                                              border-radius: 50%;
+                                              position: absolute;
+
+                                              .mmo-cam-pill.active {
+                                                background: linear-gradient(135deg, #fbbf24, #d97706);
+                                                color: #000;
+                                              }
+
+                                              /* Bottom Center MMORPG Action Hotbar & Orbs */
+                                              #mmo-action-dock {
+                                                position: absolute;
+                                                bottom: 8px;
+                                                left: 50%;
+                                                transform: translateX(-50%);
+                                                pointer-events: auto;
+                                                display: flex;
+                                                align-items: flex-end;
+                                                gap: 8px;
+                                                background: linear-gradient(180deg, rgba(10, 15, 26, 0.4) 0%, rgba(8, 12, 20, 0.92) 100%);
+                                                padding: 8px 16px;
+                                                border-radius: 24px;
+                                                border: 1.5px solid rgba(255, 255, 255, 0.12);
+                                                backdrop-filter: blur(20px);
+                                                box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.7);
+                                                max-width: 96vw;
+
+                                                .mmo-hotbar-row {
+                                                  pointer-events: auto;
+                                                  display: flex;
+                                                  align-items: center;
+                                                  gap: 10px;
+                                                  background: var(--rpg-surface);
+                                                  border: 1.5px solid var(--rpg-border-gold);
+                                                  border-radius: 28px;
+                                                  padding: 8px 14px;
+                                                  backdrop-filter: blur(16px);
+                                                  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
+                                                }
+
+                                                /* Health & Mana Orbs (Diablo / Classic MMORPG style) */
+                                                .mmo-orb-wrap {
+                                                  position: relative;
+                                                  width: 56px;
+                                                  height: 56px;
+                                                  border-radius: 50%;
+                                                  background: #020617;
+                                                  border: 2.5px solid #fbbf24;
+                                                  box-shadow: 0 0 16px rgba(0, 0, 0, 0.8), inset 0 0 10px rgba(0, 0, 0, 0.8);
+                                                  overflow: hidden;
+                                                  flex-shrink: 0;
+                                                  cursor: pointer;
+                                                  position: relative;
+                                                  width: 48px;
+                                                  height: 48px;
+                                                  border-radius: 50%;
+                                                  background: #090d16;
+                                                  border: 2px solid rgba(255, 255, 255, 0.2);
+                                                  overflow: hidden;
+                                                  display: flex;
+                                                  align-items: center;
+                                                  justify-content: center;
+                                                  flex-shrink: 0;
+                                                }
+
+                                                .mmo-orb-liquid {
+                                                  position: absolute;
+                                                  bottom: 0;
+                                                  left: 0;
+                                                  right: 0;
+                                                  transition: height 0.3s ease;
+
+                                                  .mmo-orb-fill {
+                                                    position: absolute;
+                                                    bottom: 0;
+                                                    left: 0;
+                                                    right: 0;
+                                                    transition: height 0.35s ease;
+                                                  }
+
+                                                  .mmo-orb-liquid.hp {
+                                                    height: 85%;
+                                                    background: radial-gradient(circle at 50% 30%, #ef4444 0%, #991b1b 75%, #450a0a 100%);
+                                                    box-shadow: 0 0 12px #ef4444;
+
+                                                    .mmo-orb-fill.hp {
+                                                      background: linear-gradient(180deg, #34d399, #059669);
+                                                    }
+
+                                                    .mmo-orb-liquid.mp {
+                                                      height: 70%;
+                                                      background: radial-gradient(circle at 50% 30%, #38bdf8 0%, #1d4ed8 75%, #172554 100%);
+                                                      box-shadow: 0 0 12px #38bdf8;
+
+                                                      .mmo-orb-fill.mp {
+                                                        background: linear-gradient(180deg, #38bdf8, #1d4ed8);
+                                                      }
+
+                                                      .mmo-orb-label {
+                                                        position: absolute;
+                                                        inset: 0;
+                                                        display: flex;
+                                                        align-items: center;
+                                                        justify-content: center;
+                                                        font-size: 0.65rem;
+                                                        font-weight: 900;
+                                                        color: #fff;
+                                                        text-shadow: 0 0 4px #000;
+                                                        pointer-events: none;
+                                                        position: relative;
+                                                        z-index: 2;
+                                                        font-size: 0.66rem;
+                                                        font-weight: 900;
+                                                        color: #fff;
+                                                        text-shadow: 0 1px 3px #000;
+                                                      }
+
+                                                      /* Hotbar Skill Slots */
+                                                      .mmo-hotbar {
+                                                        display: flex;
+                                                        gap: 6px;
+                                                        align-items: center;
+                                                      }
+
+                                                      .mmo-skill-btn {
+                                                        position: relative;
+                                                        width: 44px;
+                                                        height: 44px;
+                                                        border-radius: 12px;
+                                                        background: rgba(255, 255, 255, 0.06);
+                                                        border: 1.5px solid rgba(255, 255, 255, 0.2);
+                                                        display: flex;
+                                                        flex-direction: column;
+                                                        align-items: center;
+                                                        justify-content: center;
+                                                        font-size: 1.3rem;
+                                                        cursor: pointer;
+                                                        color: #fff;
+                                                        transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+                                                        user-select: none;
+                                                        position: relative;
+                                                        width: 46px;
+                                                        height: 46px;
+                                                        border-radius: 14px;
+                                                        background: rgba(255, 255, 255, 0.07);
+                                                        border: 1.5px solid rgba(255, 255, 255, 0.18);
+                                                        color: #fff;
+                                                        font-size: 1.3rem;
+                                                        display: flex;
+                                                        align-items: center;
+                                                        justify-content: center;
+                                                        cursor: pointer;
+                                                        transition: transform 0.12s ease, border-color 0.15s ease;
+                                                        overflow: hidden;
+                                                      }
+
+                                                      .mmo-skill-btn:active,
+                                                      .mmo-skill-btn.pressed {
+                                                        transform: scale(0.92);
+                                                        border-color: var(--mmo-gold);
+                                                      }
+
+                                                      .mmo-skill-btn:hover {
+                                                        border-color: #00e5ff;
+                                                        box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+                                                        transform: translateY(-2px);
+                                                        border-color: var(--rpg-gold);
+                                                      }
+
+                                                      .mmo-skill-btn.on-cd {
+                                                        filter: grayscale(0.8);
+                                                        opacity: 0.5;
+                                                        pointer-events: none;
+
+                                                        .mmo-skill-btn:active {
+                                                          transform: scale(0.93);
+                                                        }
+
+                                                        .mmo-skill-btn.ult {
+                                                          width: 54px;
+                                                          height: 54px;
+                                                          border-radius: 50%;
+                                                          background: radial-gradient(circle, rgba(251, 191, 36, 0.25), rgba(180, 83, 9, 0.45));
+                                                          border: 2px solid var(--rpg-gold);
+                                                          box-shadow: 0 0 18px var(--rpg-gold-glow);
+                                                          font-size: 1.5rem;
+                                                        }
+
+                                                        .mmo-skill-key {
+                                                          position: absolute;
+                                                          top: 2px;
+                                                          left: 4px;
+                                                          font-size: 8px;
+                                                          font-weight: 800;
+                                                          color: rgba(255, 255, 255, 0.6);
+                                                          font-family: monospace;
+                                                          position: absolute;
+                                                          top: 2px;
+                                                          left: 4px;
+                                                          font-size: 0.54rem;
+                                                          font-weight: 800;
+                                                          color: rgba(255, 255, 255, 0.65);
+                                                        }
+
+                                                        .mmo-skill-cooldown-overlay {
+                                                          position: absolute;
+                                                          inset: 0;
+                                                          background: rgba(0, 0, 0, 0.7);
+                                                          border-radius: 10px;
+                                                          display: none;
+                                                          align-items: center;
+                                                          justify-content: center;
+                                                          font-size: 0.75rem;
+                                                          font-weight: 900;
+                                                          color: #fbbf24;
+
+                                                          .mmo-skill-cd {
+                                                            position: absolute;
+                                                            inset: 0;
+                                                            background: rgba(0, 0, 0, 0.72);
+                                                            display: none;
+                                                            align-items: center;
+                                                            justify-content: center;
+                                                            font-size: 0.78rem;
+                                                            font-weight: 900;
+                                                            color: var(--rpg-gold);
+                                                          }
+
+                                                          /* Center Big Ultimate Attack / Interact Button */
+                                                          .mmo-ult-btn {
+                                                            position: relative;
+                                                            width: 56px;
+                                                            height: 56px;
+                                                            border-radius: 50%;
+                                                            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 50%, #7c3aed 100%);
+                                                            border: 2.5px solid #fff;
+                                                            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.6), 0 0 0 3px rgba(251, 191, 36, 0.3);
+                                                            display: flex;
+                                                            align-items: center;
+                                                            justify-content: center;
+                                                            font-size: 1.5rem;
+                                                            cursor: pointer;
+                                                            color: #fff;
+                                                            transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+                                                            margin: 0 2px;
+
+                                                            .mmo-skill-cd.active {
+                                                              display: flex;
+                                                            }
+
+                                                            .mmo-ult-btn:active {
+                                                              transform: scale(0.9);
+                                                            }
+
+                                                            .mmo-ult-btn:hover {
+                                                              transform: scale(1.06);
+                                                              box-shadow: 0 0 25px rgba(251, 191, 36, 0.8);
+                                                            }
+
+                                                            /* Bottom Left / Right Radial / Drawer Quick Menus */
+                                                            .mmo-side-dock {
+                                                              display: flex;
+                                                              flex-direction: column;
+                                                              gap: 8px;
+                                                              pointer-events: auto;
+
+                                                              /* ============================================================
+   ACTION-RPG ENCOUNTER & CAMERA AR BATTLE FRAMING
+   (Monster Hunter Now + Jurassic World Alive Style)
+   ============================================================ */
+                                                              #mmo-encounter-overlay {
+                                                                position: fixed;
+                                                                inset: 0;
+                                                                z-index: 650;
+                                                                display: none;
+                                                                flex-direction: column;
+                                                                justify-content: space-between;
+                                                                padding: 72px 16px 24px 16px;
+                                                                pointer-events: none;
+                                                                background: radial-gradient(circle at 50% 45%, transparent 35%, rgba(6, 10, 20, 0.72) 100%);
+                                                              }
+
+                                                              .mmo-circle-btn {
+                                                                width: 38px;
+                                                                height: 38px;
+                                                                border-radius: 50%;
+                                                                background: rgba(15, 23, 42, 0.9);
+                                                                border: 1.5px solid rgba(255, 255, 255, 0.2);
+                                                                color: #fff;
+                                                                display: flex;
+                                                                align-items: center;
+                                                                justify-content: center;
+                                                                font-size: 1.1rem;
+                                                                cursor: pointer;
+                                                                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+                                                                transition: all 0.2s ease;
+
+                                                                #mmo-encounter-overlay.active {
+                                                                  display: flex;
+                                                                }
+
+                                                                .mmo-circle-btn:hover {
+                                                                  border-color: var(--mmo-gold);
+                                                                  transform: scale(1.08);
+                                                                }
+
+                                                                /* Living Quest & Lore Journal Modal */
+                                                                #mmo-journal-modal {
+                                                                  position: fixed;
+                                                                  inset: 0;
+                                                                  z-index: 99992;
+                                                                  background: rgba(4, 6, 12, 0.88);
+                                                                  backdrop-filter: blur(24px);
+                                                                  display: none;
+                                                                  align-items: center;
+                                                                  justify-content: center;
+                                                                  padding: 16px;
+
+                                                                  .mmo-encounter-top {
+                                                                    pointer-events: auto;
+                                                                    align-self: center;
+                                                                    width: 100%;
+                                                                    max-width: 440px;
+                                                                    background: var(--rpg-surface);
+                                                                    border: 1.5px solid rgba(239, 68, 68, 0.55);
+                                                                    border-radius: 18px;
+                                                                    padding: 12px 16px;
+                                                                    backdrop-filter: blur(14px);
+                                                                    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+                                                                  }
+
+                                                                  #mmo-journal-modal.show {
+                                                                    display: flex;
+                                                                  }
+
+                                                                  .mmo-journal-book {
+                                                                    width: 100%;
+                                                                    max-width: 680px;
+                                                                    height: 560px;
+                                                                    max-height: 88vh;
+                                                                    background: linear-gradient(135deg, #1e1b18 0%, #0f0e0c 100%);
+                                                                    border: 3px solid #854d0e;
+                                                                    border-radius: 20px;
+                                                                    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9), inset 0 0 30px rgba(0, 0, 0, 0.8);
+                                                                    display: flex;
+                                                                    flex-direction: column;
+                                                                    overflow: hidden;
+
+                                                                    .mmo-boss-head {
+                                                                      display: flex;
+                                                                      justify-content: space-between;
+                                                                      align-items: center;
+                                                                      margin-bottom: 6px;
+                                                                    }
+
+                                                                    .mmo-boss-name {
+                                                                      font-family: var(--rpg-font-serif);
+                                                                      font-size: 1rem;
+                                                                      font-weight: 900;
+                                                                      color: #fff;
+                                                                    }
+
+                                                                    .mmo-boss-stars {
+                                                                      font-size: 0.78rem;
+                                                                      color: #fbbf24;
+                                                                      letter-spacing: 1px;
+                                                                    }
+
+                                                                    .mmo-boss-hp-track {
+                                                                      position: relative;
+                                                                      height: 14px;
+                                                                      background: rgba(0, 0, 0, 0.7);
+                                                                      border-radius: 8px;
+                                                                      overflow: hidden;
+                                                                      border: 1px solid rgba(255, 255, 255, 0.15);
+                                                                    }
+
+                                                                    .mmo-journal-header {
+                                                                      padding: 16px 20px;
+                                                                      background: rgba(0, 0, 0, 0.4);
+                                                                      border-bottom: 2px solid #854d0e;
+                                                                      display: flex;
+                                                                      justify-content: space-between;
+                                                                      align-items: center;
+
+                                                                      .mmo-boss-hp-fill {
+                                                                        height: 100%;
+                                                                        background: linear-gradient(90deg, #dc2626, #f97316);
+                                                                        transition: width 0.25s ease;
+                                                                      }
+
+                                                                      .mmo-journal-title {
+                                                                        font-family: var(--mmo-font-serif);
+                                                                        font-size: 1.25rem;
+                                                                        font-weight: 800;
+                                                                        color: #fbbf24;
+                                                                        letter-spacing: 0.1em;
+                                                                        text-transform: uppercase;
+
+                                                                        .mmo-boss-meta-row {
+                                                                          display: flex;
+                                                                          justify-content: space-between;
+                                                                          align-items: center;
+                                                                          margin-top: 6px;
+                                                                          font-size: 0.7rem;
+                                                                          color: #cbd5e1;
+                                                                          font-weight: 700;
+                                                                        }
+
+                                                                        .mmo-journal-tabs {
+                                                                          display: flex;
+                                                                          gap: 8px;
+                                                                          padding: 10px 16px;
+                                                                          background: rgba(0, 0, 0, 0.2);
+                                                                          border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                                                                          overflow-x: auto;
+
+                                                                          .mmo-encounter-stage {
+                                                                            flex: 1;
+                                                                            display: flex;
+                                                                            flex-direction: column;
+                                                                            align-items: center;
+                                                                            justify-content: center;
+                                                                            position: relative;
+                                                                          }
+
+                                                                          .mmo-journal-tab {
+                                                                            background: transparent;
+                                                                            border: 1px solid rgba(251, 191, 36, 0.2);
+                                                                            color: #cbd5e1;
+                                                                            padding: 5px 12px;
+                                                                            border-radius: 12px;
+                                                                            font-size: 0.75rem;
+                                                                            font-weight: 700;
+                                                                            cursor: pointer;
+                                                                            white-space: nowrap;
+
+                                                                            .mmo-telegraph-banner {
+                                                                              display: none;
+                                                                              padding: 6px 16px;
+                                                                              border-radius: 16px;
+                                                                              background: rgba(239, 68, 68, 0.9);
+                                                                              color: #fff;
+                                                                              font-size: 0.82rem;
+                                                                              font-weight: 900;
+                                                                              letter-spacing: 0.08em;
+                                                                              text-transform: uppercase;
+                                                                              box-shadow: 0 0 24px rgba(239, 68, 68, 0.8);
+                                                                              animation: pulseWarn 0.45s infinite alternate;
+                                                                              margin-bottom: 12px;
+                                                                            }
+
+                                                                            .mmo-journal-tab.active {
+                                                                              background: #b45309;
+                                                                              border-color: #fbbf24;
+                                                                              color: #fff;
+
+                                                                              .mmo-telegraph-banner.show {
+                                                                                display: inline-block;
+                                                                              }
+
+                                                                              .mmo-journal-body {
+                                                                                flex: 1;
+                                                                                padding: 18px 20px;
+                                                                                overflow-y: auto;
+                                                                                color: #e2e8f0;
+                                                                                font-size: 0.88rem;
+                                                                                line-height: 1.6;
+
+                                                                                @keyframes pulseWarn {
+                                                                                  from {
+                                                                                    transform: scale(1);
+                                                                                  }
+
+                                                                                  to {
+                                                                                    transform: scale(1.06);
+                                                                                  }
+                                                                                }
+
+                                                                                .mmo-lore-card {
+                                                                                  background: rgba(255, 255, 255, 0.03);
+                                                                                  border: 1px solid rgba(251, 191, 36, 0.15);
+                                                                                  border-radius: 14px;
+                                                                                  padding: 14px;
+                                                                                  margin-bottom: 12px;
+
+                                                                                  .mmo-monster-card-visual {
+                                                                                    pointer-events: auto;
+                                                                                    width: 170px;
+                                                                                    height: 170px;
+                                                                                    border-radius: 50%;
+                                                                                    background: radial-gradient(circle, rgba(239, 68, 68, 0.22), rgba(15, 23, 42, 0.65));
+                                                                                    border: 2px solid rgba(251, 191, 36, 0.45);
+                                                                                    display: flex;
+                                                                                    flex-direction: column;
+                                                                                    align-items: center;
+                                                                                    justify-content: center;
+                                                                                    cursor: pointer;
+                                                                                    box-shadow: 0 0 40px rgba(239, 68, 68, 0.25);
+                                                                                    transition: transform 0.12s ease;
+                                                                                    user-select: none;
+                                                                                  }
+
+                                                                                  .mmo-lore-title {
+                                                                                    font-weight: 800;
+                                                                                    color: #fbbf24;
+                                                                                    margin-bottom: 4px;
+                                                                                    font-size: 0.95rem;
+                                                                                  }
+
+                                                                                  .mmo-lore-meta {
+                                                                                    font-size: 0.7rem;
+                                                                                    color: #94a3b8;
+                                                                                    margin-bottom: 8px;
+                                                                                  }
+
+                                                                                  .mmo-monster-card-visual:active {
+                                                                                    transform: scale(0.92);
+                                                                                  }
+
+                                                                                  .mmo-monster-emoji {
+                                                                                    font-size: 4.5rem;
+                                                                                    filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.75));
+                                                                                  }
+
+                                                                                  .mmo-tap-hint {
+                                                                                    font-size: 0.65rem;
+                                                                                    font-weight: 800;
+                                                                                    color: var(--rpg-gold);
+                                                                                    letter-spacing: 0.08em;
+                                                                                    text-transform: uppercase;
+                                                                                    margin-top: 4px;
+                                                                                  }
+
+                                                                                  /* MMORPG Showcase Media Grid */
+                                                                                  .mmo-showcase-grid {
+                                                                                    display: grid;
+                                                                                    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+                                                                                    gap: 14px;
+                                                                                    margin-top: 10px;
+
+                                                                                    .mmo-encounter-controls {
+                                                                                      pointer-events: auto;
+                                                                                      display: flex;
+                                                                                      justify-content: center;
+                                                                                      gap: 10px;
+                                                                                      flex-wrap: wrap;
+                                                                                    }
+
+                                                                                    .mmo-media-card {
+                                                                                      background: rgba(255, 255, 255, 0.04);
+                                                                                      border: 1px solid rgba(251, 191, 36, 0.25);
+                                                                                      border-radius: 16px;
+                                                                                      overflow: hidden;
+                                                                                      display: flex;
+                                                                                      flex-direction: column;
+                                                                                      text-decoration: none;
+                                                                                      color: #fff;
+                                                                                      transition: transform 0.2s, border-color 0.2s;
+
+                                                                                      .mmo-enc-btn {
+                                                                                        padding: 10px 16px;
+                                                                                        border-radius: 16px;
+                                                                                        border: 1.5px solid var(--rpg-border-gold);
+                                                                                        background: var(--rpg-surface);
+                                                                                        color: #fff;
+                                                                                        font-size: 0.8rem;
+                                                                                        font-weight: 800;
+                                                                                        cursor: pointer;
+                                                                                        backdrop-filter: blur(12px);
+                                                                                        transition: transform 0.12s ease, background 0.15s ease;
+                                                                                      }
+
+                                                                                      .mmo-media-card:hover {
+                                                                                        transform: translateY(-4px);
+                                                                                        border-color: #fbbf24;
+                                                                                        box-shadow: 0 8px 20px rgba(251, 191, 36, 0.2);
+
+                                                                                        .mmo-enc-btn:hover {
+                                                                                          transform: translateY(-2px);
+                                                                                          background: rgba(251, 191, 36, 0.2);
+                                                                                        }
+
+                                                                                        .mmo-media-thumb-wrap {
+                                                                                          position: relative;
+                                                                                          width: 100%;
+                                                                                          height: 140px;
+                                                                                          background: #000;
+
+                                                                                          .mmo-enc-btn.dodge {
+                                                                                            border-color: #38bdf8;
+                                                                                            background: rgba(14, 116, 144, 0.5);
+                                                                                          }
+
+                                                                                          .mmo-enc-btn.flee {
+                                                                                            border-color: rgba(255, 255, 255, 0.25);
+                                                                                            color: #cbd5e1;
+                                                                                          }
+
+                                                                                          /* ============================================================
+   FORGE / GEAR & LORE JOURNAL MODALS
+   ============================================================ */
+                                                                                          #mmo-lore-modal,
+                                                                                          #mmo-forge-modal {
+                                                                                            position: fixed;
+                                                                                            inset: 0;
+                                                                                            z-index: 950;
+                                                                                            background: rgba(4, 8, 16, 0.78);
+                                                                                            backdrop-filter: blur(10px);
+                                                                                            display: none;
+                                                                                            align-items: center;
+                                                                                            justify-content: center;
+                                                                                            padding: 18px;
+                                                                                          }
+
+                                                                                          #mmo-lore-modal.open,
+                                                                                          #mmo-forge-modal.open {
+                                                                                            display: flex;
+                                                                                          }
+
+                                                                                          .mmo-journal-book {
+                                                                                            width: 100%;
+                                                                                            max-width: 680px;
+                                                                                            max-height: 82vh;
+                                                                                            background: linear-gradient(160deg, #0f172a 0%, #090d16 100%);
+                                                                                            border: 1.5px solid var(--rpg-border-gold);
+                                                                                            border-radius: 22px;
+                                                                                            display: flex;
+                                                                                            flex-direction: column;
+                                                                                            overflow: hidden;
+                                                                                            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+                                                                                          }
+
+                                                                                          .mmo-media-thumb {
+                                                                                            width: 100%;
+                                                                                            height: 100%;
+                                                                                            object-fit: cover;
+                                                                                            transition: transform 0.3s ease;
+
+                                                                                            .mmo-journal-header {
+                                                                                              padding: 14px 18px;
+                                                                                              background: rgba(0, 0, 0, 0.35);
+                                                                                              border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+                                                                                              display: flex;
+                                                                                              justify-content: space-between;
+                                                                                              align-items: center;
+                                                                                            }
+
+                                                                                            .mmo-media-card:hover .mmo-media-thumb {
+                                                                                              transform: scale(1.05);
+
+                                                                                              .mmo-journal-title {
+                                                                                                font-family: var(--rpg-font-serif);
+                                                                                                font-size: 1.08rem;
+                                                                                                font-weight: 900;
+                                                                                                color: var(--rpg-gold);
+                                                                                                letter-spacing: 0.08em;
+                                                                                                text-transform: uppercase;
+                                                                                              }
+
+                                                                                              .mmo-media-play {
+                                                                                                position: absolute;
+                                                                                                inset: 0;
+                                                                                                display: flex;
+                                                                                                align-items: center;
+                                                                                                justify-content: center;
+                                                                                                background: rgba(0, 0, 0, 0.3);
+
+                                                                                                .mmo-journal-tabs {
+                                                                                                  display: flex;
+                                                                                                  gap: 8px;
+                                                                                                  padding: 10px 16px;
+                                                                                                  background: rgba(0, 0, 0, 0.22);
+                                                                                                  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                                                                                                  overflow-x: auto;
+                                                                                                }
+
+                                                                                                .mmo-media-play-icon {
+                                                                                                  width: 44px;
+                                                                                                  height: 44px;
+                                                                                                  border-radius: 50%;
+                                                                                                  background: rgba(251, 191, 36, 0.9);
+                                                                                                  color: #000;
+                                                                                                  display: flex;
+                                                                                                  align-items: center;
+                                                                                                  justify-content: center;
+                                                                                                  font-size: 1.1rem;
+                                                                                                  font-weight: 900;
+                                                                                                  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+
+                                                                                                  .mmo-journal-tab {
+                                                                                                    background: transparent;
+                                                                                                    border: 1px solid rgba(251, 191, 36, 0.25);
+                                                                                                    color: #cbd5e1;
+                                                                                                    padding: 5px 12px;
+                                                                                                    border-radius: 12px;
+                                                                                                    font-size: 0.74rem;
+                                                                                                    font-weight: 800;
+                                                                                                    cursor: pointer;
+                                                                                                    white-space: nowrap;
+                                                                                                  }
+
+                                                                                                  .mmo-media-badge {
+                                                                                                    position: absolute;
+                                                                                                    bottom: 8px;
+                                                                                                    right: 8px;
+                                                                                                    background: rgba(0, 0, 0, 0.75);
+                                                                                                    padding: 2px 6px;
+                                                                                                    border-radius: 6px;
+                                                                                                    font-size: 0.65rem;
+                                                                                                    font-weight: 800;
+                                                                                                    color: #fbbf24;
+
+                                                                                                    .mmo-journal-tab.active {
+                                                                                                      background: linear-gradient(135deg, #fbbf24, #d97706);
+                                                                                                      border-color: #fbbf24;
+                                                                                                      color: #000;
+                                                                                                    }
+
+                                                                                                    .mmo-media-body {
+                                                                                                      padding: 12px;
+                                                                                                      display: flex;
+                                                                                                      flex-direction: column;
+                                                                                                      gap: 4px;
+
+                                                                                                      .mmo-journal-body {
+                                                                                                        flex: 1;
+                                                                                                        padding: 16px 18px;
+                                                                                                        overflow-y: auto;
+                                                                                                        color: #e2e8f0;
+                                                                                                        font-size: 0.85rem;
+                                                                                                        line-height: 1.55;
+                                                                                                      }
+
+                                                                                                      .mmo-media-title {
+                                                                                                        font-size: 0.84rem;
+                                                                                                        font-weight: 800;
+                                                                                                        line-height: 1.35;
+                                                                                                        color: #fff;
+
+                                                                                                        .mmo-lore-card {
+                                                                                                          background: rgba(255, 255, 255, 0.04);
+                                                                                                          border: 1px solid rgba(251, 191, 36, 0.2);
+                                                                                                          border-radius: 14px;
+                                                                                                          padding: 12px 14px;
+                                                                                                          margin-bottom: 10px;
+                                                                                                        }
+
+                                                                                                        .mmo-media-desc {
+                                                                                                          font-size: 0.72rem;
+                                                                                                          color: #94a3b8;
+                                                                                                          line-height: 1.4;
+
+                                                                                                          .mmo-lore-title {
+                                                                                                            font-weight: 800;
+                                                                                                            color: var(--rpg-gold);
+                                                                                                            margin-bottom: 4px;
+                                                                                                            font-size: 0.92rem;
+                                                                                                          }
+
+                                                                                                          .mmo-media-tag {
+                                                                                                            align-self: flex-start;
+                                                                                                            margin-top: 4px;
+                                                                                                            font-size: 0.62rem;
+                                                                                                            font-weight: 800;
+                                                                                                            text-transform: uppercase;
+                                                                                                            padding: 2px 6px;
+                                                                                                            border-radius: 8px;
+                                                                                                            background: rgba(0, 229, 255, 0.15);
+                                                                                                            border: 1px solid rgba(0, 229, 255, 0.3);
+                                                                                                            color: #00e5ff;
+
+                                                                                                            .mmo-lore-meta {
+                                                                                                              font-size: 0.7rem;
+                                                                                                              color: #94a3b8;
+                                                                                                              margin-bottom: 6px;
+                                                                                                            }
+
+                                                                                                            /* Smart Fade for Exploration Mode */
+                                                                                                            #mmo-gameview-hud.smart-fade .mmo-fadeable {
+                                                                                                              opacity: 0.25;
+                                                                                                              transition: opacity 0.6s ease;
+
+                                                                                                              .mmo-gear-grid {
+                                                                                                                display: grid;
+                                                                                                                grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+                                                                                                                gap: 10px;
+                                                                                                                margin-bottom: 14px;
+                                                                                                              }
+
+                                                                                                              #mmo-gameview-hud.smart-fade:hover .mmo-fadeable,
+                                                                                                              #mmo-gameview-hud.combat-active .mmo-fadeable {
+                                                                                                                opacity: 1;
+
+                                                                                                                .mmo-gear-card {
+                                                                                                                  background: rgba(255, 255, 255, 0.04);
+                                                                                                                  border: 1px solid rgba(251, 191, 36, 0.28);
+                                                                                                                  border-radius: 14px;
+                                                                                                                  padding: 12px;
+                                                                                                                  display: flex;
+                                                                                                                  flex-direction: column;
+                                                                                                                  gap: 6px;
+                                                                                                                }
+
+                                                                                                                .mmo-upgrade-btn {
+                                                                                                                  margin-top: 4px;
+                                                                                                                  padding: 7px 10px;
+                                                                                                                  border-radius: 10px;
+                                                                                                                  border: none;
+                                                                                                                  background: linear-gradient(135deg, #fbbf24, #d97706);
+                                                                                                                  color: #000;
+                                                                                                                  font-size: 0.74rem;
+                                                                                                                  font-weight: 900;
+                                                                                                                  cursor: pointer;
+                                                                                                                }
+
+                                                                                                                .mmo-upgrade-btn:disabled {
+                                                                                                                  background: rgba(255, 255, 255, 0.12);
+                                                                                                                  color: #64748b;
+                                                                                                                  cursor: not-allowed;
+                                                                                                                }
+
+                                                                                                                /* Responsive Touch Optimizations for Mobile */
+                                                                                                                @media (max-width: 600px) {
+                                                                                                                  .mmo-unit-frame {
+                                                                                                                    padding: 4px 10px 4px 4px;
+                                                                                                                  }
+
+                                                                                                                  .mmo-portrait-wrap {
+                                                                                                                    width: 44px;
+                                                                                                                    height: 44px;
+                                                                                                                    font-size: 1.4rem;
+                                                                                                                  }
+
+                                                                                                                  .mmo-bars-col {
+                                                                                                                    min-width: 100px;
+                                                                                                                  }
+
+                                                                                                                  #mmo-quest-tracker {
+                                                                                                                    display: none;
+                                                                                                                  }
+
+                                                                                                                  /* Kept clean on small mobile */
+                                                                                                                  .mmo-skill-btn {
+                                                                                                                    width: 40px;
+                                                                                                                    height: 40px;
+                                                                                                                    font-size: 1.15rem;
+                                                                                                                  }
+
+                                                                                                                  .mmo-orb-wrap {
+                                                                                                                    width: 46px;
+                                                                                                                    height: 46px;
+                                                                                                                  }
+
+                                                                                                                  .mmo-showcase-grid {
+                                                                                                                    grid-template-columns: 1fr;
+                                                                                                                  }
+
+                                                                                                                  @media (max-width: 680px) {
+                                                                                                                    .mmo-side-panel.left-quests {
+                                                                                                                      display: none;
+                                                                                                                    }
+
+                                                                                                                    .mmo-side-panel.right-nearby {
+                                                                                                                      width: 175px;
+                                                                                                                    }
+
+                                                                                                                    .mmo-bars-col {
+                                                                                                                      min-width: 98px;
+                                                                                                                    }
+
+                                                                                                                    .mmo-skill-btn {
+                                                                                                                      width: 40px;
+                                                                                                                      height: 40px;
+                                                                                                                      font-size: 1.1rem;
+                                                                                                                    }
+
+                                                                                                                    .mmo-orb-wrap {
+                                                                                                                      width: 42px;
+                                                                                                                      height: 42px;
+                                                                                                                    }
+                                                                                                                  }
+
+                                                                                                                  .mmo-journal-header {
+                                                                                                                    padding: 16px 20px;
+                                                                                                                    background: rgba(0, 0, 0, 0.4);
+                                                                                                                    border-bottom: 2px solid #854d0e;
+                                                                                                                    display: flex;
+                                                                                                                    justify-content: space-between;
+                                                                                                                    align-items: center;
+
+                                                                                                                    .mmo-boss-hp-fill {
+                                                                                                                      height: 100%;
+                                                                                                                      background: linear-gradient(90deg, #dc2626, #f97316);
+                                                                                                                      transition: width 0.25s ease;
+                                                                                                                    }
+
+                                                                                                                    .mmo-journal-title {
+                                                                                                                      font-family: var(--mmo-font-serif);
+                                                                                                                      font-size: 1.25rem;
+                                                                                                                      font-weight: 800;
+                                                                                                                      color: #fbbf24;
+                                                                                                                      letter-spacing: 0.1em;
+                                                                                                                      text-transform: uppercase;
+
+                                                                                                                      .mmo-boss-meta-row {
+                                                                                                                        display: flex;
+                                                                                                                        justify-content: space-between;
+                                                                                                                        align-items: center;
+                                                                                                                        margin-top: 6px;
+                                                                                                                        font-size: 0.7rem;
+                                                                                                                        color: #cbd5e1;
+                                                                                                                        font-weight: 700;
+                                                                                                                      }
+
+                                                                                                                      .mmo-journal-tabs {
+                                                                                                                        display: flex;
+                                                                                                                        gap: 8px;
+                                                                                                                        padding: 10px 16px;
+                                                                                                                        background: rgba(0, 0, 0, 0.2);
+                                                                                                                        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                                                                                                                        overflow-x: auto;
+
+                                                                                                                        .mmo-encounter-stage {
+                                                                                                                          flex: 1;
+                                                                                                                          display: flex;
+                                                                                                                          flex-direction: column;
+                                                                                                                          align-items: center;
+                                                                                                                          justify-content: center;
+                                                                                                                          position: relative;
+                                                                                                                        }
+
+                                                                                                                        .mmo-journal-tab {
+                                                                                                                          background: transparent;
+                                                                                                                          border: 1px solid rgba(251, 191, 36, 0.2);
+                                                                                                                          color: #cbd5e1;
+                                                                                                                          padding: 5px 12px;
+                                                                                                                          border-radius: 12px;
+                                                                                                                          font-size: 0.75rem;
+                                                                                                                          font-weight: 700;
+                                                                                                                          cursor: pointer;
+                                                                                                                          white-space: nowrap;
+
+                                                                                                                          .mmo-telegraph-banner {
+                                                                                                                            display: none;
+                                                                                                                            padding: 6px 16px;
+                                                                                                                            border-radius: 16px;
+                                                                                                                            background: rgba(239, 68, 68, 0.9);
+                                                                                                                            color: #fff;
+                                                                                                                            font-size: 0.82rem;
+                                                                                                                            font-weight: 900;
+                                                                                                                            letter-spacing: 0.08em;
+                                                                                                                            text-transform: uppercase;
+                                                                                                                            box-shadow: 0 0 24px rgba(239, 68, 68, 0.8);
+                                                                                                                            animation: pulseWarn 0.45s infinite alternate;
+                                                                                                                            margin-bottom: 12px;
+                                                                                                                          }
+
+                                                                                                                          .mmo-journal-tab.active {
+                                                                                                                            background: #b45309;
+                                                                                                                            border-color: #fbbf24;
+                                                                                                                            color: #fff;
+
+                                                                                                                            .mmo-telegraph-banner.show {
+                                                                                                                              display: inline-block;
+                                                                                                                            }
+
+                                                                                                                            .mmo-journal-body {
+                                                                                                                              flex: 1;
+                                                                                                                              padding: 18px 20px;
+                                                                                                                              overflow-y: auto;
+                                                                                                                              color: #e2e8f0;
+                                                                                                                              font-size: 0.88rem;
+                                                                                                                              line-height: 1.6;
+
+                                                                                                                              @keyframes pulseWarn {
+                                                                                                                                from {
+                                                                                                                                  transform: scale(1);
+                                                                                                                                }
+
+                                                                                                                                to {
+                                                                                                                                  transform: scale(1.06);
+                                                                                                                                }
+                                                                                                                              }
+
+                                                                                                                              .mmo-lore-card {
+                                                                                                                                background: rgba(255, 255, 255, 0.03);
+                                                                                                                                border: 1px solid rgba(251, 191, 36, 0.15);
+                                                                                                                                border-radius: 14px;
+                                                                                                                                padding: 14px;
+                                                                                                                                margin-bottom: 12px;
+
+                                                                                                                                .mmo-monster-card-visual {
+                                                                                                                                  pointer-events: auto;
+                                                                                                                                  width: 170px;
+                                                                                                                                  height: 170px;
+                                                                                                                                  border-radius: 50%;
+                                                                                                                                  background: radial-gradient(circle, rgba(239, 68, 68, 0.22), rgba(15, 23, 42, 0.65));
+                                                                                                                                  border: 2px solid rgba(251, 191, 36, 0.45);
+                                                                                                                                  display: flex;
+                                                                                                                                  flex-direction: column;
+                                                                                                                                  align-items: center;
+                                                                                                                                  justify-content: center;
+                                                                                                                                  cursor: pointer;
+                                                                                                                                  box-shadow: 0 0 40px rgba(239, 68, 68, 0.25);
+                                                                                                                                  transition: transform 0.12s ease;
+                                                                                                                                  user-select: none;
+                                                                                                                                }
+
+                                                                                                                                .mmo-lore-title {
+                                                                                                                                  font-weight: 800;
+                                                                                                                                  color: #fbbf24;
+                                                                                                                                  margin-bottom: 4px;
+                                                                                                                                  font-size: 0.95rem;
+                                                                                                                                }
+
+                                                                                                                                .mmo-lore-meta {
+                                                                                                                                  font-size: 0.7rem;
+                                                                                                                                  color: #94a3b8;
+                                                                                                                                  margin-bottom: 8px;
+                                                                                                                                }
+
+                                                                                                                                .mmo-monster-card-visual:active {
+                                                                                                                                  transform: scale(0.92);
+                                                                                                                                }
+
+                                                                                                                                .mmo-monster-emoji {
+                                                                                                                                  font-size: 4.5rem;
+                                                                                                                                  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.75));
+                                                                                                                                }
+
+                                                                                                                                .mmo-tap-hint {
+                                                                                                                                  font-size: 0.65rem;
+                                                                                                                                  font-weight: 800;
+                                                                                                                                  color: var(--rpg-gold);
+                                                                                                                                  letter-spacing: 0.08em;
+                                                                                                                                  text-transform: uppercase;
+                                                                                                                                  margin-top: 4px;
+                                                                                                                                }
+
+                                                                                                                                /* MMORPG Showcase Media Grid */
+                                                                                                                                .mmo-showcase-grid {
+                                                                                                                                  display: grid;
+                                                                                                                                  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+                                                                                                                                  gap: 14px;
+                                                                                                                                  margin-top: 10px;
+
+                                                                                                                                  .mmo-encounter-controls {
+                                                                                                                                    pointer-events: auto;
+                                                                                                                                    display: flex;
+                                                                                                                                    justify-content: center;
+                                                                                                                                    gap: 10px;
+                                                                                                                                    flex-wrap: wrap;
+                                                                                                                                  }
+
+                                                                                                                                  .mmo-media-card {
+                                                                                                                                    background: rgba(255, 255, 255, 0.04);
+                                                                                                                                    border: 1px solid rgba(251, 191, 36, 0.25);
+                                                                                                                                    border-radius: 16px;
+                                                                                                                                    overflow: hidden;
+                                                                                                                                    display: flex;
+                                                                                                                                    flex-direction: column;
+                                                                                                                                    text-decoration: none;
+                                                                                                                                    color: #fff;
+                                                                                                                                    transition: transform 0.2s, border-color 0.2s;
+
+                                                                                                                                    .mmo-enc-btn {
+                                                                                                                                      padding: 10px 16px;
+                                                                                                                                      border-radius: 16px;
+                                                                                                                                      border: 1.5px solid var(--rpg-border-gold);
+                                                                                                                                      background: var(--rpg-surface);
+                                                                                                                                      color: #fff;
+                                                                                                                                      font-size: 0.8rem;
+                                                                                                                                      font-weight: 800;
+                                                                                                                                      cursor: pointer;
+                                                                                                                                      backdrop-filter: blur(12px);
+                                                                                                                                      transition: transform 0.12s ease, background 0.15s ease;
+                                                                                                                                    }
+
+                                                                                                                                    .mmo-media-card:hover {
+                                                                                                                                      transform: translateY(-4px);
+                                                                                                                                      border-color: #fbbf24;
+                                                                                                                                      box-shadow: 0 8px 20px rgba(251, 191, 36, 0.2);
+
+                                                                                                                                      .mmo-enc-btn:hover {
+                                                                                                                                        transform: translateY(-2px);
+                                                                                                                                        background: rgba(251, 191, 36, 0.2);
+                                                                                                                                      }
+
+                                                                                                                                      .mmo-media-thumb-wrap {
+                                                                                                                                        position: relative;
+                                                                                                                                        width: 100%;
+                                                                                                                                        height: 140px;
+                                                                                                                                        background: #000;
+
+                                                                                                                                        .mmo-enc-btn.dodge {
+                                                                                                                                          border-color: #38bdf8;
+                                                                                                                                          background: rgba(14, 116, 144, 0.5);
+                                                                                                                                        }
+
+                                                                                                                                        .mmo-enc-btn.flee {
+                                                                                                                                          border-color: rgba(255, 255, 255, 0.25);
+                                                                                                                                          color: #cbd5e1;
+                                                                                                                                        }
+
+                                                                                                                                        /* ============================================================
+   FORGE / GEAR & LORE JOURNAL MODALS
+   ============================================================ */
+                                                                                                                                        #mmo-lore-modal,
+                                                                                                                                        #mmo-forge-modal {
+                                                                                                                                          position: fixed;
+                                                                                                                                          inset: 0;
+                                                                                                                                          z-index: 950;
+                                                                                                                                          background: rgba(4, 8, 16, 0.78);
+                                                                                                                                          backdrop-filter: blur(10px);
+                                                                                                                                          display: none;
+                                                                                                                                          align-items: center;
+                                                                                                                                          justify-content: center;
+                                                                                                                                          padding: 18px;
+                                                                                                                                        }
+
+                                                                                                                                        #mmo-lore-modal.open,
+                                                                                                                                        #mmo-forge-modal.open {
+                                                                                                                                          display: flex;
+                                                                                                                                        }
+
+                                                                                                                                        .mmo-journal-book {
+                                                                                                                                          width: 100%;
+                                                                                                                                          max-width: 680px;
+                                                                                                                                          max-height: 82vh;
+                                                                                                                                          background: linear-gradient(160deg, #0f172a 0%, #090d16 100%);
+                                                                                                                                          border: 1.5px solid var(--rpg-border-gold);
+                                                                                                                                          border-radius: 22px;
+                                                                                                                                          display: flex;
+                                                                                                                                          flex-direction: column;
+                                                                                                                                          overflow: hidden;
+                                                                                                                                          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+                                                                                                                                        }
+
+                                                                                                                                        .mmo-media-thumb {
+                                                                                                                                          width: 100%;
+                                                                                                                                          height: 100%;
+                                                                                                                                          object-fit: cover;
+                                                                                                                                          transition: transform 0.3s ease;
+
+                                                                                                                                          .mmo-journal-header {
+                                                                                                                                            padding: 14px 18px;
+                                                                                                                                            background: rgba(0, 0, 0, 0.35);
+                                                                                                                                            border-bottom: 1px solid rgba(251, 191, 36, 0.25);
+                                                                                                                                            display: flex;
+                                                                                                                                            justify-content: space-between;
+                                                                                                                                            align-items: center;
+                                                                                                                                          }
+
+                                                                                                                                          .mmo-media-card:hover .mmo-media-thumb {
+                                                                                                                                            transform: scale(1.05);
+
+                                                                                                                                            .mmo-journal-title {
+                                                                                                                                              font-family: var(--rpg-font-serif);
+                                                                                                                                              font-size: 1.08rem;
+                                                                                                                                              font-weight: 900;
+                                                                                                                                              color: var(--rpg-gold);
+                                                                                                                                              letter-spacing: 0.08em;
+                                                                                                                                              text-transform: uppercase;
+                                                                                                                                            }
+
+                                                                                                                                            .mmo-media-play {
+                                                                                                                                              position: absolute;
+                                                                                                                                              inset: 0;
+                                                                                                                                              display: flex;
+                                                                                                                                              align-items: center;
+                                                                                                                                              justify-content: center;
+                                                                                                                                              background: rgba(0, 0, 0, 0.3);
+
+                                                                                                                                              .mmo-journal-tabs {
+                                                                                                                                                display: flex;
+                                                                                                                                                gap: 8px;
+                                                                                                                                                padding: 10px 16px;
+                                                                                                                                                background: rgba(0, 0, 0, 0.22);
+                                                                                                                                                border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+                                                                                                                                                overflow-x: auto;
+                                                                                                                                              }
+
+                                                                                                                                              .mmo-media-play-icon {
+                                                                                                                                                width: 44px;
+                                                                                                                                                height: 44px;
+                                                                                                                                                border-radius: 50%;
+                                                                                                                                                background: rgba(251, 191, 36, 0.9);
+                                                                                                                                                color: #000;
+                                                                                                                                                display: flex;
+                                                                                                                                                align-items: center;
+                                                                                                                                                justify-content: center;
+                                                                                                                                                font-size: 1.1rem;
+                                                                                                                                                font-weight: 900;
+                                                                                                                                                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.6);
+
+                                                                                                                                                .mmo-journal-tab {
+                                                                                                                                                  background: transparent;
+                                                                                                                                                  border: 1px solid rgba(251, 191, 36, 0.25);
+                                                                                                                                                  color: #cbd5e1;
+                                                                                                                                                  padding: 5px 12px;
+                                                                                                                                                  border-radius: 12px;
+                                                                                                                                                  font-size: 0.74rem;
+                                                                                                                                                  font-weight: 800;
+                                                                                                                                                  cursor: pointer;
+                                                                                                                                                  white-space: nowrap;
+                                                                                                                                                }
+
+                                                                                                                                                .mmo-media-badge {
+                                                                                                                                                  position: absolute;
+                                                                                                                                                  bottom: 8px;
+                                                                                                                                                  right: 8px;
+                                                                                                                                                  background: rgba(0, 0, 0, 0.75);
+                                                                                                                                                  padding: 2px 6px;
+                                                                                                                                                  border-radius: 6px;
+                                                                                                                                                  font-size: 0.65rem;
+                                                                                                                                                  font-weight: 800;
+                                                                                                                                                  color: #fbbf24;
+
+                                                                                                                                                  .mmo-journal-tab.active {
+                                                                                                                                                    background: linear-gradient(135deg, #fbbf24, #d97706);
+                                                                                                                                                    border-color: #fbbf24;
+                                                                                                                                                    color: #000;
+                                                                                                                                                  }
+
+                                                                                                                                                  .mmo-media-body {
+                                                                                                                                                    padding: 12px;
+                                                                                                                                                    display: flex;
+                                                                                                                                                    flex-direction: column;
+                                                                                                                                                    gap: 4px;
+
+                                                                                                                                                    .mmo-journal-body {
+                                                                                                                                                      flex: 1;
+                                                                                                                                                      padding: 16px 18px;
+                                                                                                                                                      overflow-y: auto;
+                                                                                                                                                      color: #e2e8f0;
+                                                                                                                                                      font-size: 0.85rem;
+                                                                                                                                                      line-height: 1.55;
+                                                                                                                                                    }
+
+                                                                                                                                                    .mmo-media-title {
+                                                                                                                                                      font-size: 0.84rem;
+                                                                                                                                                      font-weight: 800;
+                                                                                                                                                      line-height: 1.35;
+                                                                                                                                                      color: #fff;
+
+                                                                                                                                                      .mmo-lore-card {
+                                                                                                                                                        background: rgba(255, 255, 255, 0.04);
+                                                                                                                                                        border: 1px solid rgba(251, 191, 36, 0.2);
+                                                                                                                                                        border-radius: 14px;
+                                                                                                                                                        padding: 12px 14px;
+                                                                                                                                                        margin-bottom: 10px;
+                                                                                                                                                      }
+
+                                                                                                                                                      .mmo-media-desc {
+                                                                                                                                                        font-size: 0.72rem;
+                                                                                                                                                        color: #94a3b8;
+                                                                                                                                                        line-height: 1.4;
+
+                                                                                                                                                        .mmo-lore-title {
+                                                                                                                                                          font-weight: 800;
+                                                                                                                                                          color: var(--rpg-gold);
+                                                                                                                                                          margin-bottom: 4px;
+                                                                                                                                                          font-size: 0.92rem;
+                                                                                                                                                        }
+
+                                                                                                                                                        .mmo-media-tag {
+                                                                                                                                                          align-self: flex-start;
+                                                                                                                                                          margin-top: 4px;
+                                                                                                                                                          font-size: 0.62rem;
+                                                                                                                                                          font-weight: 800;
+                                                                                                                                                          text-transform: uppercase;
+                                                                                                                                                          padding: 2px 6px;
+                                                                                                                                                          border-radius: 8px;
+                                                                                                                                                          background: rgba(0, 229, 255, 0.15);
+                                                                                                                                                          border: 1px solid rgba(0, 229, 255, 0.3);
+                                                                                                                                                          color: #00e5ff;
+
+                                                                                                                                                          .mmo-lore-meta {
+                                                                                                                                                            font-size: 0.7rem;
+                                                                                                                                                            color: #94a3b8;
+                                                                                                                                                            margin-bottom: 6px;
+                                                                                                                                                          }
+
+                                                                                                                                                          /* Smart Fade for Exploration Mode */
+                                                                                                                                                          #mmo-gameview-hud.smart-fade .mmo-fadeable {
+                                                                                                                                                            opacity: 0.25;
+                                                                                                                                                            transition: opacity 0.6s ease;
+
+                                                                                                                                                            .mmo-gear-grid {
+                                                                                                                                                              display: grid;
+                                                                                                                                                              grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+                                                                                                                                                              gap: 10px;
+                                                                                                                                                              margin-bottom: 14px;
+                                                                                                                                                            }
+
+                                                                                                                                                            #mmo-gameview-hud.smart-fade:hover .mmo-fadeable,
+                                                                                                                                                            #mmo-gameview-hud.combat-active .mmo-fadeable {
+                                                                                                                                                              opacity: 1;
+
+                                                                                                                                                              .mmo-gear-card {
+                                                                                                                                                                background: rgba(255, 255, 255, 0.04);
+                                                                                                                                                                border: 1px solid rgba(251, 191, 36, 0.28);
+                                                                                                                                                                border-radius: 14px;
+                                                                                                                                                                padding: 12px;
+                                                                                                                                                                display: flex;
+                                                                                                                                                                flex-direction: column;
+                                                                                                                                                                gap: 6px;
+                                                                                                                                                              }
+
+                                                                                                                                                              .mmo-upgrade-btn {
+                                                                                                                                                                margin-top: 4px;
+                                                                                                                                                                padding: 7px 10px;
+                                                                                                                                                                border-radius: 10px;
+                                                                                                                                                                border: none;
+                                                                                                                                                                background: linear-gradient(135deg, #fbbf24, #d97706);
+                                                                                                                                                                color: #000;
+                                                                                                                                                                font-size: 0.74rem;
+                                                                                                                                                                font-weight: 900;
+                                                                                                                                                                cursor: pointer;
+                                                                                                                                                              }
+
+                                                                                                                                                              .mmo-upgrade-btn:disabled {
+                                                                                                                                                                background: rgba(255, 255, 255, 0.12);
+                                                                                                                                                                color: #64748b;
+                                                                                                                                                                cursor: not-allowed;
+                                                                                                                                                              }
+
+                                                                                                                                                              /* Responsive Touch Optimizations for Mobile */
+                                                                                                                                                              @media (max-width: 600px) {
+                                                                                                                                                                .mmo-unit-frame {
+                                                                                                                                                                  padding: 4px 10px 4px 4px;
+                                                                                                                                                                }
+
+                                                                                                                                                                .mmo-portrait-wrap {
+                                                                                                                                                                  width: 44px;
+                                                                                                                                                                  height: 44px;
+                                                                                                                                                                  font-size: 1.4rem;
+                                                                                                                                                                }
+
+                                                                                                                                                                .mmo-bars-col {
+                                                                                                                                                                  min-width: 100px;
+                                                                                                                                                                }
+
+                                                                                                                                                                #mmo-quest-tracker {
+                                                                                                                                                                  display: none;
+                                                                                                                                                                }
+
+                                                                                                                                                                /* Kept clean on small mobile */
+                                                                                                                                                                .mmo-skill-btn {
+                                                                                                                                                                  width: 40px;
+                                                                                                                                                                  height: 40px;
+                                                                                                                                                                  font-size: 1.15rem;
+                                                                                                                                                                }
+
+                                                                                                                                                                .mmo-orb-wrap {
+                                                                                                                                                                  width: 46px;
+                                                                                                                                                                  height: 46px;
+                                                                                                                                                                }
+
+                                                                                                                                                                .mmo-showcase-grid {
+                                                                                                                                                                  grid-template-columns: 1fr;
+                                                                                                                                                                }
+
+                                                                                                                                                                @media (max-width: 680px) {
+                                                                                                                                                                  .mmo-side-panel.left-quests {
+                                                                                                                                                                    display: none;
+                                                                                                                                                                  }
+
+                                                                                                                                                                  .mmo-side-panel.right-nearby {
+                                                                                                                                                                    width: 175px;
+                                                                                                                                                                  }
+
+                                                                                                                                                                  .mmo-bars-col {
+                                                                                                                                                                    min-width: 98px;
+                                                                                                                                                                  }
+
+                                                                                                                                                                  .mmo-skill-btn {
+                                                                                                                                                                    width: 40px;
+                                                                                                                                                                    height: 40px;
+                                                                                                                                                                    font-size: 1.1rem;
+                                                                                                                                                                  }
+
+                                                                                                                                                                  .mmo-orb-wrap {
+                                                                                                                                                                    width: 42px;
+                                                                                                                                                                    height: 42px;
+                                                                                                                                                                  }
+                                                                                                                                                                }

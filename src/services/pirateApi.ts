@@ -1,0 +1,153 @@
+export interface FleetSyncPayload {
+  playerId: string;
+  name: string;
+  lat: number;
+  lng: number;
+  altitude?: number;
+  heading: number;
+  ship: string;
+  faction: string;
+  platform?: string;
+}
+
+export interface FleetPeer {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  altitude?: number;
+  heading: number;
+  ship: string;
+  faction: string;
+  doubloons?: number;
+  lastSeen?: number;
+}
+
+export interface FleetSyncResponse {
+  success: boolean;
+  count: number;
+  peers: FleetPeer[];
+  events?: unknown[];
+  messages?: unknown[];
+}
+
+export interface LeaderboardEntry {
+  playerId: string;
+  name: string;
+  doubloons: number;
+  faction?: string;
+}
+
+const API_BASE = '/api';
+
+async function postJson<T>(path: string, body: unknown): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) {
+    throw new Error(`API ${path} failed: ${res.status} ${res.statusText}`);
+  }
+  return (await res.json()) as T;
+}
+
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(`${API_BASE}${path}`);
+  if (!res.ok) {
+    throw new Error(`API ${path} failed: ${res.status} ${res.statusText}`);
+  }
+  return (await res.json()) as T;
+}
+
+export const pirateApi = {
+  syncFleet(payload: FleetSyncPayload): Promise<FleetSyncResponse> {
+    return postJson<FleetSyncResponse>('/fleet/sync', payload);
+  },
+
+  reportLoot(playerId: string, itemId: string, valueDoubloons: number): Promise<{ ok: boolean; doubloons?: number }> {
+    return postJson('/fleet/loot', { playerId, itemId, valueDoubloons });
+  },
+
+  savePlayer(playerId: string, data: Record<string, unknown>): Promise<{ ok: boolean }> {
+    return postJson('/save', { playerId, ...data });
+  },
+
+  loadPlayer(playerId: string): Promise<Record<string, unknown>> {
+    return getJson(`/load?playerId=${encodeURIComponent(playerId)}`);
+  },
+
+  getLeaderboard(): Promise<{ leaderboard: LeaderboardEntry[] }> {
+    return getJson('/leaderboard');
+  },
+
+  getBuildings(): Promise<{ buildings?: Array<{ id?: string; name?: string; lat: number; lng: number; height?: number; type?: string }> }> {
+    return getJson('/buildings');
+  },
+};
+
+export interface FleetSocketCallbacks {
+  onRoster?: (peers: FleetPeer[]) => void;
+  onPeerJoined?: (peer: FleetPeer) => void;
+  onPeerMoved?: (playerId: string, lat: number, lng: number, heading: number) => void;
+  onPeerLeft?: (playerId: string) => void;
+}
+
+export class FleetSocketClient {
+  private ws: WebSocket | null = null;
+
+  connect(joinPayload: FleetSyncPayload, callbacks: FleetSocketCallbacks): void {
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${proto}//${window.location.host}/ws/fleet`;
+    try {
+      this.ws = new WebSocket(url);
+    } catch {
+      return;
+    }
+
+    this.ws.addEventListener('open', () => {
+      this.send({
+        type: 'join',
+        playerId: joinPayload.playerId,
+        name: joinPayload.name,
+        ship: joinPayload.ship,
+        faction: joinPayload.faction,
+        lat: joinPayload.lat,
+        lng: joinPayload.lng,
+        heading: joinPayload.heading,
+      });
+    });
+
+    this.ws.addEventListener('message', (event) => {
+      try {
+        const msg = JSON.parse(String(event.data));
+        if (msg.type === 'fleet_roster' && Array.isArray(msg.players)) {
+          callbacks.onRoster?.(msg.players.filter((p: FleetPeer) => p.id !== joinPayload.playerId));
+        } else if (msg.type === 'player_joined' && msg.player && msg.player.id !== joinPayload.playerId) {
+          callbacks.onPeerJoined?.(msg.player as FleetPeer);
+        } else if (msg.type === 'player_moved' && msg.playerId && msg.playerId !== joinPayload.playerId) {
+          callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, msg.heading ?? 0);
+        } else if (msg.type === 'player_left' && msg.playerId) {
+          callbacks.onPeerLeft?.(msg.playerId);
+        }
+      } catch {
+        // Ignore malformed WS frames
+      }
+    });
+  }
+
+  sendPosition(lat: number, lng: number, heading: number): void {
+    this.send({ type: 'position', lat, lng, heading });
+  }
+
+  disconnect(): void {
+    this.ws?.close();
+    this.ws = null;
+  }
+
+  private send(data: unknown): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(data));
+    }
+  }
+}
