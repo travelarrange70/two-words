@@ -169,6 +169,7 @@ export function mountSocialPanel(
     onSendEmote: (emote: string) => void;
     onDropBeacon?: () => void;
     onSendCrewInvite?: () => void;
+    onCaptureTerritory?: () => void;
   }
 ): SocialPanelController {
   if (!document.getElementById('tw-social-panel-styles')) {
@@ -197,6 +198,7 @@ export function mountSocialPanel(
           <button class="tw-emote-btn" data-emote="🏴‍☠️ Rally!" type="button">🏴‍☠️ Rally</button>
           <button class="tw-emote-btn" id="tw-drop-beacon" type="button">📍 Beacon</button>
           <button class="tw-emote-btn" id="tw-crew-invite" type="button">🤝 Crew</button>
+          <button class="tw-emote-btn" id="tw-capture-node" type="button">⚔️ Capture</button>
         </div>
         <div class="tw-social-input-row">
           <input class="tw-social-input" id="tw-social-input" type="text" placeholder="Message fleet..." maxlength="160" />
@@ -289,6 +291,10 @@ export function mountSocialPanel(
   root.querySelector('#tw-crew-invite')?.addEventListener('click', () => {
     callbacks.onSendCrewInvite?.();
     appendMsgElement('system', `🤝 ${escapeHtml(profile.displayName)} sent a Crew Invite to the fleet!`);
+  });
+
+  root.querySelector('#tw-capture-node')?.addEventListener('click', () => {
+    callbacks.onCaptureTerritory?.();
   });
 
   const refreshLeaderboard = () => {

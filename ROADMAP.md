@@ -1,10 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Guild/Faction Wars & Territory Capture progress on the 3D map
 - [ ] Add Live Player Profile Popovers & Direct Whisper/Duel Challenges
 
 ## Completed
+- [x] Add Guild/Faction Wars & Territory Capture progress on the 3D map
 - [x] Add Crew/Party invites & shared treasure beacons on the 3D map
 - [x] Add Social Networking: Live Fleet Chat, Quick Emotes/Flares, and Leaderboard panel
 - [x] Audit `index.html` / core game loop for performance bottlenecks and memory leaks

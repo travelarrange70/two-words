@@ -424,6 +424,44 @@ export class EntityManager {
     this.spatialIndex.insert(node);
   }
 
+  captureNearestNode(
+    playerWorld: World3DCoordinates,
+    faction: string,
+    maxDist = 24
+  ): { node: MapNodeEntity; captured: boolean; progress: number } | null {
+    const nearby = this.spatialIndex.queryRadius(playerWorld, maxDist);
+    let closest: MapNodeEntity | null = null;
+    let bestDist = Infinity;
+
+    for (const entity of nearby) {
+      if (entity.category !== 'map_node') continue;
+      const dx = entity.worldCoordinates.x - playerWorld.x;
+      const dz = entity.worldCoordinates.z - playerWorld.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < bestDist) {
+        bestDist = dist;
+        closest = entity as MapNodeEntity;
+      }
+    }
+
+    if (!closest) return null;
+    if (closest.controllingFaction !== faction) {
+      closest.captureProgressPercent = Math.max(0, closest.captureProgressPercent - 35);
+      if (closest.captureProgressPercent === 0) {
+        closest.controllingFaction = faction as MapNodeEntity['controllingFaction'];
+        closest.captureProgressPercent = 35;
+      }
+    } else {
+      closest.captureProgressPercent = Math.min(100, closest.captureProgressPercent + 35);
+    }
+
+    return {
+      node: closest,
+      captured: closest.controllingFaction === faction && closest.captureProgressPercent >= 100,
+      progress: closest.captureProgressPercent,
+    };
+  }
+
   dispose(): void {
     for (const mesh of this.meshes.values()) {
       this.scene.remove(mesh);

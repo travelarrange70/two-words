@@ -118,6 +118,15 @@ export interface FleetCrewInviteEvent {
   timestamp: number;
 }
 
+export interface FleetTerritoryEvent {
+  nodeId: string;
+  nodeName: string;
+  faction: string;
+  progress: number;
+  playerName: string;
+  timestamp: number;
+}
+
 export interface FleetSocketCallbacks {
   onRoster?: (peers: FleetPeer[]) => void;
   onPeerJoined?: (peer: FleetPeer) => void;
@@ -127,6 +136,7 @@ export interface FleetSocketCallbacks {
   onEmote?: (evt: FleetEmoteEvent) => void;
   onBeacon?: (evt: FleetBeaconEvent) => void;
   onCrewInvite?: (evt: FleetCrewInviteEvent) => void;
+  onTerritoryCapture?: (evt: FleetTerritoryEvent) => void;
 }
 
 export class FleetSocketClient {
@@ -197,6 +207,15 @@ export class FleetSocketClient {
             crewName: msg.crewName ?? 'Corsair Crew',
             timestamp: msg.timestamp ?? Date.now(),
           });
+        } else if (msg.type === 'territory_capture' && msg.nodeId) {
+          callbacks.onTerritoryCapture?.({
+            nodeId: msg.nodeId,
+            nodeName: msg.nodeName ?? 'Harbor',
+            faction: msg.faction ?? 'corsairs',
+            progress: Number(msg.progress ?? 0),
+            playerName: msg.playerName ?? 'Captain',
+            timestamp: msg.timestamp ?? Date.now(),
+          });
         }
       } catch {
         // Ignore malformed WS frames
@@ -222,6 +241,10 @@ export class FleetSocketClient {
 
   sendCrewInvite(crewName: string): void {
     this.send({ type: 'crew_invite', crewName, timestamp: Date.now() });
+  }
+
+  sendTerritoryCapture(nodeId: string, nodeName: string, faction: string, progress: number): void {
+    this.send({ type: 'territory_capture', nodeId, nodeName, faction, progress, timestamp: Date.now() });
   }
 
   disconnect(): void {

@@ -235,6 +235,17 @@ export class GameEngine {
     this.entityManager.upsertBeacon({ id, lat, lng, label }, DEFAULT_ORIGIN);
   }
 
+  captureNearestTerritory(faction: string): { nodeName: string; nodeId: string; captured: boolean; progress: number } | null {
+    const res = this.entityManager.captureNearestNode(this.playerController.world, faction, 26);
+    if (!res) return null;
+    return {
+      nodeId: res.node.id,
+      nodeName: res.node.name,
+      captured: res.captured,
+      progress: res.progress,
+    };
+  }
+
   dispose(): void {
     this.running = false;
     this.gps.stop();

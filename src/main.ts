@@ -38,6 +38,20 @@ mountPlayerSetup(appRoot, (profile) => {
       fleetSocket?.sendCrewInvite(`${profile.displayName}'s Crew`);
       activeHud?.updateStatus(`🤝 Crew Invite broadcast to fleet!`);
     },
+    onCaptureTerritory: () => {
+      const res = activeEngine?.captureNearestTerritory(profile.faction);
+      if (!res) {
+        activeSocial?.appendSystemNotice('⚓ Sail within 26m of a Harbor or Beacon to capture!');
+        activeHud?.updateStatus('⚓ No territory in range (26m)');
+        return;
+      }
+      fleetSocket?.sendTerritoryCapture(res.nodeId, res.nodeName, profile.faction, res.progress);
+      const msg = res.captured
+        ? `🏴‍☠️ ${res.nodeName} CAPTURED for ${profile.faction}!`
+        : `⚔️ Capturing ${res.nodeName} (${res.progress}%)`;
+      activeSocial?.appendSystemNotice(msg);
+      activeHud?.updateStatus(msg);
+    },
   });
 
   activeEngine = new GameEngine(appRoot, profile, {
@@ -95,6 +109,9 @@ mountPlayerSetup(appRoot, (profile) => {
     onCrewInvite: (evt) => {
       activeSocial?.appendSystemNotice(`🤝 ${evt.fromName} invited you to join ${evt.crewName}!`);
       activeHud?.updateStatus(`🤝 Crew Invite from ${evt.fromName}`);
+    },
+    onTerritoryCapture: (evt) => {
+      activeSocial?.appendSystemNotice(`⚔️ ${evt.playerName} (${evt.faction}) ${evt.progress >= 100 ? 'CAPTURED' : `contested (${evt.progress}%)`} ${evt.nodeName}!`);
     },
   });
 
