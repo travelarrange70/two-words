@@ -86,11 +86,28 @@ export const pirateApi = {
   },
 };
 
+export interface FleetChatMessage {
+  playerId: string;
+  name: string;
+  faction?: string;
+  text: string;
+  timestamp: number;
+}
+
+export interface FleetEmoteEvent {
+  playerId: string;
+  name: string;
+  emote: string;
+  timestamp: number;
+}
+
 export interface FleetSocketCallbacks {
   onRoster?: (peers: FleetPeer[]) => void;
   onPeerJoined?: (peer: FleetPeer) => void;
   onPeerMoved?: (playerId: string, lat: number, lng: number, heading: number) => void;
   onPeerLeft?: (playerId: string) => void;
+  onChat?: (msg: FleetChatMessage) => void;
+  onEmote?: (evt: FleetEmoteEvent) => void;
 }
 
 export class FleetSocketClient {
@@ -129,6 +146,21 @@ export class FleetSocketClient {
           callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, msg.heading ?? 0);
         } else if (msg.type === 'player_left' && msg.playerId) {
           callbacks.onPeerLeft?.(msg.playerId);
+        } else if (msg.type === 'fleet_chat' && msg.text) {
+          callbacks.onChat?.({
+            playerId: msg.playerId ?? 'unknown',
+            name: msg.name ?? 'Pirate',
+            faction: msg.faction,
+            text: String(msg.text),
+            timestamp: msg.timestamp ?? Date.now(),
+          });
+        } else if (msg.type === 'fleet_emote' && msg.emote) {
+          callbacks.onEmote?.({
+            playerId: msg.playerId ?? 'unknown',
+            name: msg.name ?? 'Pirate',
+            emote: String(msg.emote),
+            timestamp: msg.timestamp ?? Date.now(),
+          });
         }
       } catch {
         // Ignore malformed WS frames
@@ -138,6 +170,14 @@ export class FleetSocketClient {
 
   sendPosition(lat: number, lng: number, heading: number): void {
     this.send({ type: 'position', lat, lng, heading });
+  }
+
+  sendChat(text: string): void {
+    this.send({ type: 'fleet_chat', text, timestamp: Date.now() });
+  }
+
+  sendEmote(emote: string): void {
+    this.send({ type: 'fleet_emote', emote, timestamp: Date.now() });
   }
 
   disconnect(): void {

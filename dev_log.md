@@ -2,3 +2,4 @@
 - [INIT] Created persistent memory files for local and cloud agents.
 
 - [MODULARIZE] Extracted ship rendering (`src/engine/shipRenderer.ts`), combat VFX (`src/engine/combatVfx.ts`), and player/camera state machine (`src/engine/playerController.ts`) from `src/engine/gameEngine.ts`. Verified with `npm run check`.
+- [SOCIAL] Added Fleet Social Panel (`src/ui/socialPanel.ts`) with live fleet chat, quick emotes/flares, unread badge, and leaderboard tab; extended `FleetSocketClient` (`src/services/pirateApi.ts`) and wired into `src/main.ts`. Verified with `npm run check`.

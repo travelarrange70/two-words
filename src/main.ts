@@ -2,12 +2,14 @@ import { GameEngine } from './engine/gameEngine';
 import { FleetSocketClient, pirateApi } from './services/pirateApi';
 import { mountAnimeHud, type AnimeHudController } from './ui/animeHud';
 import { mountPlayerSetup } from './ui/playerSetup';
+import { mountSocialPanel, type SocialPanelController } from './ui/socialPanel';
 
 const appRoot = document.getElementById('app') || document.body;
 const hudBar = document.getElementById('hud-bar');
 
 let activeEngine: GameEngine | null = null;
 let activeHud: AnimeHudController | null = null;
+let activeSocial: SocialPanelController | null = null;
 let fleetSocket: FleetSocketClient | null = null;
 let syncTimer: number | null = null;
 
@@ -17,6 +19,15 @@ mountPlayerSetup(appRoot, (profile) => {
   activeHud?.destroy();
   activeHud = mountAnimeHud(appRoot, profile);
   activeHud.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
+
+  activeSocial?.destroy();
+  activeSocial = mountSocialPanel(appRoot, profile, {
+    onSendChat: (text) => fleetSocket?.sendChat(text),
+    onSendEmote: (emote) => {
+      fleetSocket?.sendEmote(emote);
+      activeHud?.updateStatus(`📣 ${profile.displayName}: ${emote}`);
+    },
+  });
 
   activeEngine = new GameEngine(appRoot, profile, {
     onDoubloonsChanged: (doubloons, collected) => {
@@ -60,6 +71,11 @@ mountPlayerSetup(appRoot, (profile) => {
     onPeerMoved: (playerId, lat, lng, heading) =>
       activeEngine?.upsertPeer({ id: playerId, name: playerId, lat, lng, heading }),
     onPeerLeft: (playerId) => activeEngine?.removePeer(playerId),
+    onChat: (msg) => activeSocial?.appendChat(msg),
+    onEmote: (evt) => {
+      activeSocial?.appendSystemNotice(`${evt.name} signaled ${evt.emote}`);
+      activeHud?.updateStatus(`📣 ${evt.name}: ${evt.emote}`);
+    },
   });
 
   if (syncTimer !== null) window.clearInterval(syncTimer);
