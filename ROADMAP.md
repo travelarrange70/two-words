@@ -1,9 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Keyboard Controls Legend Overlay (`H` key) for quick discovery
+- [ ] Add Accessibility & Reduced-Motion Mode Toggle (prefers-reduced-motion & HUD contrast)
 
 ## Completed
+- [x] Add Keyboard Controls Legend Overlay (`H` key) for quick discovery
 - [x] Add Persistent Local Save/Load for Upgrades & Doubloons (Offline-First)
 - [x] Add Live Minimap Radar Overlay for Nearby Peers, Beacons & Harbors
 - [x] Add Dynamic Weather & Day/Night Ocean Lighting Cycle

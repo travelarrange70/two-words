@@ -13,6 +13,7 @@ import {
   createAnimeWaterMesh,
 } from './shaders/animeWater';
 import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
+import { mountControlsLegend, type ControlsLegendController } from '../ui/controlsLegend';
 import { openEncounterModal } from '../ui/encounterModal';
 import { mountMinimapRadar, type MinimapRadarController } from '../ui/minimapRadar';
 
@@ -40,6 +41,7 @@ export class GameEngine {
   private readonly playerController = new PlayerController();
   private readonly combatVfx: CombatVfxManager;
   private readonly minimap: MinimapRadarController;
+  private readonly controlsLegend: ControlsLegendController;
   private animeWater!: AnimeWaterHandle;
   private skyDome!: THREE.Mesh;
 
@@ -96,6 +98,7 @@ export class GameEngine {
 
     this.combatVfx = new CombatVfxManager(this.scene);
     this.minimap = mountMinimapRadar(this.container);
+    this.controlsLegend = mountControlsLegend(this.container);
     this.entityManager = new EntityManager(this.scene, this.spatialIndex, 100);
     this.entityManager.seedAroundOrigin(DEFAULT_ORIGIN);
 
@@ -212,6 +215,9 @@ export class GameEngine {
     } else if (key === 't') {
       this.timeOfDayOffset += 21;
       this.callbacks.onStatusChanged?.('🌤️ Shifted Time of Day / Ocean Lighting');
+    } else if (key === 'h') {
+      const open = this.controlsLegend.toggle();
+      this.callbacks.onStatusChanged?.(open ? '⌨️ Controls Legend Open' : '⌨️ Controls Legend Closed');
     } else if (key === 'e') {
       const target = this.entityManager.getNearestEncounter(this.playerController.world, 24);
       if (target) {
@@ -314,6 +320,7 @@ export class GameEngine {
     window.removeEventListener('keyup', this.handleKeyUp);
     this.combatVfx.dispose();
     this.minimap.destroy();
+    this.controlsLegend.destroy();
     this.entityManager.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
