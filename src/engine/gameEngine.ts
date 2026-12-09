@@ -257,6 +257,7 @@ export class GameEngine {
       );
     } else if (key === 'v') {
       const mode = this.playerController.cycleViewMode();
+      this.playerMesh.visible = mode !== 'fps';
       const waterMat = this.animeWater.mesh.material as THREE.ShaderMaterial;
       waterMat.transparent = mode === 'map';
       waterMat.opacity = mode === 'map' ? 0.45 : 1.0;
