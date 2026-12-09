@@ -4,9 +4,10 @@ import { getAnimeWaveHeight } from './shaders/animeWater';
 import { world3DToGeo } from './spatialIndex';
 
 export type ViewMode = 'chase' | 'map' | 'fps';
+export type ControlMode = 'ship' | 'foot';
 
 /**
- * Manages player ship sailing physics, dash/cannon cooldowns, and camera state machine.
+ * Manages player ship sailing physics, on-foot disembark mode, dash/cannon cooldowns, and camera state machine.
  */
 export class PlayerController {
   world: World3DCoordinates = { x: 0, y: 0, z: 0 };
@@ -16,6 +17,28 @@ export class PlayerController {
   dashCooldown = 0;
   cannonCooldown = 0;
   viewMode: ViewMode = 'chase';
+  mode: ControlMode = 'ship';
+  dockedShipPos: World3DCoordinates | null = null;
+
+  toggleDisembark(shipMesh: THREE.Group, avatarMesh: THREE.Group): ControlMode {
+    if (this.mode === 'ship') {
+      this.mode = 'foot';
+      this.dockedShipPos = { ...this.world };
+      this.speed = 0;
+      this.world.x += Math.cos(this.heading) * 3.0;
+      this.world.z -= Math.sin(this.heading) * 3.0;
+      avatarMesh.visible = true;
+      avatarMesh.position.set(this.world.x, 0.2, this.world.z);
+      return 'foot';
+    }
+    this.mode = 'ship';
+    if (this.dockedShipPos) {
+      this.world = { ...this.dockedShipPos };
+      shipMesh.position.set(this.world.x, 0, this.world.z);
+    }
+    avatarMesh.visible = false;
+    return 'ship';
+  }
 
   triggerDash(): boolean {
     if (this.dashCooldown > 0) return false;
@@ -43,6 +66,7 @@ export class PlayerController {
     elapsed: number,
     keysPressed: Set<string>,
     playerMesh: THREE.Group,
+    avatarMesh: THREE.Group,
     onGeoUpdated: (geo: ReturnType<typeof world3DToGeo>) => void
   ): void {
     if (this.cannonCooldown > 0) this.cannonCooldown = Math.max(0, this.cannonCooldown - dt);
@@ -56,11 +80,11 @@ export class PlayerController {
       (keysPressed.has('w') || keysPressed.has('arrowup') ? 1 : 0) -
       (keysPressed.has('s') || keysPressed.has('arrowdown') ? 0.5 : 0);
 
-    const turnRate = 2.4;
+    const turnRate = this.mode === 'foot' ? 3.4 : 2.4;
     this.heading += turnInput * turnRate * dt;
 
-    const maxSpeed = this.dashTimer > 0 ? 34 : 16;
-    const accel = this.dashTimer > 0 ? 60 : 28;
+    const maxSpeed = this.mode === 'foot' ? (this.dashTimer > 0 ? 18 : 9) : this.dashTimer > 0 ? 34 : 16;
+    const accel = this.mode === 'foot' ? 45 : this.dashTimer > 0 ? 60 : 28;
     if (throttleInput !== 0) {
       this.speed += throttleInput * accel * dt;
     } else if (this.dashTimer > 0) {
@@ -74,6 +98,15 @@ export class PlayerController {
       this.world.x += -Math.sin(this.heading) * this.speed * dt;
       this.world.z += -Math.cos(this.heading) * this.speed * dt;
       onGeoUpdated(world3DToGeo(this.world));
+    }
+
+    if (this.mode === 'foot') {
+      const walkBob = Math.abs(this.speed) > 0.3 ? Math.abs(Math.sin(elapsed * 11)) * 0.25 : 0;
+      const jumpArc = this.dashTimer > 0 ? Math.sin((this.dashTimer / 0.45) * Math.PI) * 1.4 : 0;
+      avatarMesh.position.set(this.world.x, 0.15 + walkBob + jumpArc, this.world.z);
+      avatarMesh.rotation.y = this.heading;
+      avatarMesh.rotation.z = turnInput * 0.1;
+      return;
     }
 
     const waveY = getAnimeWaveHeight(this.world.x, this.world.z, elapsed);

@@ -5,7 +5,7 @@ import { CombatVfxManager } from './combatVfx';
 import { EntityManager } from './entityManager';
 import { GPSController } from './gpsController';
 import { PlayerController } from './playerController';
-import { createPlayerShip } from './shipRenderer';
+import { createPlayerAvatar, createPlayerShip } from './shipRenderer';
 import {
   type AnimeWaterHandle,
   createAnimeSkyDome,
@@ -34,6 +34,7 @@ export class GameEngine {
   private readonly gps = new GPSController(DEFAULT_ORIGIN);
   private readonly entityManager: EntityManager;
   private readonly playerMesh: THREE.Group;
+  private readonly avatarMesh: THREE.Group;
   private readonly playerController = new PlayerController();
   private readonly combatVfx: CombatVfxManager;
   private animeWater!: AnimeWaterHandle;
@@ -84,6 +85,10 @@ export class GameEngine {
     this.playerMesh = createPlayerShip(player.teamColorHex);
     this.scene.add(this.playerMesh);
 
+    this.avatarMesh = createPlayerAvatar(player.teamColorHex);
+    this.avatarMesh.visible = false;
+    this.scene.add(this.avatarMesh);
+
     this.combatVfx = new CombatVfxManager(this.scene);
     this.entityManager = new EntityManager(this.scene, this.spatialIndex, 100);
     this.entityManager.seedAroundOrigin(DEFAULT_ORIGIN);
@@ -131,7 +136,7 @@ export class GameEngine {
       const dt = Math.min(this.clock.getDelta(), 0.05);
       const elapsed = this.clock.elapsedTime;
 
-      this.playerController.update(dt, elapsed, this.keysPressed, this.playerMesh, (geo) => {
+      this.playerController.update(dt, elapsed, this.keysPressed, this.playerMesh, this.avatarMesh, (geo) => {
         this.player.geoCoordinates = geo;
       });
 
@@ -204,6 +209,13 @@ export class GameEngine {
       } else {
         this.callbacks.onStatusChanged?.('No encounter in range (24m)');
       }
+    } else if (key === 'g') {
+      const mode = this.playerController.toggleDisembark(this.playerMesh, this.avatarMesh);
+      this.callbacks.onStatusChanged?.(
+        mode === 'foot'
+          ? '🚶 Disembarked! Walking on foot (Press G to board ship)'
+          : '⛵ Boarded pirate ship!'
+      );
     } else if (key === 'v') {
       const mode = this.playerController.cycleViewMode();
       const waterMat = this.animeWater.mesh.material as THREE.ShaderMaterial;

@@ -85,3 +85,35 @@ export function createPlayerShip(colorHex: string): THREE.Group {
   group.add(hull, prow, deck, trim, mast, crowsNest, sail, flag);
   return group;
 }
+
+export function createPlayerAvatar(colorHex: string): THREE.Group {
+  const group = new THREE.Group();
+  const gradientMap = createToonGradientMap();
+
+  const coatMat = new THREE.MeshToonMaterial({ color: colorHex, gradientMap });
+  const skinMat = new THREE.MeshToonMaterial({ color: '#fcd34d', gradientMap });
+  const hatMat = new THREE.MeshToonMaterial({ color: '#1e293b', gradientMap });
+  const goldMat = new THREE.MeshToonMaterial({ color: '#facc15', gradientMap });
+
+  const legs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.35), hatMat);
+  legs.position.y = 0.35;
+  addInkOutline(legs, 1.08);
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.38), coatMat);
+  torso.position.y = 1.05;
+  addInkOutline(torso, 1.07);
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 10), skinMat);
+  head.position.y = 1.68;
+  addInkOutline(head, 1.07);
+
+  const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 10), hatMat);
+  hatBrim.position.y = 1.9;
+  const hatCrown = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.42), hatMat);
+  hatCrown.position.y = 2.05;
+  const hatEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.06), goldMat);
+  hatEmblem.position.set(0, 2.05, -0.22);
+
+  group.add(legs, torso, head, hatBrim, hatCrown, hatEmblem);
+  return group;
+}
