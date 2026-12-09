@@ -1,4 +1,5 @@
 import { GameEngine } from './engine/gameEngine';
+import { loadLocalSave, saveLocalState, type UpgradeId } from './services/localSave';
 import { FleetSocketClient, pirateApi } from './services/pirateApi';
 import { mountAnimeHud, type AnimeHudController } from './ui/animeHud';
 import { mountPlayerSetup } from './ui/playerSetup';
@@ -14,6 +15,12 @@ let fleetSocket: FleetSocketClient | null = null;
 let syncTimer: number | null = null;
 
 mountPlayerSetup(appRoot, (profile) => {
+  const saved = loadLocalSave();
+  const ownedUpgrades: UpgradeId[] = saved?.upgrades ?? [];
+  if (saved && saved.doubloons > profile.doubloons) {
+    profile.doubloons = saved.doubloons;
+  }
+
   const twoWords = (profile as typeof profile & { twoWords?: string }).twoWords ?? 'crimson tide';
   if (hudBar) hudBar.style.display = 'none';
   activeHud?.destroy();
@@ -65,11 +72,14 @@ mountPlayerSetup(appRoot, (profile) => {
     },
     onBountyReward: (rewardDoubloons, questName) => {
       profile.doubloons += rewardDoubloons;
+      saveLocalState({ doubloons: profile.doubloons, upgrades: ownedUpgrades });
       activeHud?.updateDoubloons(profile.doubloons);
       activeHud?.updateStatus(`📜 ${questName} (+${rewardDoubloons} Doubloons)`);
     },
     onPurchaseUpgrade: (upgradeId, cost, label) => {
       profile.doubloons = Math.max(0, profile.doubloons - cost);
+      if (!ownedUpgrades.includes(upgradeId)) ownedUpgrades.push(upgradeId);
+      saveLocalState({ doubloons: profile.doubloons, upgrades: ownedUpgrades });
       activeHud?.updateDoubloons(profile.doubloons);
       activeEngine?.applyUpgrade(upgradeId);
       activeHud?.updateStatus(`🛒 Equipped ${label}!`);
@@ -78,6 +88,7 @@ mountPlayerSetup(appRoot, (profile) => {
 
   activeEngine = new GameEngine(appRoot, profile, {
     onDoubloonsChanged: (doubloons, collected) => {
+      saveLocalState({ doubloons, upgrades: ownedUpgrades });
       activeHud?.updateDoubloons(doubloons, collected);
       activeSocial?.recordLoot();
       pirateApi.reportLoot(profile.id, collected.id, collected.valueDoubloons).catch(() => {
@@ -89,6 +100,7 @@ mountPlayerSetup(appRoot, (profile) => {
     }
   });
   activeEngine.start();
+  ownedUpgrades.forEach((u) => activeEngine?.applyUpgrade(u));
 
   pirateApi
     .getBuildings()

@@ -12,3 +12,4 @@
 - [AUDIO] Added zero-dependency Web Audio SFX (`src/engine/audioSfx.ts`) for Cannon, Wind Dash, Loot Chime, and Sea Shanty Ambient toggle (`M` key) in `gameEngine.ts`. Verified with `npm run check`.
 - [ENVIRONMENT] Added Dynamic Day/Night Ocean Lighting Cycle (`gameEngine.ts`, press `T` to shift time-of-day/lighting). Verified with `npm run check`.
 - [RADAR] Added Live Minimap Radar Overlay (`src/ui/minimapRadar.ts`, wired into `gameEngine.ts`) showing nearby peers, beacons/harbors, and loot within 100m. Verified with `npm run check`.
+- [SAVE-LOAD] Added Offline-First Persistent Local Save/Load (`src/services/localSave.ts`, wired into `src/main.ts`) for doubloons and ship upgrades. Verified with `npm run check`.
