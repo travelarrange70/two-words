@@ -15,3 +15,4 @@
 - [SAVE-LOAD] Added Offline-First Persistent Local Save/Load (`src/services/localSave.ts`, wired into `src/main.ts`) for doubloons and ship upgrades. Verified with `npm run check`.
 - [UX] Added Keyboard Controls Legend Overlay (`src/ui/controlsLegend.ts`, toggled via `H` key in `gameEngine.ts`) following `CONSCIENCE.md` and `AGENTS.md` lock protocol. Verified with `npm run check`.
 - [PARTNERS] Added TwoWords Partner Treasure caches (`☕ Starbucks Reserve Chest`, `🎯 Target Bullseye Cache`, `🛒 Costco Bulk Vault`) in `src/engine/entityManager.ts`. Verified with `npm run check`.
+- [SOCIAL-FB] Added privacy-safe Facebook Share integration (`src/services/facebookBridge.ts` + `📘 FB` button in `socialPanel.ts`) without third-party tracking SDKs, per `CONSCIENCE.md`. Verified with `npm run check`.

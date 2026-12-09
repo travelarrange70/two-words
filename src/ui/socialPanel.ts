@@ -1,4 +1,5 @@
 import type { PlayerProfile } from '../../types/gameEntities';
+import { shareToFacebook } from '../services/facebookBridge';
 import { pirateApi, type FleetChatMessage, type LeaderboardEntry } from '../services/pirateApi';
 
 export interface SocialPanelController {
@@ -209,6 +210,7 @@ export function mountSocialPanel(
           <button class="tw-emote-btn" id="tw-drop-beacon" type="button">📍 Beacon</button>
           <button class="tw-emote-btn" id="tw-crew-invite" type="button">🤝 Crew</button>
           <button class="tw-emote-btn" id="tw-capture-node" type="button">⚔️ Capture</button>
+          <button class="tw-emote-btn" id="tw-fb-share" type="button">📘 FB</button>
         </div>
         <div class="tw-social-input-row">
           <input class="tw-social-input" id="tw-social-input" type="text" placeholder="Message fleet..." maxlength="160" />
@@ -331,6 +333,12 @@ export function mountSocialPanel(
 
   root.querySelector('#tw-capture-node')?.addEventListener('click', () => {
     callbacks.onCaptureTerritory?.();
+  });
+
+  root.querySelector('#tw-fb-share')?.addEventListener('click', () => {
+    const quote = `🏴‍☠️ ${profile.displayName} is sailing in TwoWords with ${profile.doubloons} Doubloons! Join my fleet!`;
+    shareToFacebook(quote);
+    appendMsgElement('system', '📘 Opened Facebook Share Dialog!');
   });
 
   const refreshLeaderboard = () => {
