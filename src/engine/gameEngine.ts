@@ -186,6 +186,10 @@ export class GameEngine {
         this.callbacks.onDoubloonsChanged?.(this.player.doubloons, item);
       }
 
+      if (!this.reducedMotion && this.playerController.mode === 'ship' && (this.playerController.dashTimer > 0 || Math.random() < 0.15)) {
+        this.combatVfx.spawnWindTrail(pw, this.playerController.heading, this.playerController.dashTimer > 0);
+      }
+
       if (this.combatVfx.update(dt, elapsed)) {
         this.hitstopFrames = 4;
       }

@@ -9,6 +9,35 @@ export function createToonGradientMap(): THREE.DataTexture {
   return texture;
 }
 
+/**
+ * Applies a stepped anime Fresnel rim-light highlight to a MeshToonMaterial.
+ */
+export function applyAnimeRimLighting(
+  material: THREE.MeshToonMaterial,
+  rimColor = '#bae6fd',
+  rimStrength = 0.55
+): THREE.MeshToonMaterial {
+  const rim = new THREE.Color(rimColor);
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uRimColor = { value: rim };
+    shader.uniforms.uRimStrength = { value: rimStrength };
+    shader.fragmentShader =
+      `uniform vec3 uRimColor;\nuniform float uRimStrength;\n` +
+      shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `
+        vec3 viewDir = normalize(vViewPosition);
+        float fresnel = 1.0 - max(dot(normalize(vNormal), viewDir), 0.0);
+        float steppedRim = smoothstep(0.58, 0.72, fresnel) * uRimStrength;
+        gl_FragColor.rgb += uRimColor * steppedRim;
+        #include <dithering_fragment>
+        `
+      );
+  };
+  material.customProgramCacheKey = () => `anime-rim-${rimColor}-${rimStrength}`;
+  return material;
+}
+
 export function addInkOutline(mesh: THREE.Mesh, thickness = 1.045): void {
   const outlineMat = new THREE.MeshBasicMaterial({
     color: '#121826',
@@ -23,15 +52,19 @@ export function createPlayerShip(colorHex: string): THREE.Group {
   const group = new THREE.Group();
   const gradientMap = createToonGradientMap();
 
-  const hullMat = new THREE.MeshToonMaterial({ color: colorHex, gradientMap });
-  const deckMat = new THREE.MeshToonMaterial({ color: '#d99b52', gradientMap });
-  const trimMat = new THREE.MeshToonMaterial({ color: '#facc15', gradientMap });
+  const hullMat = applyAnimeRimLighting(new THREE.MeshToonMaterial({ color: colorHex, gradientMap }), '#bae6fd', 0.5);
+  const deckMat = applyAnimeRimLighting(new THREE.MeshToonMaterial({ color: '#d99b52', gradientMap }), '#fde68a', 0.35);
+  const trimMat = applyAnimeRimLighting(new THREE.MeshToonMaterial({ color: '#facc15', gradientMap }), '#fef08a', 0.6);
   const mastMat = new THREE.MeshToonMaterial({ color: '#8b5a2b', gradientMap });
-  const sailMat = new THREE.MeshToonMaterial({
-    color: '#fffdf7',
-    gradientMap,
-    side: THREE.DoubleSide,
-  });
+  const sailMat = applyAnimeRimLighting(
+    new THREE.MeshToonMaterial({
+      color: '#fffdf7',
+      gradientMap,
+      side: THREE.DoubleSide,
+    }),
+    '#e0f2fe',
+    0.45
+  );
 
   // Main hull
   const hull = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.85, 3.4), hullMat);

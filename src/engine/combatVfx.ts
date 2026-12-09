@@ -13,13 +13,20 @@ interface ImpactRing {
   life: number;
 }
 
+interface WindTrailParticle {
+  mesh: THREE.Mesh;
+  vel: THREE.Vector3;
+  life: number;
+}
+
 /**
- * Manages cannon projectiles and anime water impact rings.
+ * Manages cannon projectiles, anime water impact rings, and wind trail particles.
  */
 export class CombatVfxManager {
   private readonly scene: THREE.Scene;
   private projectiles: Projectile[] = [];
   private impactRings: ImpactRing[] = [];
+  private windTrails: WindTrailParticle[] = [];
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
@@ -52,8 +59,36 @@ export class CombatVfxManager {
     this.impactRings.push({ mesh: ring, life: 1 });
   }
 
+  spawnWindTrail(origin: World3DCoordinates, heading: number, isDashing = false): void {
+    const streak = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 0.06, isDashing ? 2.1 : 1.3),
+      new THREE.MeshBasicMaterial({
+        color: isDashing ? '#7dd3fc' : '#e0f2fe',
+        transparent: true,
+        opacity: isDashing ? 0.78 : 0.48,
+      })
+    );
+    const backX = Math.sin(heading);
+    const backZ = Math.cos(heading);
+    const sideOffset = (Math.random() - 0.5) * 1.6;
+    const rightX = Math.cos(heading);
+    const rightZ = -Math.sin(heading);
+    streak.position.set(
+      origin.x + backX * 2.1 + rightX * sideOffset,
+      0.55 + Math.random() * 1.1,
+      origin.z + backZ * 2.1 + rightZ * sideOffset
+    );
+    streak.rotation.y = heading;
+    this.scene.add(streak);
+    this.windTrails.push({
+      mesh: streak,
+      vel: new THREE.Vector3(backX * (isDashing ? 12 : 6), 0.35, backZ * (isDashing ? 12 : 6)),
+      life: isDashing ? 0.55 : 0.4,
+    });
+  }
+
   /**
-   * Advances projectiles and impact rings. Returns true if a cannonball impacted this frame.
+   * Advances projectiles, impact rings, and wind trail particles. Returns true if a cannonball impacted this frame.
    */
   update(dt: number, elapsed: number): boolean {
     let impacted = false;
@@ -84,13 +119,32 @@ export class CombatVfxManager {
       }
     }
 
+    for (let i = this.windTrails.length - 1; i >= 0; i--) {
+      const w = this.windTrails[i];
+      w.mesh.position.addScaledVector(w.vel, dt);
+      w.life -= dt;
+      (w.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, w.life * 1.5);
+      if (w.life <= 0) {
+        this.scene.remove(w.mesh);
+        w.mesh.geometry.dispose();
+        (w.mesh.material as THREE.Material).dispose();
+        this.windTrails.splice(i, 1);
+      }
+    }
+
     return impacted;
   }
 
   dispose(): void {
     for (const p of this.projectiles) this.scene.remove(p.mesh);
     for (const r of this.impactRings) this.scene.remove(r.mesh);
+    for (const w of this.windTrails) {
+      this.scene.remove(w.mesh);
+      w.mesh.geometry.dispose();
+      (w.mesh.material as THREE.Material).dispose();
+    }
     this.projectiles = [];
     this.impactRings = [];
+    this.windTrails = [];
   }
 }

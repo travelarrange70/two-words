@@ -1,9 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Anime Cel-Shaded Rim Lighting & Wind Trail Particles
+- [ ] (All current roadmap items completed — ready for next milestone)
 
 ## Completed
+- [x] Add Anime Cel-Shaded Rim Lighting & Wind Trail Particles
 - [x] Add Accessibility & Reduced-Motion Mode Toggle (prefers-reduced-motion & HUD contrast)
 - [x] Add Keyboard Controls Legend Overlay (`H` key) for quick discovery
 - [x] Add Persistent Local Save/Load for Upgrades & Doubloons (Offline-First)

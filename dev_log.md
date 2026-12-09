@@ -19,3 +19,4 @@
 - [PARTNERS] Added McDonald's Golden Arches Gift, elevated Starbucks Reserve Chest (`alt: 4m`), and Partner Venue Achievement Unlocked alerts in `entityManager.ts` and `main.ts`. Verified with `npm run check`.
 - [ART] Created `JAPANESE_ANIME_ART.md` in project root defining cel-shaded 3D, ink outlines, original character roster, and continuous agent art pipeline.
 - [A11Y] Added Accessibility & Reduced-Motion Mode Toggle (`R` key + `prefers-reduced-motion` auto-detection in `gameEngine.ts`) per `CONSCIENCE.md` and `ROADMAP.md`. Verified with `npm run check`.
+- [ART-VFX] Added Anime Cel-Shaded Rim Lighting (`applyAnimeRimLighting` in `src/engine/shipRenderer.ts`) and Wind Trail Particles (`CombatVfxManager.spawnWindTrail` in `src/engine/combatVfx.ts`, wired in `src/engine/gameEngine.ts` respecting `reducedMotion`). Verified with `npm run check`.
