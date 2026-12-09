@@ -37,4 +37,4 @@ To ensure zero merge conflicts and seamless real-time immersion work:
 - Run the PowerShell commands in the integrated Terminal or view `SHARED_BRAIN.json` directly.
 
 ### 4. Background Auto-Daemon
-- Run `node scripts/brain-watcher.js` to automatically detect file changes across external IDEs and broadcast them to the shared brain.
+- Run `node scripts/brain-watcher.cjs` to automatically detect file changes across external IDEs and broadcast them to the shared brain.
