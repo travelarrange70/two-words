@@ -18,3 +18,4 @@
 - [SOCIAL-FB] Added privacy-safe Facebook Share integration (`src/services/facebookBridge.ts` + `📘 FB` button in `socialPanel.ts`) without third-party tracking SDKs, per `CONSCIENCE.md`. Verified with `npm run check`.
 - [PARTNERS] Added McDonald's Golden Arches Gift, elevated Starbucks Reserve Chest (`alt: 4m`), and Partner Venue Achievement Unlocked alerts in `entityManager.ts` and `main.ts`. Verified with `npm run check`.
 - [ART] Created `JAPANESE_ANIME_ART.md` in project root defining cel-shaded 3D, ink outlines, original character roster, and continuous agent art pipeline.
+- [A11Y] Added Accessibility & Reduced-Motion Mode Toggle (`R` key + `prefers-reduced-motion` auto-detection in `gameEngine.ts`) per `CONSCIENCE.md` and `ROADMAP.md`. Verified with `npm run check`.

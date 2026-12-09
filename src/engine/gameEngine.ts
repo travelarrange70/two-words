@@ -47,6 +47,8 @@ export class GameEngine {
 
   private hitstopFrames = 0;
   private timeOfDayOffset = 0;
+  private reducedMotion =
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   private hemiLight!: THREE.HemisphereLight;
   private readonly keysPressed = new Set<string>();
   private clock = new THREE.Clock();
@@ -136,8 +138,10 @@ export class GameEngine {
     this.renderer.setAnimationLoop(() => {
       if (this.hitstopFrames > 0) {
         this.hitstopFrames--;
-        this.camera.position.x += (Math.random() - 0.5) * 0.35;
-        this.camera.position.y += (Math.random() - 0.5) * 0.35;
+        if (!this.reducedMotion) {
+          this.camera.position.x += (Math.random() - 0.5) * 0.35;
+          this.camera.position.y += (Math.random() - 0.5) * 0.35;
+        }
         this.renderer.render(this.scene, this.camera);
         return;
       }
@@ -218,6 +222,11 @@ export class GameEngine {
     } else if (key === 'h') {
       const open = this.controlsLegend.toggle();
       this.callbacks.onStatusChanged?.(open ? '⌨️ Controls Legend Open' : '⌨️ Controls Legend Closed');
+    } else if (key === 'r') {
+      this.reducedMotion = !this.reducedMotion;
+      this.callbacks.onStatusChanged?.(
+        this.reducedMotion ? '♿ Reduced Motion: ON' : '♿ Reduced Motion: OFF'
+      );
     } else if (key === 'e') {
       const target = this.entityManager.getNearestEncounter(this.playerController.world, 24);
       if (target) {
