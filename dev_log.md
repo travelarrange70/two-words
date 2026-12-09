@@ -6,3 +6,4 @@
 - [SOCIAL] Added Crew/Party invites and shared 3D Treasure Beacons (`EntityManager.upsertBeacon`, `GameEngine.spawnBeacon`, `FleetSocketClient.sendBeacon`/`sendCrewInvite`, and `socialPanel.ts` buttons). Verified with `npm run check`.
 - [FACTION-WARS] Added Territory Capture (`EntityManager.captureNearestNode`, `GameEngine.captureNearestTerritory`), `FleetSocketClient.sendTerritoryCapture`/`onTerritoryCapture`, and **⚔️ Capture** button in `socialPanel.ts`. Verified with `npm run check`.
 - [SOCIAL] Added Live Player Profile Popovers with Direct Whisper and Duel Challenges (`pirateApi.ts`, `socialPanel.ts`, `main.ts`). Verified with `npm run check`.
+- [BOUNTIES-RAID] Added Daily Bounty Quests (Treasure Hunter, Territory Raider) and Fleet Co-op Raid Boss (Abyssal Kraken) in `socialPanel.ts`, `pirateApi.ts`, and `main.ts`. Verified with `npm run check`.

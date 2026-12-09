@@ -1,9 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Daily Bounty Quests & Fleet Co-op Raid Bosses
+- [ ] Add Ship Upgrades & Cosmetic Skins Shop (Spend Doubloons)
 
 ## Completed
+- [x] Add Daily Bounty Quests & Fleet Co-op Raid Bosses
 - [x] Add Live Player Profile Popovers & Direct Whisper/Duel Challenges
 - [x] Add Guild/Faction Wars & Territory Capture progress on the 3D map
 - [x] Add Crew/Party invites & shared treasure beacons on the 3D map

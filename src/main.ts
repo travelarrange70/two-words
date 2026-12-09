@@ -50,6 +50,7 @@ mountPlayerSetup(appRoot, (profile) => {
         ? `🏴‍☠️ ${res.nodeName} CAPTURED for ${profile.faction}!`
         : `⚔️ Capturing ${res.nodeName} (${res.progress}%)`;
       activeSocial?.appendSystemNotice(msg);
+      activeSocial?.recordCapture();
       activeHud?.updateStatus(msg);
     },
     onSendWhisper: (targetName, text) => {
@@ -59,11 +60,20 @@ mountPlayerSetup(appRoot, (profile) => {
       fleetSocket?.sendDuelChallenge(targetName);
       activeHud?.updateStatus(`⚔️ Duel challenge sent to ${targetName}!`);
     },
+    onSendRaidDamage: (bossName, damage) => {
+      fleetSocket?.sendRaidDamage(bossName, damage);
+    },
+    onBountyReward: (rewardDoubloons, questName) => {
+      profile.doubloons += rewardDoubloons;
+      activeHud?.updateDoubloons(profile.doubloons);
+      activeHud?.updateStatus(`📜 ${questName} (+${rewardDoubloons} Doubloons)`);
+    },
   });
 
   activeEngine = new GameEngine(appRoot, profile, {
     onDoubloonsChanged: (doubloons, collected) => {
       activeHud?.updateDoubloons(doubloons, collected);
+      activeSocial?.recordLoot();
       pirateApi.reportLoot(profile.id, collected.id, collected.valueDoubloons).catch(() => {
         // Offline / local-only mode
       });
@@ -126,6 +136,9 @@ mountPlayerSetup(appRoot, (profile) => {
     onDuelChallenge: (evt) => {
       activeSocial?.appendSystemNotice(`⚔️ ${evt.fromName} challenged you to a Duel!`);
       activeHud?.updateStatus(`⚔️ Duel Challenge from ${evt.fromName}!`);
+    },
+    onRaidDamage: (evt) => {
+      activeSocial?.applyRaidDamage(evt.damage, evt.playerName);
     },
   });
 

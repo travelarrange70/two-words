@@ -5,6 +5,9 @@ export interface SocialPanelController {
   appendChat: (msg: FleetChatMessage) => void;
   appendSystemNotice: (text: string) => void;
   refreshLeaderboard: () => void;
+  recordLoot: () => void;
+  recordCapture: () => void;
+  applyRaidDamage: (damage: number, attackerName?: string) => void;
   destroy: () => void;
 }
 
@@ -172,6 +175,8 @@ export function mountSocialPanel(
     onCaptureTerritory?: () => void;
     onSendWhisper?: (targetName: string, text: string) => void;
     onSendDuel?: (targetName: string) => void;
+    onSendRaidDamage?: (bossName: string, damage: number) => void;
+    onBountyReward?: (rewardDoubloons: number, questName: string) => void;
   }
 ): SocialPanelController {
   if (!document.getElementById('tw-social-panel-styles')) {
@@ -190,8 +195,9 @@ export function mountSocialPanel(
     </button>
     <div class="tw-social-body hidden" id="tw-social-body">
       <div class="tw-social-tabs">
-        <button class="tw-social-tab active" data-tab="chat" type="button">💬 Fleet Chat</button>
-        <button class="tw-social-tab" data-tab="leaderboard" type="button">🏆 Leaderboard</button>
+        <button class="tw-social-tab active" data-tab="chat" type="button">💬 Chat</button>
+        <button class="tw-social-tab" data-tab="leaderboard" type="button">🏆 Ranks</button>
+        <button class="tw-social-tab" data-tab="bounties" type="button">📜 Bounties</button>
       </div>
       <div id="tw-tab-chat">
         <div class="tw-social-feed" id="tw-social-feed"></div>
@@ -210,6 +216,9 @@ export function mountSocialPanel(
       <div id="tw-tab-leaderboard" style="display:none;">
         <div class="tw-leaderboard-list" id="tw-leaderboard-list"></div>
       </div>
+      <div id="tw-tab-bounties" style="display:none;">
+        <div class="tw-leaderboard-list" id="tw-bounties-list"></div>
+      </div>
     </div>
   `;
   container.appendChild(root);
@@ -223,6 +232,8 @@ export function mountSocialPanel(
   const chatTabEl = root.querySelector('#tw-tab-chat') as HTMLElement;
   const lbTabEl = root.querySelector('#tw-tab-leaderboard') as HTMLElement;
   const lbListEl = root.querySelector('#tw-leaderboard-list') as HTMLElement;
+  const bountiesTabEl = root.querySelector('#tw-tab-bounties') as HTMLElement;
+  const bountiesListEl = root.querySelector('#tw-bounties-list') as HTMLElement;
 
   let unreadCount = 0;
 
@@ -255,10 +266,17 @@ export function mountSocialPanel(
       if (tab === 'leaderboard') {
         chatTabEl.style.display = 'none';
         lbTabEl.style.display = 'block';
+        bountiesTabEl.style.display = 'none';
         refreshLeaderboard();
+      } else if (tab === 'bounties') {
+        chatTabEl.style.display = 'none';
+        lbTabEl.style.display = 'none';
+        bountiesTabEl.style.display = 'block';
+        renderBounties();
       } else {
         chatTabEl.style.display = 'block';
         lbTabEl.style.display = 'none';
+        bountiesTabEl.style.display = 'none';
       }
     });
   });
@@ -353,6 +371,60 @@ export function mountSocialPanel(
     });
   };
 
+  let lootCount = 0;
+  let lootClaimed = false;
+  let captureCount = 0;
+  let captureClaimed = false;
+  let bossHp = 500;
+  const bossMaxHp = 500;
+
+  const renderBounties = () => {
+    const bossPct = Math.max(0, Math.round((bossHp / bossMaxHp) * 100));
+    bountiesListEl.innerHTML = `
+      <div class="tw-lb-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+        <div style="display:flex;justify-content:space-between;">
+          <span>💎 Treasure Hunter</span>
+          <span style="color:#fde68a;">${Math.min(lootCount, 3)}/3 (+50🪙)</span>
+        </div>
+        <div style="font-size:0.7rem;color:#94a3b8;">${lootClaimed ? '✅ Completed!' : 'Collect 3 doubloon caches'}</div>
+      </div>
+      <div class="tw-lb-row" style="flex-direction:column;align-items:stretch;gap:4px;">
+        <div style="display:flex;justify-content:space-between;">
+          <span>⚔️ Territory Raider</span>
+          <span style="color:#fde68a;">${Math.min(captureCount, 1)}/1 (+75🪙)</span>
+        </div>
+        <div style="font-size:0.7rem;color:#94a3b8;">${captureClaimed ? '✅ Completed!' : 'Contest or capture 1 Harbor/Beacon'}</div>
+      </div>
+      <div class="tw-lb-row" style="flex-direction:column;align-items:stretch;gap:6px;border:1px solid rgba(239,68,68,0.4);">
+        <div style="display:flex;justify-content:space-between;">
+          <span style="color:#fca5a5;font-weight:700;">🐙 Abyssal Kraken (Co-op)</span>
+          <span>${bossHp}/${bossMaxHp} HP</span>
+        </div>
+        <div style="height:6px;background:rgba(15,23,42,0.9);border-radius:999px;overflow:hidden;">
+          <div style="height:100%;width:${bossPct}%;background:linear-gradient(90deg,#ef4444,#f97316);"></div>
+        </div>
+        <button type="button" class="tw-emote-btn" id="tw-raid-fire">🔥 Fire Broadside (-45 HP)</button>
+      </div>
+    `;
+    bountiesListEl.querySelector('#tw-raid-fire')?.addEventListener('click', () => {
+      const dmg = 45;
+      callbacks.onSendRaidDamage?.('Abyssal Kraken', dmg);
+      applyRaidDamage(dmg, profile.displayName);
+    });
+  };
+
+  const applyRaidDamage = (damage: number, attackerName = 'Fleet') => {
+    bossHp = Math.max(0, bossHp - damage);
+    if (bossHp === 0) {
+      appendMsgElement('system', `🐙 Abyssal Kraken DEFEATED by the fleet! (+100🪙)`);
+      callbacks.onBountyReward?.(100, 'Abyssal Kraken Raid');
+      bossHp = bossMaxHp;
+    } else {
+      appendMsgElement('system', `🔥 ${escapeHtml(attackerName)} dealt ${damage} dmg to Kraken (${bossHp}/${bossMaxHp} HP)`);
+    }
+    if (bountiesTabEl.style.display === 'block') renderBounties();
+  };
+
   appendMsgElement('system', 'Connected to Fleet Comms. Say ahoy!');
 
   return {
@@ -363,6 +435,25 @@ export function mountSocialPanel(
       appendMsgElement('system', escapeHtml(text));
     },
     refreshLeaderboard,
+    recordLoot() {
+      lootCount++;
+      if (!lootClaimed && lootCount >= 3) {
+        lootClaimed = true;
+        appendMsgElement('system', '📜 Bounty Complete: Treasure Hunter (+50🪙)!');
+        callbacks.onBountyReward?.(50, 'Treasure Hunter');
+      }
+      if (bountiesTabEl.style.display === 'block') renderBounties();
+    },
+    recordCapture() {
+      captureCount++;
+      if (!captureClaimed && captureCount >= 1) {
+        captureClaimed = true;
+        appendMsgElement('system', '📜 Bounty Complete: Territory Raider (+75🪙)!');
+        callbacks.onBountyReward?.(75, 'Territory Raider');
+      }
+      if (bountiesTabEl.style.display === 'block') renderBounties();
+    },
+    applyRaidDamage,
     destroy() {
       root.remove();
     },

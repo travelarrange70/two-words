@@ -142,6 +142,14 @@ export interface FleetDuelChallengeEvent {
   timestamp: number;
 }
 
+export interface FleetRaidEvent {
+  playerId: string;
+  playerName: string;
+  bossName: string;
+  damage: number;
+  timestamp: number;
+}
+
 export interface FleetSocketCallbacks {
   onRoster?: (peers: FleetPeer[]) => void;
   onPeerJoined?: (peer: FleetPeer) => void;
@@ -154,6 +162,7 @@ export interface FleetSocketCallbacks {
   onTerritoryCapture?: (evt: FleetTerritoryEvent) => void;
   onWhisper?: (evt: FleetWhisperEvent) => void;
   onDuelChallenge?: (evt: FleetDuelChallengeEvent) => void;
+  onRaidDamage?: (evt: FleetRaidEvent) => void;
 }
 
 export class FleetSocketClient {
@@ -248,6 +257,14 @@ export class FleetSocketClient {
             targetName: msg.targetName ?? '',
             timestamp: msg.timestamp ?? Date.now(),
           });
+        } else if (msg.type === 'raid_damage' && typeof msg.damage === 'number') {
+          callbacks.onRaidDamage?.({
+            playerId: msg.playerId ?? 'unknown',
+            playerName: msg.playerName ?? 'Pirate',
+            bossName: msg.bossName ?? 'Abyssal Kraken',
+            damage: msg.damage,
+            timestamp: msg.timestamp ?? Date.now(),
+          });
         }
       } catch {
         // Ignore malformed WS frames
@@ -285,6 +302,10 @@ export class FleetSocketClient {
 
   sendDuelChallenge(targetName: string): void {
     this.send({ type: 'duel_challenge', targetName, timestamp: Date.now() });
+  }
+
+  sendRaidDamage(bossName: string, damage: number): void {
+    this.send({ type: 'raid_damage', bossName, damage, timestamp: Date.now() });
   }
 
   disconnect(): void {
