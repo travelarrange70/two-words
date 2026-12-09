@@ -23,3 +23,4 @@
 - [QUEST-HUD] Added always-visible `TwoWordsQuestHud` (`src/ui/twoWordsQuestHud.ts`, wired into `src/main.ts`) with live Two Words inputs and ranked nearby quest cards styled per `UI_ART_CONTEXT_PACK.md`. Verified with `npm run check`.
 - [QUEST-API] Wired `TwoWordsQuestHud.fetchAndUpdateQuests` (`src/ui/twoWordsQuestHud.ts`) to `/api/activities/local` with offline semantic fallback. Verified with `npm run check` and `pytest`.
 - [AVATAR-CUSTOMIZE] Added `AvatarStyle` (skin, hair, outfit colors, and tricorn/bandana/bare headgear) to `createPlayerAvatar` (`src/engine/shipRenderer.ts`) with cel-shaded rim lighting, added the Avatar Look Customizer UI in `src/ui/playerSetup.ts`, and wired it into `src/engine/gameEngine.ts`. Verified with `npm run check`.
+- [QUEST-LOOP] Added interactive **Claim** buttons and **Next Two-Word Mutations** chips to `TwoWordsQuestHud` (`src/ui/twoWordsQuestHud.ts`) per `TWO_WORDS_GAMEPLAY_SPEC.md`. Verified with `npm run check`.

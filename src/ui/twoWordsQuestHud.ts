@@ -20,10 +20,17 @@ export class TwoWordsQuestHud {
   private wordAInput!: HTMLInputElement;
   private wordBInput!: HTMLInputElement;
   private questListEl!: HTMLUListElement;
+  private mutationBarEl!: HTMLDivElement;
   private onWordsChanged?: (wordA: string, wordB: string) => void;
+  private onQuestCompleted?: (quest: QuestSuggestion) => void;
 
-  constructor(container: HTMLElement, onWordsChanged?: (wordA: string, wordB: string) => void) {
+  constructor(
+    container: HTMLElement,
+    onWordsChanged?: (wordA: string, wordB: string) => void,
+    onQuestCompleted?: (quest: QuestSuggestion) => void
+  ) {
     this.onWordsChanged = onWordsChanged;
+    this.onQuestCompleted = onQuestCompleted;
     this.root = document.createElement('div');
     this.root.id = 'twowords-quest-hud';
     this.root.style.cssText = [
@@ -60,11 +67,13 @@ export class TwoWordsQuestHud {
           style="flex:1;min-width:0;padding:5px 8px;border-radius:6px;border:1px solid #1D8A99;background:#0a2e38;color:#FFF3E0;font-size:12px;font-weight:600;" />
       </div>
       <ul id="tw-quest-list" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;"></ul>
+      <div id="tw-mutation-bar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;"></div>
     `;
 
     this.wordAInput = this.root.querySelector('#tw-word-a') as HTMLInputElement;
     this.wordBInput = this.root.querySelector('#tw-word-b') as HTMLInputElement;
     this.questListEl = this.root.querySelector('#tw-quest-list') as HTMLUListElement;
+    this.mutationBarEl = this.root.querySelector('#tw-mutation-bar') as HTMLDivElement;
 
     const emit = () => {
       const a = this.wordAInput.value.trim() || 'ocean';
@@ -108,16 +117,55 @@ export class TwoWordsQuestHud {
   }
 
   setQuests(quests: QuestSuggestion[]): void {
-    this.questListEl.innerHTML = quests
-      .slice(0, 3)
+    const visible = quests.slice(0, 3);
+    this.questListEl.innerHTML = visible
       .map(
-        (q) => `
-        <li style="background:rgba(255,243,224,0.08);border-left:3px solid #E65F5C;border-radius:6px;padding:6px 8px;">
-          <div style="font-size:12px;font-weight:600;color:#FFF3E0;">${q.title}</div>
-          <div style="font-size:11px;color:#F4C95D;margin-top:2px;">📍 ${q.venue} · ${Math.round(q.distanceM)}m · ${Math.round(q.score * 100)}% fit</div>
+        (q, idx) => `
+        <li style="background:rgba(255,243,224,0.08);border-left:3px solid #E65F5C;border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <div style="min-width:0;">
+            <div style="font-size:12px;font-weight:600;color:#FFF3E0;">${q.title}</div>
+            <div style="font-size:11px;color:#F4C95D;margin-top:2px;">📍 ${q.venue} · ${Math.round(q.distanceM)}m · ${Math.round(q.score * 100)}% fit</div>
+          </div>
+          <button type="button" data-quest-idx="${idx}" style="flex-shrink:0;padding:4px 8px;border-radius:6px;border:1px solid #F4C95D;background:#E09F3E;color:#0a2e38;font-size:11px;font-weight:700;cursor:pointer;">Claim</button>
         </li>`
       )
       .join('');
+
+    this.questListEl.querySelectorAll<HTMLButtonElement>('[data-quest-idx]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.questIdx);
+        const quest = visible[idx];
+        if (!quest) return;
+        this.onQuestCompleted?.(quest);
+        this.showMutations(this.wordAInput.value.trim() || 'ocean', this.wordBInput.value.trim() || 'focus');
+      });
+    });
+  }
+
+  private showMutations(wordA: string, wordB: string): void {
+    const pairs: Array<[string, string]> = [
+      [wordA, 'horizon'],
+      ['lantern', wordB],
+      ['compass', 'craft'],
+    ];
+    this.mutationBarEl.innerHTML = `<span style="font-size:10px;color:#bae6fd;width:100%;">Next Two-Word Mutations:</span>` +
+      pairs
+        .map(
+          ([a, b]) =>
+            `<button type="button" data-mut-a="${a}" data-mut-b="${b}" style="padding:3px 7px;border-radius:999px;border:1px solid #1D8A99;background:rgba(29,138,153,0.28);color:#FFF3E0;font-size:11px;cursor:pointer;">${a} + ${b}</button>`
+        )
+        .join('');
+
+    this.mutationBarEl.querySelectorAll<HTMLButtonElement>('[data-mut-a]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const a = btn.dataset.mutA || wordA;
+        const b = btn.dataset.mutB || wordB;
+        this.wordAInput.value = a;
+        this.wordBInput.value = b;
+        this.onWordsChanged?.(a, b);
+        void this.fetchAndUpdateQuests(a, b);
+      });
+    });
   }
 
   dispose(): void {

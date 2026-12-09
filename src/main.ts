@@ -30,9 +30,24 @@ mountPlayerSetup(appRoot, (profile) => {
   activeHud.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
 
   activeQuestHud?.dispose();
-  activeQuestHud = new TwoWordsQuestHud(appRoot, (wordA, wordB) => {
-    activeHud?.updateStatus(`🧭 Compass tuned to "${wordA} ${wordB}"`);
-  });
+  activeQuestHud = new TwoWordsQuestHud(
+    appRoot,
+    (wordA, wordB) => {
+      activeHud?.updateStatus(`🧭 Compass tuned to "${wordA} ${wordB}"`);
+      activeEngine?.spawnBeacon(
+        profile.geoCoordinates.latitude + 0.0008,
+        profile.geoCoordinates.longitude + 0.0008,
+        `🧭 ${wordA} + ${wordB}`,
+        'twowords_active_quest'
+      );
+    },
+    (quest) => {
+      profile.doubloons += 25;
+      activeHud?.updateDoubloons(profile.doubloons);
+      activeHud?.updateStatus(`🏆 Quest Claimed: "${quest.title}" (+25 Doubloons)`);
+      saveLocalState({ doubloons: profile.doubloons, upgrades: ownedUpgrades });
+    }
+  );
 
   activeSocial?.destroy();
   activeSocial = mountSocialPanel(appRoot, profile, {
