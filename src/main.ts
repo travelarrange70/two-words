@@ -86,11 +86,19 @@ mountPlayerSetup(appRoot, (profile) => {
     },
   });
 
+  const unlockedPartners = new Set<string>();
+
   activeEngine = new GameEngine(appRoot, profile, {
     onDoubloonsChanged: (doubloons, collected) => {
       saveLocalState({ doubloons, upgrades: ownedUpgrades });
       activeHud?.updateDoubloons(doubloons, collected);
       activeSocial?.recordLoot();
+      if (collected.metadata?.partner && !unlockedPartners.has(collected.id)) {
+        unlockedPartners.add(collected.id);
+        const alertMsg = `🏆 ACHIEVEMENT UNLOCKED! ${collected.name} (+${collected.valueDoubloons}🪙 Gift)`;
+        activeHud?.updateStatus(alertMsg);
+        activeSocial?.appendSystemNotice(alertMsg);
+      }
       pirateApi.reportLoot(profile.id, collected.id, collected.valueDoubloons).catch(() => {
         // Offline / local-only mode
       });

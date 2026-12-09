@@ -77,15 +77,16 @@ export class EntityManager {
     }
 
     const partnerSpots = [
-      { id: 'partner_starbucks_1', name: '☕ Starbucks Reserve Chest', dx: 18, dz: -22, value: 40, color: '#00704A' },
-      { id: 'partner_target_1', name: '🎯 Target Bullseye Cache', dx: -24, dz: 16, value: 50, color: '#CC0000' },
-      { id: 'partner_costco_1', name: '🛒 Costco Bulk Vault', dx: 28, dz: 24, value: 75, color: '#005DAA' },
+      { id: 'partner_starbucks_1', name: '☕ Starbucks Reserve Chest', dx: 18, dz: -22, alt: 4, value: 40, color: '#00704A' },
+      { id: 'partner_mcdonalds_1', name: '🍟 McDonald\'s Golden Arches Gift', dx: -16, dz: -18, alt: 2.5, value: 35, color: '#FFC72C' },
+      { id: 'partner_target_1', name: '🎯 Target Bullseye Cache', dx: -24, dz: 16, alt: 2.5, value: 50, color: '#CC0000' },
+      { id: 'partner_costco_1', name: '🛒 Costco Bulk Vault', dx: 28, dz: 24, alt: 2.5, value: 75, color: '#005DAA' },
     ];
     for (const spot of partnerSpots) {
       const geo: GeoCoordinates = {
         latitude: origin.latitude + spot.dz / 111320,
         longitude: origin.longitude + spot.dx / (111320 * Math.cos((origin.latitude * Math.PI) / 180)),
-        altitudeMeters: 0,
+        altitudeMeters: spot.alt,
       };
       const partnerEntity: ItemEntity = {
         id: spot.id,
