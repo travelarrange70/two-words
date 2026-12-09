@@ -87,7 +87,7 @@ export class EntityManager {
         longitude: origin.longitude + spot.dx / (111320 * Math.cos((origin.latitude * Math.PI) / 180)),
         altitudeMeters: 0,
       };
-      this.spatialIndex.insert({
+      const partnerEntity: ItemEntity = {
         id: spot.id,
         category: 'item',
         name: spot.name,
@@ -104,7 +104,8 @@ export class EntityManager {
         stackSize: 1,
         pickupRadiusMeters: 6,
         glowColorHex: spot.color,
-      });
+      };
+      this.spatialIndex.insert(partnerEntity);
     }
 
     const nodeGeo: GeoCoordinates = {
