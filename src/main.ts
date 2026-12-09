@@ -52,6 +52,13 @@ mountPlayerSetup(appRoot, (profile) => {
       activeSocial?.appendSystemNotice(msg);
       activeHud?.updateStatus(msg);
     },
+    onSendWhisper: (targetName, text) => {
+      fleetSocket?.sendWhisper(targetName, text);
+    },
+    onSendDuel: (targetName) => {
+      fleetSocket?.sendDuelChallenge(targetName);
+      activeHud?.updateStatus(`⚔️ Duel challenge sent to ${targetName}!`);
+    },
   });
 
   activeEngine = new GameEngine(appRoot, profile, {
@@ -112,6 +119,13 @@ mountPlayerSetup(appRoot, (profile) => {
     },
     onTerritoryCapture: (evt) => {
       activeSocial?.appendSystemNotice(`⚔️ ${evt.playerName} (${evt.faction}) ${evt.progress >= 100 ? 'CAPTURED' : `contested (${evt.progress}%)`} ${evt.nodeName}!`);
+    },
+    onWhisper: (evt) => {
+      activeSocial?.appendSystemNotice(`🤫 [Whisper from ${evt.fromName}]: ${evt.text}`);
+    },
+    onDuelChallenge: (evt) => {
+      activeSocial?.appendSystemNotice(`⚔️ ${evt.fromName} challenged you to a Duel!`);
+      activeHud?.updateStatus(`⚔️ Duel Challenge from ${evt.fromName}!`);
     },
   });
 

@@ -127,6 +127,21 @@ export interface FleetTerritoryEvent {
   timestamp: number;
 }
 
+export interface FleetWhisperEvent {
+  fromPlayerId: string;
+  fromName: string;
+  targetName: string;
+  text: string;
+  timestamp: number;
+}
+
+export interface FleetDuelChallengeEvent {
+  fromPlayerId: string;
+  fromName: string;
+  targetName: string;
+  timestamp: number;
+}
+
 export interface FleetSocketCallbacks {
   onRoster?: (peers: FleetPeer[]) => void;
   onPeerJoined?: (peer: FleetPeer) => void;
@@ -137,6 +152,8 @@ export interface FleetSocketCallbacks {
   onBeacon?: (evt: FleetBeaconEvent) => void;
   onCrewInvite?: (evt: FleetCrewInviteEvent) => void;
   onTerritoryCapture?: (evt: FleetTerritoryEvent) => void;
+  onWhisper?: (evt: FleetWhisperEvent) => void;
+  onDuelChallenge?: (evt: FleetDuelChallengeEvent) => void;
 }
 
 export class FleetSocketClient {
@@ -216,6 +233,21 @@ export class FleetSocketClient {
             playerName: msg.playerName ?? 'Captain',
             timestamp: msg.timestamp ?? Date.now(),
           });
+        } else if (msg.type === 'fleet_whisper' && msg.text) {
+          callbacks.onWhisper?.({
+            fromPlayerId: msg.fromPlayerId ?? 'unknown',
+            fromName: msg.fromName ?? 'Pirate',
+            targetName: msg.targetName ?? '',
+            text: String(msg.text),
+            timestamp: msg.timestamp ?? Date.now(),
+          });
+        } else if (msg.type === 'duel_challenge') {
+          callbacks.onDuelChallenge?.({
+            fromPlayerId: msg.fromPlayerId ?? 'unknown',
+            fromName: msg.fromName ?? 'Pirate',
+            targetName: msg.targetName ?? '',
+            timestamp: msg.timestamp ?? Date.now(),
+          });
         }
       } catch {
         // Ignore malformed WS frames
@@ -245,6 +277,14 @@ export class FleetSocketClient {
 
   sendTerritoryCapture(nodeId: string, nodeName: string, faction: string, progress: number): void {
     this.send({ type: 'territory_capture', nodeId, nodeName, faction, progress, timestamp: Date.now() });
+  }
+
+  sendWhisper(targetName: string, text: string): void {
+    this.send({ type: 'fleet_whisper', targetName, text, timestamp: Date.now() });
+  }
+
+  sendDuelChallenge(targetName: string): void {
+    this.send({ type: 'duel_challenge', targetName, timestamp: Date.now() });
   }
 
   disconnect(): void {

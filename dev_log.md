@@ -5,3 +5,4 @@
 - [SOCIAL] Added Fleet Social Panel (`src/ui/socialPanel.ts`) with live fleet chat, quick emotes/flares, unread badge, and leaderboard tab; extended `FleetSocketClient` (`src/services/pirateApi.ts`) and wired into `src/main.ts`. Verified with `npm run check`.
 - [SOCIAL] Added Crew/Party invites and shared 3D Treasure Beacons (`EntityManager.upsertBeacon`, `GameEngine.spawnBeacon`, `FleetSocketClient.sendBeacon`/`sendCrewInvite`, and `socialPanel.ts` buttons). Verified with `npm run check`.
 - [FACTION-WARS] Added Territory Capture (`EntityManager.captureNearestNode`, `GameEngine.captureNearestTerritory`), `FleetSocketClient.sendTerritoryCapture`/`onTerritoryCapture`, and **⚔️ Capture** button in `socialPanel.ts`. Verified with `npm run check`.
+- [SOCIAL] Added Live Player Profile Popovers with Direct Whisper and Duel Challenges (`pirateApi.ts`, `socialPanel.ts`, `main.ts`). Verified with `npm run check`.

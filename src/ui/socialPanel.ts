@@ -170,6 +170,8 @@ export function mountSocialPanel(
     onDropBeacon?: () => void;
     onSendCrewInvite?: () => void;
     onCaptureTerritory?: () => void;
+    onSendWhisper?: (targetName: string, text: string) => void;
+    onSendDuel?: (targetName: string) => void;
   }
 ): SocialPanelController {
   if (!document.getElementById('tw-social-panel-styles')) {
@@ -315,6 +317,38 @@ export function mountSocialPanel(
       const row = document.createElement('div');
       row.className = 'tw-lb-row';
       row.innerHTML = `<span>#${idx + 1} ${escapeHtml(entry.name)}</span><span style="color:#fde68a;font-weight:700;">🪙 ${entry.doubloons}</span>`;
+      row.style.cursor = 'pointer';
+      row.title = 'Click for Profile, Whisper, or Duel';
+      row.addEventListener('click', () => {
+        const existing = lbListEl.querySelector('.tw-profile-popover');
+        existing?.remove();
+        const pop = document.createElement('div');
+        pop.className = 'tw-profile-popover';
+        pop.style.cssText = 'margin-top:4px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.95);border:1px solid #38bdf8;display:flex;flex-direction:column;gap:6px;';
+        pop.innerHTML = `
+          <div style="font-weight:700;color:#38bdf8;">🏴‍☠️ ${escapeHtml(entry.name)} (${escapeHtml(entry.faction ?? 'corsairs')})</div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="tw-emote-btn" data-act="whisper">💬 Whisper</button>
+            <button type="button" class="tw-emote-btn" data-act="duel">⚔️ Duel</button>
+          </div>
+        `;
+        pop.querySelector('[data-act="whisper"]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const msg = window.prompt(`Whisper to ${entry.name}:`);
+          if (msg && msg.trim()) {
+            callbacks.onSendWhisper?.(entry.name, msg.trim());
+            appendMsgElement('system', `🤫 Whispered to ${escapeHtml(entry.name)}: "${escapeHtml(msg.trim())}"`);
+          }
+          pop.remove();
+        });
+        pop.querySelector('[data-act="duel"]')?.addEventListener('click', (e) => {
+          e.stopPropagation();
+          callbacks.onSendDuel?.(entry.name);
+          appendMsgElement('system', `⚔️ Challenged ${escapeHtml(entry.name)} to a Duel!`);
+          pop.remove();
+        });
+        row.insertAdjacentElement('afterend', pop);
+      });
       lbListEl.appendChild(row);
     });
   };
