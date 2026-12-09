@@ -177,6 +177,7 @@ export function mountSocialPanel(
     onSendDuel?: (targetName: string) => void;
     onSendRaidDamage?: (bossName: string, damage: number) => void;
     onBountyReward?: (rewardDoubloons: number, questName: string) => void;
+    onPurchaseUpgrade?: (upgradeId: 'wind_sails' | 'heavy_cannons' | 'golden_hull', cost: number, label: string) => void;
   }
 ): SocialPanelController {
   if (!document.getElementById('tw-social-panel-styles')) {
@@ -198,6 +199,7 @@ export function mountSocialPanel(
         <button class="tw-social-tab active" data-tab="chat" type="button">💬 Chat</button>
         <button class="tw-social-tab" data-tab="leaderboard" type="button">🏆 Ranks</button>
         <button class="tw-social-tab" data-tab="bounties" type="button">📜 Bounties</button>
+        <button class="tw-social-tab" data-tab="shop" type="button">🛒 Shop</button>
       </div>
       <div id="tw-tab-chat">
         <div class="tw-social-feed" id="tw-social-feed"></div>
@@ -219,6 +221,9 @@ export function mountSocialPanel(
       <div id="tw-tab-bounties" style="display:none;">
         <div class="tw-leaderboard-list" id="tw-bounties-list"></div>
       </div>
+      <div id="tw-tab-shop" style="display:none;">
+        <div class="tw-leaderboard-list" id="tw-shop-list"></div>
+      </div>
     </div>
   `;
   container.appendChild(root);
@@ -234,6 +239,8 @@ export function mountSocialPanel(
   const lbListEl = root.querySelector('#tw-leaderboard-list') as HTMLElement;
   const bountiesTabEl = root.querySelector('#tw-tab-bounties') as HTMLElement;
   const bountiesListEl = root.querySelector('#tw-bounties-list') as HTMLElement;
+  const shopTabEl = root.querySelector('#tw-tab-shop') as HTMLElement;
+  const shopListEl = root.querySelector('#tw-shop-list') as HTMLElement;
 
   let unreadCount = 0;
 
@@ -267,16 +274,25 @@ export function mountSocialPanel(
         chatTabEl.style.display = 'none';
         lbTabEl.style.display = 'block';
         bountiesTabEl.style.display = 'none';
+        shopTabEl.style.display = 'none';
         refreshLeaderboard();
       } else if (tab === 'bounties') {
         chatTabEl.style.display = 'none';
         lbTabEl.style.display = 'none';
         bountiesTabEl.style.display = 'block';
+        shopTabEl.style.display = 'none';
         renderBounties();
+      } else if (tab === 'shop') {
+        chatTabEl.style.display = 'none';
+        lbTabEl.style.display = 'none';
+        bountiesTabEl.style.display = 'none';
+        shopTabEl.style.display = 'block';
+        renderShop();
       } else {
         chatTabEl.style.display = 'block';
         lbTabEl.style.display = 'none';
         bountiesTabEl.style.display = 'none';
+        shopTabEl.style.display = 'none';
       }
     });
   });
@@ -368,6 +384,46 @@ export function mountSocialPanel(
         row.insertAdjacentElement('afterend', pop);
       });
       lbListEl.appendChild(row);
+    });
+  };
+
+  const ownedUpgrades = new Set<string>();
+  const shopItems: Array<{ id: 'wind_sails' | 'heavy_cannons' | 'golden_hull'; label: string; desc: string; cost: number }> = [
+    { id: 'wind_sails', label: '⚡ Wind Sails', desc: '+35% Ship Speed', cost: 50 },
+    { id: 'heavy_cannons', label: '💥 Heavy Cannons', desc: '2x Cannon Fire Rate', cost: 75 },
+    { id: 'golden_hull', label: '👑 Golden Hull Skin', desc: 'Metallic Gold Ship', cost: 100 },
+  ];
+
+  const renderShop = () => {
+    shopListEl.innerHTML = '';
+    shopItems.forEach((item) => {
+      const owned = ownedUpgrades.has(item.id);
+      const row = document.createElement('div');
+      row.className = 'tw-lb-row';
+      row.style.cssText = 'flex-direction:column;align-items:stretch;gap:4px;';
+      row.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-weight:700;">${item.label}</span>
+          <span style="color:#fde68a;">🪙 ${item.cost}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.72rem;color:#94a3b8;">
+          <span>${item.desc}</span>
+          <button type="button" class="tw-emote-btn" style="flex:0 0 auto;padding:3px 10px;" ${owned ? 'disabled' : ''}>
+            ${owned ? '✅ Owned' : 'Buy'}
+          </button>
+        </div>
+      `;
+      row.querySelector('button')?.addEventListener('click', () => {
+        if (owned || profile.doubloons < item.cost) {
+          appendMsgElement('system', `🪙 Need ${item.cost} Doubloons for ${item.label}!`);
+          return;
+        }
+        ownedUpgrades.add(item.id);
+        callbacks.onPurchaseUpgrade?.(item.id, item.cost, item.label);
+        appendMsgElement('system', `🛒 Purchased ${item.label}!`);
+        renderShop();
+      });
+      shopListEl.appendChild(row);
     });
   };
 

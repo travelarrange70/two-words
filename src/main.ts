@@ -68,6 +68,12 @@ mountPlayerSetup(appRoot, (profile) => {
       activeHud?.updateDoubloons(profile.doubloons);
       activeHud?.updateStatus(`📜 ${questName} (+${rewardDoubloons} Doubloons)`);
     },
+    onPurchaseUpgrade: (upgradeId, cost, label) => {
+      profile.doubloons = Math.max(0, profile.doubloons - cost);
+      activeHud?.updateDoubloons(profile.doubloons);
+      activeEngine?.applyUpgrade(upgradeId);
+      activeHud?.updateStatus(`🛒 Equipped ${label}!`);
+    },
   });
 
   activeEngine = new GameEngine(appRoot, profile, {

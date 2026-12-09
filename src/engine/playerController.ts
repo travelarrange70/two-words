@@ -19,6 +19,8 @@ export class PlayerController {
   viewMode: ViewMode = 'chase';
   mode: ControlMode = 'ship';
   dockedShipPos: World3DCoordinates | null = null;
+  speedMultiplier = 1;
+  cannonCooldownDuration = 0.45;
 
   toggleDisembark(shipMesh: THREE.Group, avatarMesh: THREE.Group): ControlMode {
     if (this.mode === 'ship') {
@@ -52,7 +54,7 @@ export class PlayerController {
   }
 
   consumeCannonCooldown(): void {
-    this.cannonCooldown = 0.45;
+    this.cannonCooldown = this.cannonCooldownDuration;
   }
 
   cycleViewMode(): ViewMode {
@@ -83,7 +85,8 @@ export class PlayerController {
     const turnRate = this.mode === 'foot' ? 3.4 : 2.4;
     this.heading += turnInput * turnRate * dt;
 
-    const maxSpeed = this.mode === 'foot' ? (this.dashTimer > 0 ? 18 : 9) : this.dashTimer > 0 ? 34 : 16;
+    const baseMax = this.mode === 'foot' ? (this.dashTimer > 0 ? 18 : 9) : this.dashTimer > 0 ? 34 : 16;
+    const maxSpeed = baseMax * (this.mode === 'ship' ? this.speedMultiplier : 1);
     const accel = this.mode === 'foot' ? 45 : this.dashTimer > 0 ? 60 : 28;
     if (throttleInput !== 0) {
       this.speed += throttleInput * accel * dt;

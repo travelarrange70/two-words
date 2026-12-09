@@ -8,3 +8,4 @@
 - [SOCIAL] Added Live Player Profile Popovers with Direct Whisper and Duel Challenges (`pirateApi.ts`, `socialPanel.ts`, `main.ts`). Verified with `npm run check`.
 - [BOUNTIES-RAID] Added Daily Bounty Quests (Treasure Hunter, Territory Raider) and Fleet Co-op Raid Boss (Abyssal Kraken) in `socialPanel.ts`, `pirateApi.ts`, and `main.ts`. Verified with `npm run check`.
 - [GAMEPLAY] Added Disembark / On-Foot Pirate Avatar mode (press `G` to step off the ship and walk/jump around, press `G` again to board). Implemented `createPlayerAvatar` (`shipRenderer.ts`), `PlayerController.toggleDisembark` (`playerController.ts`), and `G` keybinding (`gameEngine.ts`). Verified with `npm run check`.
+- [SHOP] Added Ship Upgrades & Cosmetic Skins Shop (`🛒 Shop` tab in `socialPanel.ts`, `GameEngine.applyUpgrade`, `PlayerController` speed/cannon modifiers, wired in `main.ts`). Verified with `npm run check`.

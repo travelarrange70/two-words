@@ -1,9 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Ship Upgrades & Cosmetic Skins Shop (Spend Doubloons)
+- [ ] Add Voice/Audio SFX & Sea Shanty Ambient Toggle
 
 ## Completed
+- [x] Add Ship Upgrades & Cosmetic Skins Shop (Spend Doubloons)
 - [x] Add Daily Bounty Quests & Fleet Co-op Raid Bosses
 - [x] Add Live Player Profile Popovers & Direct Whisper/Duel Challenges
 - [x] Add Guild/Faction Wars & Territory Capture progress on the 3D map

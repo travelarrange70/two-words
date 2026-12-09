@@ -258,6 +258,20 @@ export class GameEngine {
     };
   }
 
+  applyUpgrade(upgradeId: 'wind_sails' | 'heavy_cannons' | 'golden_hull'): void {
+    if (upgradeId === 'wind_sails') {
+      this.playerController.speedMultiplier = 1.35;
+    } else if (upgradeId === 'heavy_cannons') {
+      this.playerController.cannonCooldownDuration = 0.22;
+    } else if (upgradeId === 'golden_hull') {
+      this.playerMesh.traverse((obj) => {
+        if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshToonMaterial) {
+          obj.material.color.set('#facc15');
+        }
+      });
+    }
+  }
+
   dispose(): void {
     this.running = false;
     this.gps.stop();
