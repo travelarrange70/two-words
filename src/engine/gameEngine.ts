@@ -6,7 +6,7 @@ import { CombatVfxManager } from './combatVfx';
 import { EntityManager } from './entityManager';
 import { GPSController } from './gpsController';
 import { PlayerController } from './playerController';
-import { createPlayerAvatar, createPlayerShip } from './shipRenderer';
+import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
 import {
   type AnimeWaterHandle,
   createAnimeSkyDome,
@@ -94,7 +94,10 @@ export class GameEngine {
     this.playerMesh = createPlayerShip(player.teamColorHex);
     this.scene.add(this.playerMesh);
 
-    this.avatarMesh = createPlayerAvatar(player.teamColorHex);
+    this.avatarMesh = createPlayerAvatar(
+      player.teamColorHex,
+      (player as PlayerProfile & { avatarStyle?: Partial<AvatarStyle> }).avatarStyle
+    );
     this.avatarMesh.visible = false;
     this.scene.add(this.avatarMesh);
 

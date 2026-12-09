@@ -4,6 +4,7 @@ import { FleetSocketClient, pirateApi } from './services/pirateApi';
 import { mountAnimeHud, type AnimeHudController } from './ui/animeHud';
 import { mountPlayerSetup } from './ui/playerSetup';
 import { mountSocialPanel, type SocialPanelController } from './ui/socialPanel';
+import { TwoWordsQuestHud } from './ui/twoWordsQuestHud';
 
 const appRoot = document.getElementById('app') || document.body;
 const hudBar = document.getElementById('hud-bar');
@@ -11,6 +12,7 @@ const hudBar = document.getElementById('hud-bar');
 let activeEngine: GameEngine | null = null;
 let activeHud: AnimeHudController | null = null;
 let activeSocial: SocialPanelController | null = null;
+let activeQuestHud: TwoWordsQuestHud | null = null;
 let fleetSocket: FleetSocketClient | null = null;
 let syncTimer: number | null = null;
 
@@ -26,6 +28,11 @@ mountPlayerSetup(appRoot, (profile) => {
   activeHud?.destroy();
   activeHud = mountAnimeHud(appRoot, profile);
   activeHud.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
+
+  activeQuestHud?.dispose();
+  activeQuestHud = new TwoWordsQuestHud(appRoot, (wordA, wordB) => {
+    activeHud?.updateStatus(`🧭 Compass tuned to "${wordA} ${wordB}"`);
+  });
 
   activeSocial?.destroy();
   activeSocial = mountSocialPanel(appRoot, profile, {

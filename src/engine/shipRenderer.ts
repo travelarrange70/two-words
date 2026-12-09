@@ -119,13 +119,21 @@ export function createPlayerShip(colorHex: string): THREE.Group {
   return group;
 }
 
-export function createPlayerAvatar(colorHex: string): THREE.Group {
+export interface AvatarStyle {
+  skinColor: string;
+  hairColor: string;
+  outfitColor: string;
+  hatStyle: 'tricorn' | 'bandana' | 'none';
+}
+
+export function createPlayerAvatar(colorHex: string, style?: Partial<AvatarStyle>): THREE.Group {
   const group = new THREE.Group();
   const gradientMap = createToonGradientMap();
 
-  const coatMat = new THREE.MeshToonMaterial({ color: colorHex, gradientMap });
-  const skinMat = new THREE.MeshToonMaterial({ color: '#fcd34d', gradientMap });
-  const hatMat = new THREE.MeshToonMaterial({ color: '#1e293b', gradientMap });
+  const coatMat = applyAnimeRimLighting(new THREE.MeshToonMaterial({ color: style?.outfitColor ?? colorHex, gradientMap }), '#bae6fd', 0.45);
+  const skinMat = applyAnimeRimLighting(new THREE.MeshToonMaterial({ color: style?.skinColor ?? '#fcd34d', gradientMap }), '#fef3c7', 0.35);
+  const hairMat = applyAnimeRimLighting(new THREE.MeshToonMaterial({ color: style?.hairColor ?? '#1e293b', gradientMap }), '#e0f2fe', 0.4);
+  const hatMat = applyAnimeRimLighting(new THREE.MeshToonMaterial({ color: '#1e293b', gradientMap }), '#94a3b8', 0.4);
   const goldMat = new THREE.MeshToonMaterial({ color: '#facc15', gradientMap });
 
   const legs = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.7, 0.35), hatMat);
@@ -140,13 +148,26 @@ export function createPlayerAvatar(colorHex: string): THREE.Group {
   head.position.y = 1.68;
   addInkOutline(head, 1.07);
 
-  const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 10), hatMat);
-  hatBrim.position.y = 1.9;
-  const hatCrown = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.42), hatMat);
-  hatCrown.position.y = 2.05;
-  const hatEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.06), goldMat);
-  hatEmblem.position.set(0, 2.05, -0.22);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), hairMat);
+  hair.position.y = 1.7;
+  addInkOutline(hair, 1.06);
 
-  group.add(legs, torso, head, hatBrim, hatCrown, hatEmblem);
+  group.add(legs, torso, head, hair);
+
+  const hatStyle = style?.hatStyle ?? 'tricorn';
+  if (hatStyle === 'tricorn') {
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 10), hatMat);
+    hatBrim.position.y = 1.9;
+    const hatCrown = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.42), hatMat);
+    hatCrown.position.y = 2.05;
+    const hatEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.06), goldMat);
+    hatEmblem.position.set(0, 2.05, -0.22);
+    group.add(hatBrim, hatCrown, hatEmblem);
+  } else if (hatStyle === 'bandana') {
+    const bandana = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 10), coatMat);
+    bandana.position.y = 1.82;
+    group.add(bandana);
+  }
+
   return group;
 }

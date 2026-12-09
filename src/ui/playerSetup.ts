@@ -277,12 +277,34 @@ export function mountPlayerSetup(
       </div>
 
       <button id="tw-launch-btn" class="tw-launch-btn">Set Sail // Launch Engine</button>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;padding:8px;background:rgba(15,23,42,0.65);border:1px solid rgba(148,163,184,0.25);border-radius:8px;font-size:0.72rem;">
+        <label style="display:flex;flex-direction:column;gap:3px;color:#cbd5e1;">Skin
+          <input id="tw-av-skin" type="color" value="#fcd34d" style="width:100%;height:24px;border:none;background:none;cursor:pointer;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:3px;color:#cbd5e1;">Hair
+          <input id="tw-av-hair" type="color" value="#1e293b" style="width:100%;height:24px;border:none;background:none;cursor:pointer;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:3px;color:#cbd5e1;">Outfit
+          <input id="tw-av-outfit" type="color" value="${selected.accentHex}" style="width:100%;height:24px;border:none;background:none;cursor:pointer;" />
+        </label>
+        <label style="display:flex;flex-direction:column;gap:3px;color:#cbd5e1;">Headgear
+          <select id="tw-av-hat" style="width:100%;height:24px;border-radius:4px;background:#0f172a;color:#f8fafc;border:1px solid #334155;font-size:0.7rem;">
+            <option value="tricorn">Tricorn</option>
+            <option value="bandana">Bandana</option>
+            <option value="none">Bare</option>
+          </select>
+        </label>
+      </div>
     `;
 
     const launchBtn = detailEl.querySelector<HTMLButtonElement>('#tw-launch-btn');
     launchBtn?.addEventListener('click', () => {
       const nameInput = detailEl.querySelector<HTMLInputElement>('#tw-captain-name');
       const wordsInput = detailEl.querySelector<HTMLInputElement>('#tw-two-words');
+      const skinInput = detailEl.querySelector<HTMLInputElement>('#tw-av-skin');
+      const hairInput = detailEl.querySelector<HTMLInputElement>('#tw-av-hair');
+      const outfitInput = detailEl.querySelector<HTMLInputElement>('#tw-av-outfit');
+      const hatSelect = detailEl.querySelector<HTMLSelectElement>('#tw-av-hat');
       const twoWords = wordsInput?.value.trim() || 'crimson tide';
       const profile: PlayerProfile = {
         id: `player_${Date.now()}`,
@@ -300,7 +322,13 @@ export function mountPlayerSetup(
       };
 
       overlay.remove();
-      (profile as PlayerProfile & { twoWords?: string }).twoWords = twoWords;
+      (profile as PlayerProfile & { twoWords?: string; avatarStyle?: Record<string, string> }).twoWords = twoWords;
+      (profile as PlayerProfile & { avatarStyle?: Record<string, string> }).avatarStyle = {
+        skinColor: skinInput?.value || '#fcd34d',
+        hairColor: hairInput?.value || '#1e293b',
+        outfitColor: outfitInput?.value || selected.accentHex,
+        hatStyle: (hatSelect?.value as 'tricorn' | 'bandana' | 'none') || 'tricorn',
+      };
       onStart(profile);
     });
   };
