@@ -76,6 +76,37 @@ export class EntityManager {
       this.spatialIndex.insert(entity);
     }
 
+    const partnerSpots = [
+      { id: 'partner_starbucks_1', name: '☕ Starbucks Reserve Chest', dx: 18, dz: -22, value: 40, color: '#00704A' },
+      { id: 'partner_target_1', name: '🎯 Target Bullseye Cache', dx: -24, dz: 16, value: 50, color: '#CC0000' },
+      { id: 'partner_costco_1', name: '🛒 Costco Bulk Vault', dx: 28, dz: 24, value: 75, color: '#005DAA' },
+    ];
+    for (const spot of partnerSpots) {
+      const geo: GeoCoordinates = {
+        latitude: origin.latitude + spot.dz / 111320,
+        longitude: origin.longitude + spot.dx / (111320 * Math.cos((origin.latitude * Math.PI) / 180)),
+        altitudeMeters: 0,
+      };
+      this.spatialIndex.insert({
+        id: spot.id,
+        category: 'item',
+        name: spot.name,
+        geoCoordinates: geo,
+        worldCoordinates: geoToWorld3D(geo, origin),
+        state: 'active',
+        boundingRadiusMeters: 2,
+        createdAtTimestamp: now,
+        lastStateChangeTimestamp: now,
+        metadata: { partner: true },
+        itemType: 'doubloons',
+        rarity: 'rare',
+        valueDoubloons: spot.value,
+        stackSize: 1,
+        pickupRadiusMeters: 6,
+        glowColorHex: spot.color,
+      });
+    }
+
     const nodeGeo: GeoCoordinates = {
       latitude: origin.latitude + 35 / 111320,
       longitude: origin.longitude + 25 / (111320 * Math.cos((origin.latitude * Math.PI) / 180)),
