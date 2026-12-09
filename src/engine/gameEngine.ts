@@ -14,6 +14,7 @@ import {
 } from './shaders/animeWater';
 import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
 import { openEncounterModal } from '../ui/encounterModal';
+import { mountMinimapRadar, type MinimapRadarController } from '../ui/minimapRadar';
 
 export interface EngineCallbacks {
   onDoubloonsChanged?: (doubloons: number, collected: ItemEntity) => void;
@@ -38,6 +39,7 @@ export class GameEngine {
   private readonly avatarMesh: THREE.Group;
   private readonly playerController = new PlayerController();
   private readonly combatVfx: CombatVfxManager;
+  private readonly minimap: MinimapRadarController;
   private animeWater!: AnimeWaterHandle;
   private skyDome!: THREE.Mesh;
 
@@ -93,6 +95,7 @@ export class GameEngine {
     this.scene.add(this.avatarMesh);
 
     this.combatVfx = new CombatVfxManager(this.scene);
+    this.minimap = mountMinimapRadar(this.container);
     this.entityManager = new EntityManager(this.scene, this.spatialIndex, 100);
     this.entityManager.seedAroundOrigin(DEFAULT_ORIGIN);
 
@@ -164,6 +167,12 @@ export class GameEngine {
       this.playerController.updateCamera(this.camera);
 
       const collected = this.entityManager.update(pw, elapsed);
+      const radarBlips = this.spatialIndex.queryRadius(pw, 100).map((e) => ({
+        x: e.worldCoordinates.x,
+        z: e.worldCoordinates.z,
+        kind: (e.category === 'avatar' ? 'peer' : e.category === 'map_node' ? 'node' : 'item') as 'peer' | 'node' | 'item',
+      }));
+      this.minimap.update(pw, this.playerController.heading, radarBlips);
       for (const item of collected) {
         this.player.doubloons += item.valueDoubloons;
         audioSfx.playLoot();
@@ -304,6 +313,7 @@ export class GameEngine {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     this.combatVfx.dispose();
+    this.minimap.destroy();
     this.entityManager.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();

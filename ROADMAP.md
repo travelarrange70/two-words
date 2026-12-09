@@ -1,9 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Live Minimap Radar Overlay for Nearby Peers, Beacons & Harbors
+- [ ] Add Persistent Local Save/Load for Upgrades & Doubloons (Offline-First)
 
 ## Completed
+- [x] Add Live Minimap Radar Overlay for Nearby Peers, Beacons & Harbors
 - [x] Add Dynamic Weather & Day/Night Ocean Lighting Cycle
 - [x] Add Voice/Audio SFX & Sea Shanty Ambient Toggle
 - [x] Add Ship Upgrades & Cosmetic Skins Shop (Spend Doubloons)
