@@ -42,6 +42,8 @@ export class GameEngine {
   private skyDome!: THREE.Mesh;
 
   private hitstopFrames = 0;
+  private timeOfDayOffset = 0;
+  private hemiLight!: THREE.HemisphereLight;
   private readonly keysPressed = new Set<string>();
   private clock = new THREE.Clock();
   private running = false;
@@ -109,10 +111,10 @@ export class GameEngine {
   }
 
   private setupEnvironment(): void {
-    const hemi = new THREE.HemisphereLight('#ffffff', '#19b5e5', 1.15);
+    this.hemiLight = new THREE.HemisphereLight('#ffffff', '#19b5e5', 1.15);
     const dir = new THREE.DirectionalLight('#fff7d6', 1.5);
     dir.position.set(25, 45, 20);
-    this.scene.add(hemi, dir);
+    this.scene.add(this.hemiLight, dir);
 
     this.skyDome = createAnimeSkyDome();
     this.scene.add(this.skyDome);
@@ -146,6 +148,18 @@ export class GameEngine {
       this.skyDome.position.set(pw.x, 0, pw.z);
       this.animeWater.uniforms.uTime.value = elapsed;
       this.animeWater.uniforms.uPlayerPos.value.set(pw.x, 0, pw.z);
+
+      // Dynamic Day/Night Ocean Lighting Cycle
+      const cycle = (Math.sin((elapsed + this.timeOfDayOffset) * 0.05) + 1) * 0.5;
+      const daySky = new THREE.Color('#4fc3ff');
+      const sunsetSky = new THREE.Color('#f97316');
+      const nightSky = new THREE.Color('#0f172a');
+      const skyColor = cycle > 0.5 ? daySky.clone().lerp(sunsetSky, (1 - cycle) * 2) : nightSky.clone().lerp(sunsetSky, cycle * 2);
+      (this.scene.background as THREE.Color).copy(skyColor);
+      if (this.scene.fog instanceof THREE.FogExp2) {
+        this.scene.fog.color.copy(skyColor);
+      }
+      this.hemiLight.intensity = 0.45 + cycle * 0.75;
 
       this.playerController.updateCamera(this.camera);
 
@@ -186,6 +200,9 @@ export class GameEngine {
     } else if (key === 'm') {
       const on = audioSfx.toggleAmbient();
       this.callbacks.onStatusChanged?.(on ? '🎵 Sea Shanty Ambient: ON' : '🔇 Sea Shanty Ambient: OFF');
+    } else if (key === 't') {
+      this.timeOfDayOffset += 21;
+      this.callbacks.onStatusChanged?.('🌤️ Shifted Time of Day / Ocean Lighting');
     } else if (key === 'e') {
       const target = this.entityManager.getNearestEncounter(this.playerController.world, 24);
       if (target) {

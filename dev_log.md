@@ -10,3 +10,4 @@
 - [GAMEPLAY] Added Disembark / On-Foot Pirate Avatar mode (press `G` to step off the ship and walk/jump around, press `G` again to board). Implemented `createPlayerAvatar` (`shipRenderer.ts`), `PlayerController.toggleDisembark` (`playerController.ts`), and `G` keybinding (`gameEngine.ts`). Verified with `npm run check`.
 - [SHOP] Added Ship Upgrades & Cosmetic Skins Shop (`🛒 Shop` tab in `socialPanel.ts`, `GameEngine.applyUpgrade`, `PlayerController` speed/cannon modifiers, wired in `main.ts`). Verified with `npm run check`.
 - [AUDIO] Added zero-dependency Web Audio SFX (`src/engine/audioSfx.ts`) for Cannon, Wind Dash, Loot Chime, and Sea Shanty Ambient toggle (`M` key) in `gameEngine.ts`. Verified with `npm run check`.
+- [ENVIRONMENT] Added Dynamic Day/Night Ocean Lighting Cycle (`gameEngine.ts`, press `T` to shift time-of-day/lighting). Verified with `npm run check`.

@@ -1,9 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Dynamic Weather & Day/Night Ocean Lighting Cycle
+- [ ] Add Live Minimap Radar Overlay for Nearby Peers, Beacons & Harbors
 
 ## Completed
+- [x] Add Dynamic Weather & Day/Night Ocean Lighting Cycle
 - [x] Add Voice/Audio SFX & Sea Shanty Ambient Toggle
 - [x] Add Ship Upgrades & Cosmetic Skins Shop (Spend Doubloons)
 - [x] Add Daily Bounty Quests & Fleet Co-op Raid Bosses
