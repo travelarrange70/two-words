@@ -365,6 +365,86 @@ app.get('/api/buildings', (req, res) => {
   res.json({ success: true, count: sampleBuildings.length, buildings: sampleBuildings });
 });
 
+// In-memory GPS lock & Two-Words ambitions state
+let gpsLockState = {
+  locked: true,
+  lat: 37.87132368487204,
+  lon: -122.27626754844508,
+  accuracy: 12,
+  ambition: 'CRIMSON TIDE',
+  updatedAt: new Date().toISOString()
+};
+const recentAmbitions = [];
+
+// GET /favicon.ico - Return empty 204 so browser never logs 404
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
+
+// GET /api/gps/lock - Return current GPS lock & active ambition
+app.get('/api/gps/lock', (req, res) => {
+  res.json({ success: true, ...gpsLockState });
+});
+
+// POST /api/gps/calibrate - Update GPS coordinates
+app.post('/api/gps/calibrate', (req, res) => {
+  const { lat, lon, accuracy } = req.body || {};
+  if (typeof lat === 'number' && typeof lon === 'number') {
+    gpsLockState.lat = lat;
+    gpsLockState.lon = lon;
+  }
+  if (typeof accuracy === 'number') gpsLockState.accuracy = accuracy;
+  gpsLockState.updatedAt = new Date().toISOString();
+  res.json({ success: true, ...gpsLockState });
+});
+
+// GET /api/ambitions & POST /api/ambitions - Two-Words ambition persistence
+app.get('/api/ambitions', (req, res) => {
+  res.json({ success: true, ambitions: recentAmbitions.slice(-20) });
+});
+
+app.post('/api/ambitions', (req, res) => {
+  const body = req.body || {};
+  const ambition = body.ambition || [body.word1, body.word2].filter(Boolean).join(' ').trim();
+  if (ambition) {
+    gpsLockState.ambition = ambition;
+    gpsLockState.updatedAt = new Date().toISOString();
+    recentAmbitions.push({ ambition, ...body, createdAt: gpsLockState.updatedAt });
+  }
+  res.json({ success: true, ambition: gpsLockState.ambition, count: recentAmbitions.length });
+});
+
+// GET /api/activities/local - Ranked Two-Words quests near player GPS
+app.get('/api/activities/local', (req, res) => {
+  const lat = Number(req.query.lat) || gpsLockState.lat;
+  const lon = Number(req.query.lon) || gpsLockState.lon;
+  const wordA = String(req.query.word_a || 'crimson').toLowerCase();
+  const wordB = String(req.query.word_b || 'tide').toLowerCase();
+  const activities = [
+    {
+      id: `quest-${wordA}-${wordB}-1`,
+      title: `${wordA} ${wordB} Harbor Recon`,
+      description: `Sail to the ${wordA} ${wordB} beacon and log a live GPS discovery.`,
+      category: 'exploration',
+      lat: lat + 0.0007,
+      lon: lon + 0.0006,
+      distance_m: 95,
+      score: 0.96,
+      reward_doubloons: 25
+    },
+    {
+      id: `quest-${wordA}-${wordB}-2`,
+      title: `Submerged ${wordA} Street Survey`,
+      description: `Chart the sunken ${wordA} corridor beneath the waves.`,
+      category: 'cartography',
+      lat: lat - 0.0005,
+      lon: lon + 0.0008,
+      distance_m: 110,
+      score: 0.91,
+      reward_doubloons: 25
+    }
+  ];
+  res.json({ success: true, word_a: wordA, word_b: wordB, activities });
+});
+
 // GET /api/load - Load Player Progress
 app.get('/api/load', (req, res) => {
   if (!fs.existsSync(saveFilePath)) {
@@ -729,3 +809,47 @@ server.listen(PORT, () => {
   console.log(`=================================================`);
 });
 
+
+// === AUTO-FIX ROUTES & WS START ===
+if (typeof app !== "undefined" && typeof app.get === "function") {
+  app.get("/favicon.ico", (_req, res) => res.status(204).end());
+
+  app.get("/api/gps/lock", (_req, res) => {
+    res.json({
+      locked: true,
+      source: "dev-stub",
+      accuracyMeters: 12,
+      coords: { lat: 37.8044, lng: -122.2712 }
+    });
+  });
+
+  app.post("/api/gps/calibrate", (req, res) => {
+    res.json({
+      calibrated: true,
+      received: req.body || {},
+      timestamp: Date.now()
+    });
+  });
+
+  app.post("/api/ambitions", (req, res) => {
+    res.status(201).json({
+      id: "ambition-" + Date.now(),
+      status: "active",
+      payload: req.body || {}
+    });
+  });
+}
+
+if (typeof server !== "undefined" && typeof server.on === "function") {
+  server.on("upgrade", (req, socket, head) => {
+    const url = req.url || "/";
+    if (url === "/" || url.startsWith("/ws/fleet") || url.startsWith("/ws")) {
+      if (typeof wss !== "undefined" && wss && typeof wss.handleUpgrade === "function") {
+        wss.handleUpgrade(req, socket, head, (ws) => {
+          wss.emit("connection", ws, req);
+        });
+      }
+    }
+  });
+}
+// === AUTO-FIX ROUTES & WS END ===

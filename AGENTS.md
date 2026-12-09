@@ -38,3 +38,9 @@ To ensure zero merge conflicts and seamless real-time immersion work:
 
 ### 4. Background Auto-Daemon
 - Run `node scripts/brain-watcher.cjs` to automatically detect file changes across external IDEs and broadcast them to the shared brain.
+
+---
+
+## 🌍 Mandatory Geo-GPS Anchoring & Submerged World Rule
+1. **Strict GPS Coordinate Anchoring:** All ships, routes, quest beacons, and POIs in Anime Mode (and 2D/AR) **must** be anchored to their true `(lat, lon)` GPS coordinates via the shared geo-projection—never arbitrary unanchored world coordinates.
+2. **Submerged Real-World Layer:** The entire real world of TwoWords is underwater beneath a translucent cel-shaded ocean (`y = 0`), with real-world street networks and buildings from Maps/OSM/API data rendered on the seabed (`y < 0`) so players sail over the flooded real world.

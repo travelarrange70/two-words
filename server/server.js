@@ -33,7 +33,7 @@ const selfsigned  = require('selfsigned');
     } catch (_) {}
   };
   loadFile(path.join(__dirname, '.env'));
-  // Also load root .env (e.g. STRIPE_SECRET_KEY) without letting legacy PORT=3001 override unified :3000
+  // Also load root .env (e.g. STRIPE_SECRET_KEY) without letting legacy PORT=3001 override unified :3001
   loadFile(path.join(__dirname, '..', '.env'), { skipKeys: ['PORT'] });
 })();
 
@@ -84,7 +84,7 @@ const wssFleet    = new WebSocketServer({ noServer: true });
 let httpsServer   = null;
 let wssSSL        = null;
 
-const PORT     = Number(process.env.PORT)     || 3000;
+const PORT     = Number(process.env.PORT)     || 3001;
 const PORT_SSL = Number(process.env.PORT_SSL) || 3443;
 
 // keep legacy alias
@@ -114,7 +114,7 @@ app.use(helmet({
       workerSrc:   ["'self'", 'blob:'],
       frameSrc:    ["'self'", 'www.google.com'],
       objectSrc:   ["'none'"],
-      upgradeInsecureRequests: null,  // CRITICAL: prevents browser upgrading http://localhost:3000 to https://localhost:3000
+      upgradeInsecureRequests: null,  // CRITICAL: prevents browser upgrading http://localhost:3001 to https://localhost:3001
     }
   },
   hsts: false,  // Disable HSTS for local dev (was forcing HTTPS redirect)
@@ -563,7 +563,7 @@ app.get('/api/fleet/online', (req, res) => {
 const SHOP_ITEMS = {
   doubloons_500: { name: 'Pouch of 500 Doubloons', amount: 499, doubloons: 500 },
   doubloons_1200: { name: 'Chest of 1,200 Doubloons', amount: 999, doubloons: 1200 },
-  doubloons_3000: { name: 'Captain\'s Hoard (3,000 Doubloons)', amount: 1999, doubloons: 3000 },
+  doubloons_3001: { name: 'Captain\'s Hoard (3,000 Doubloons)', amount: 1999, doubloons: 3001 },
   ship_black_pearl: { name: 'Black Pearl Legendary Vessel', amount: 1499, ship: 'Black Pearl', doubloons: 1000 }
 };
 

@@ -26,7 +26,10 @@ mountPlayerSetup(appRoot, (profile) => {
   const twoWords = (profile as typeof profile & { twoWords?: string }).twoWords ?? 'crimson tide';
   if (hudBar) hudBar.style.display = 'none';
   activeHud?.destroy();
-  activeHud = mountAnimeHud(appRoot, profile);
+  activeHud = mountAnimeHud(appRoot, profile, () => {
+    const mode = activeEngine?.cycleViewMode();
+    if (mode) activeHud?.updateStatus(`🧭 View: ${mode.toUpperCase()}`);
+  });
   activeHud.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
 
   activeQuestHud?.dispose();

@@ -13,6 +13,7 @@ import {
   createAnimeWaterMesh,
 } from './shaders/animeWater';
 import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
+import { SubmergedWorldManager } from './submergedWorld';
 import { mountControlsLegend, type ControlsLegendController } from '../ui/controlsLegend';
 import { openEncounterModal } from '../ui/encounterModal';
 import { mountMinimapRadar, type MinimapRadarController } from '../ui/minimapRadar';
@@ -43,6 +44,7 @@ export class GameEngine {
   private readonly minimap: MinimapRadarController;
   private readonly controlsLegend: ControlsLegendController;
   private animeWater!: AnimeWaterHandle;
+  private readonly submergedWorld = new SubmergedWorldManager();
   private skyDome!: THREE.Mesh;
 
   private hitstopFrames = 0;
@@ -114,6 +116,7 @@ export class GameEngine {
     this.gps.subscribe((geoState) => {
       if (geoState.currentPosition && geoState.originPosition) {
         this.playerController.world = geoToWorld3D(geoState.currentPosition, geoState.originPosition);
+        void this.submergedWorld.loadAroundOrigin(geoState.currentPosition);
       }
       this.callbacks.onStatusChanged?.(
         `GPS: ${geoState.trackingStatus} (${this.playerController.world.x.toFixed(1)}m, ${this.playerController.world.z.toFixed(1)}m)`
@@ -131,7 +134,12 @@ export class GameEngine {
     this.scene.add(this.skyDome);
 
     this.animeWater = createAnimeWaterMesh();
+    const initWaterMat = this.animeWater.mesh.material as THREE.ShaderMaterial;
+    initWaterMat.transparent = true;
+    initWaterMat.opacity = 0.72;
     this.scene.add(this.animeWater.mesh);
+    this.scene.add(this.submergedWorld.group);
+    void this.submergedWorld.loadAroundOrigin(DEFAULT_ORIGIN);
   }
 
   start(): void {
@@ -272,20 +280,25 @@ export class GameEngine {
           : '⛵ Boarded pirate ship!'
       );
     } else if (key === 'v') {
-      const mode = this.playerController.cycleViewMode();
-      this.playerMesh.visible = mode !== 'fps';
-      const waterMat = this.animeWater.mesh.material as THREE.ShaderMaterial;
-      waterMat.transparent = mode === 'map';
-      waterMat.opacity = mode === 'map' ? 0.45 : 1.0;
-      this.callbacks.onStatusChanged?.(
-        mode === 'map' ? '🗺️ Pirate Sea Chart (Submerged GIS)' : `📷 View: ${mode.toUpperCase()}`
-      );
+      this.cycleViewMode();
     }
   };
 
   private handleKeyUp = (e: KeyboardEvent): void => {
     this.keysPressed.delete(e.key.toLowerCase());
   };
+
+  public cycleViewMode(): string {
+    const mode = this.playerController.cycleViewMode();
+    this.playerMesh.visible = mode !== 'fps';
+    const waterMat = this.animeWater.mesh.material as THREE.ShaderMaterial;
+    waterMat.transparent = true;
+    waterMat.opacity = mode === 'map' ? 0.42 : 0.72;
+    this.callbacks.onStatusChanged?.(
+      mode === 'map' ? '🗺️ Pirate Sea Chart (Submerged GIS)' : `📷 View: ${mode.toUpperCase()}`
+    );
+    return mode;
+  }
 
   upsertPeer(peer: { id: string; name: string; lat: number; lng: number; altitude?: number; heading: number; faction?: string }): void {
     this.entityManager.upsertAvatar(peer, DEFAULT_ORIGIN);

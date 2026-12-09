@@ -88,7 +88,11 @@ const HUD_STYLES = `
   }
 `;
 
-export function mountAnimeHud(container: HTMLElement, profile: PlayerProfile): AnimeHudController {
+export function mountAnimeHud(
+  container: HTMLElement,
+  profile: PlayerProfile,
+  onToggleViewMode?: () => void
+): AnimeHudController {
   if (!document.getElementById('tw-anime-hud-styles')) {
     const style = document.createElement('style');
     style.id = 'tw-anime-hud-styles';
@@ -116,6 +120,7 @@ export function mountAnimeHud(container: HTMLElement, profile: PlayerProfile): A
       <div class="tw-hud-right">
         <div class="tw-hud-pill" id="tw-anime-doubloons">🪙 ${profile.doubloons} Doubloons</div>
         <div class="tw-hud-status" id="tw-anime-status">Engine Ready</div>
+        <button id="tw-anime-view-btn" type="button" style="pointer-events:auto;cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:6px 12px;font-weight:800;font-size:0.78rem;">🧭 3D / 2D View (V)</button>
       </div>
     </div>
     <div style="position:fixed;bottom:14px;left:18px;background:rgba(9,17,30,0.84);border:1.5px solid rgba(56,189,248,0.35);border-radius:999px;padding:6px 14px;color:#cbd5e1;font-size:0.76rem;font-weight:700;backdrop-filter:blur(8px);box-shadow:0 8px 20px rgba(0,0,0,0.4);">
@@ -127,6 +132,10 @@ export function mountAnimeHud(container: HTMLElement, profile: PlayerProfile): A
 
   const doubloonsEl = hud.querySelector<HTMLElement>('#tw-anime-doubloons');
   const statusEl = hud.querySelector<HTMLElement>('#tw-anime-status');
+  const viewBtn = hud.querySelector<HTMLButtonElement>('#tw-anime-view-btn');
+  if (viewBtn && onToggleViewMode) {
+    viewBtn.addEventListener('click', onToggleViewMode);
+  }
 
   return {
     updateDoubloons: (doubloons, collected) => {
