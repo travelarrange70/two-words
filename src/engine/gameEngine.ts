@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ARButton } from 'three/examples/jsm/webxr/ARButton.js';
 import type { ItemEntity, PlayerProfile } from '../../types/gameEntities';
+import { audioSfx } from './audioSfx';
 import { CombatVfxManager } from './combatVfx';
 import { EntityManager } from './entityManager';
 import { GPSController } from './gpsController';
@@ -151,6 +152,7 @@ export class GameEngine {
       const collected = this.entityManager.update(pw, elapsed);
       for (const item of collected) {
         this.player.doubloons += item.valueDoubloons;
+        audioSfx.playLoot();
         this.callbacks.onDoubloonsChanged?.(this.player.doubloons, item);
       }
 
@@ -174,11 +176,16 @@ export class GameEngine {
     const key = e.key.toLowerCase();
     this.keysPressed.add(key);
     if (key === ' ' && this.playerController.triggerDash()) {
+      audioSfx.playDash();
       this.callbacks.onStatusChanged?.('⚡ Wind Dash!');
     } else if (key === 'f' && this.playerController.canFireCannon()) {
       this.playerController.consumeCannonCooldown();
       this.combatVfx.fireCannon(this.playerController.world, this.playerController.heading);
+      audioSfx.playCannon();
       this.callbacks.onStatusChanged?.('💥 Cannon Fired!');
+    } else if (key === 'm') {
+      const on = audioSfx.toggleAmbient();
+      this.callbacks.onStatusChanged?.(on ? '🎵 Sea Shanty Ambient: ON' : '🔇 Sea Shanty Ambient: OFF');
     } else if (key === 'e') {
       const target = this.entityManager.getNearestEncounter(this.playerController.world, 24);
       if (target) {

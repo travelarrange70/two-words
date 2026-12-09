@@ -1,9 +1,10 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Add Voice/Audio SFX & Sea Shanty Ambient Toggle
+- [ ] Add Dynamic Weather & Day/Night Ocean Lighting Cycle
 
 ## Completed
+- [x] Add Voice/Audio SFX & Sea Shanty Ambient Toggle
 - [x] Add Ship Upgrades & Cosmetic Skins Shop (Spend Doubloons)
 - [x] Add Daily Bounty Quests & Fleet Co-op Raid Bosses
 - [x] Add Live Player Profile Popovers & Direct Whisper/Duel Challenges
