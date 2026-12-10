@@ -84,7 +84,7 @@ export class GameEngine {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.75, 0.45, 0.65);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.15, 0.2, 0.92);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
     this.renderer.xr.enabled = true;
