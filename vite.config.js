@@ -3,10 +3,20 @@ import { resolve } from 'path';
 
 export default defineConfig({
   build: {
-    rollupOptions: {
+    chunkSizeWarningLimit: 1000,
+    rolldownOptions: {
       input: {
-        main: resolve(__dirname, 'index.html'),
-        legacy: resolve(__dirname, 'legacy-map.html')
+        main: resolve(import.meta.dirname, 'index.html'),
+        legacy: resolve(import.meta.dirname, 'legacy-map.html')
+      },
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('three')) return 'vendor-three';
+            if (id.includes('maplibre-gl')) return 'vendor-maplibre';
+            return 'vendor';
+          }
+        }
       }
     }
   },

@@ -3,6 +3,7 @@ export interface QuestSuggestion {
   venue: string;
   distanceM: number;
   score: number;
+  isBridge?: boolean;
 }
 
 const DEFAULT_QUESTS: QuestSuggestion[] = [
@@ -93,16 +94,29 @@ export class TwoWordsQuestHud {
         `/api/activities/local?word_a=${encodeURIComponent(wordA)}&word_b=${encodeURIComponent(wordB)}&lat=${lat}&lng=${lng}`
       );
       if (res.ok) {
-        const data = (await res.json()) as { activities?: Array<{ activity?: string; venue?: string; distance_m?: number; score?: number }> };
+        const data = (await res.json()) as {
+          activities?: Array<{ activity?: string; venue?: string; distance_m?: number; score?: number }>;
+          matches?: Array<{ bridge_activity?: string; midpoint_venue?: string; distance_m?: number; match_score?: number }>;
+        };
+        const bridgeItems: QuestSuggestion[] = Array.isArray(data.matches)
+          ? data.matches.slice(0, 1).map((m) => ({
+              title: m.bridge_activity ?? `Co-op Bridge: ${wordA} & ${wordB}`,
+              venue: m.midpoint_venue ?? 'Midpoint Harbor',
+              distanceM: m.distance_m ?? 210,
+              score: m.match_score ?? 0.92,
+              isBridge: true,
+            }))
+          : [];
         if (Array.isArray(data.activities) && data.activities.length > 0) {
-          this.setQuests(
-            data.activities.slice(0, 3).map((item) => ({
+          this.setQuests([
+            ...bridgeItems,
+            ...data.activities.slice(0, 3).map((item) => ({
               title: item.activity ?? `Explore ${wordA} & ${wordB}`,
               venue: item.venue ?? 'Nearby Anchor',
               distanceM: item.distance_m ?? 250,
               score: item.score ?? 0.85,
-            }))
-          );
+            })),
+          ]);
           return;
         }
       }
@@ -121,9 +135,9 @@ export class TwoWordsQuestHud {
     this.questListEl.innerHTML = visible
       .map(
         (q, idx) => `
-        <li style="background:rgba(255,243,224,0.08);border-left:3px solid #E65F5C;border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <li style="background:rgba(255,243,224,0.08);border-left:3px solid ${q.isBridge ? '#4ECDC4' : '#E65F5C'};border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="min-width:0;">
-            <div style="font-size:12px;font-weight:600;color:#FFF3E0;">${q.title}</div>
+            <div style="font-size:12px;font-weight:600;color:#FFF3E0;">${q.isBridge ? '<span style="color:#4ECDC4;">🤝 Co-op Bridge · </span>' : ''}${q.title}</div>
             <div style="font-size:11px;color:#F4C95D;margin-top:2px;">📍 ${q.venue} · ${Math.round(q.distanceM)}m · ${Math.round(q.score * 100)}% fit</div>
           </div>
           <button type="button" data-quest-idx="${idx}" style="flex-shrink:0;padding:4px 8px;border-radius:6px;border:1px solid #F4C95D;background:#E09F3E;color:#0a2e38;font-size:11px;font-weight:700;cursor:pointer;">Claim</button>
