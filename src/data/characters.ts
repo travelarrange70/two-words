@@ -202,5 +202,41 @@ export const ANIME_CHARACTERS: AnimeCharacterPreset[] = [
       <circle cx="70" cy="55.5" r="1.4" fill="#34d399"/>
       <path d="M54 70 L66 70" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/>
     </svg>`
+  },
+  {
+    id: 'akira_kaneda',
+    name: 'Kaneda (Neo-Tokyo Rider)',
+    title: 'Capsules Bōsōzoku Captain',
+    faction: 'black_flag_corsairs',
+    shipType: 'corsair_frigate',
+    accentHex: '#ef4444',
+    bio: 'Leads the Neo-Tokyo highway fleet in his signature crimson jacket, leaving twin red light trails across the flooded skyline.',
+    stats: { hp: 115, maxHp: 115, attackPower: 32, defenseRating: 18, sailingSpeedKnots: 22, stealthBonus: 10 },
+    loadout: { primaryWeapon: 'Laser Cannon', secondaryWeapon: 'Light-Trail Boost', hullArmor: 'Crimson Alloy', figurehead: 'Capsule Crest', sailEmblem: 'black_flag_corsairs' },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" rx="14" fill="#1e1b4b"/><path d="M22 120 C26 88, 94 88, 98 120 Z" fill="#ef4444"/><ellipse cx="60" cy="56" rx="21" ry="25" fill="#fed7aa"/><path d="M34 50 L46 22 L62 30 L78 22 L86 50 Q60 38 34 50 Z" fill="#0f172a"/><ellipse cx="51" cy="57" rx="3.5" ry="4" fill="#0f172a"/><ellipse cx="69" cy="57" rx="3.5" ry="4" fill="#0f172a"/><path d="M54 70 L66 70" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'akira_tetsuo',
+    name: 'Tetsuo (Esper Awakened)',
+    title: 'Psychokinetic Anomaly',
+    faction: 'kraken_syndicate',
+    shipType: 'kraken_brigantine',
+    accentHex: '#38bdf8',
+    bio: 'Channels unstable telekinetic shockwaves and crimson-cyan psychic flares across the submerged Olympic ruins.',
+    stats: { hp: 105, maxHp: 105, attackPower: 38, defenseRating: 14, sailingSpeedKnots: 20, stealthBonus: 12 },
+    loadout: { primaryWeapon: 'Telekinetic Pulse', secondaryWeapon: 'Crimson Cape', hullArmor: 'Esper Barrier', figurehead: 'Orbital Ring', sailEmblem: 'kraken_syndicate' },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" rx="14" fill="#041322"/><path d="M22 120 C26 88, 94 88, 98 120 Z" fill="#dc2626"/><ellipse cx="60" cy="56" rx="21" ry="25" fill="#fed7aa"/><path d="M35 46 L48 18 L60 28 L74 18 L85 46 Q60 36 35 46 Z" fill="#1e293b"/><circle cx="51" cy="57" r="3.6" fill="#38bdf8"/><circle cx="69" cy="57" r="3.6" fill="#38bdf8"/><path d="M53 71 L67 69" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'akira_kei',
+    name: 'Kei (Resistance Scout)',
+    title: 'Neo-Tokyo Underground',
+    faction: 'neutral',
+    shipType: 'skiff_scout',
+    accentHex: '#f4c95d',
+    bio: 'Navigates the flooded back-alleys of Old Tokyo with precision, uncovering hidden resistance caches and Co-op Bridges.',
+    stats: { hp: 100, maxHp: 100, attackPower: 26, defenseRating: 16, sailingSpeedKnots: 21, stealthBonus: 18 },
+    loadout: { primaryWeapon: 'Pulse Carbine', secondaryWeapon: 'Grapple Hook', hullArmor: 'Stealth Carbon', figurehead: 'Amber Beacon', sailEmblem: 'neutral' },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="120" rx="14" fill="#0f172a"/><path d="M22 120 C26 88, 94 88, 98 120 Z" fill="#f4c95d"/><ellipse cx="60" cy="56" rx="21" ry="25" fill="#fed7aa"/><path d="M32 52 Q40 20 60 22 Q80 20 88 52 L84 68 Q60 44 36 68 Z" fill="#451a03"/><ellipse cx="51" cy="57" rx="3.5" ry="4" fill="#0f172a"/><ellipse cx="69" cy="57" rx="3.5" ry="4" fill="#0f172a"/><path d="M54 70 L66 70" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/></svg>`
   }
 ];
