@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ARButton } from 'three/examples/jsm/webxr/ARButton.js';
 import type { ItemEntity, PlayerProfile } from '../../types/gameEntities';
 import { audioSfx } from './audioSfx';
@@ -52,6 +56,8 @@ export class GameEngine {
   private reducedMotion =
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   private hemiLight!: THREE.HemisphereLight;
+  private composer!: EffectComposer;
+  private bloomPass!: UnrealBloomPass;
   private readonly keysPressed = new Set<string>();
   private clock = new THREE.Clock();
   private running = false;
@@ -62,7 +68,7 @@ export class GameEngine {
     this.callbacks = callbacks;
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#4fc3ff');
+    this.scene.background = new THREE.Color('#070a18');
     this.scene.fog = new THREE.FogExp2('#0a1024', 0.0055);
 
     const width = container.clientWidth || window.innerWidth;
@@ -73,6 +79,14 @@ export class GameEngine {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setSize(width, height);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
+
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.75, 0.45, 0.65);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
     this.renderer.xr.enabled = true;
     this.renderer.xr.addEventListener('sessionstart', () => {
       this.skyDome.visible = false;
@@ -125,8 +139,8 @@ export class GameEngine {
   }
 
   private setupEnvironment(): void {
-    this.hemiLight = new THREE.HemisphereLight('#e0f2fe', '#1e1b4b', 1.25);
-    const dir = new THREE.DirectionalLight('#fff7d6', 1.5);
+    this.hemiLight = new THREE.HemisphereLight('#3b2667', '#090d1e', 1.15);
+    const dir = new THREE.DirectionalLight('#ffd6e7', 1.35);
     dir.position.set(25, 45, 20);
     this.scene.add(this.hemiLight, dir);
 
@@ -153,7 +167,11 @@ export class GameEngine {
           this.camera.position.x += (Math.random() - 0.5) * 0.35;
           this.camera.position.y += (Math.random() - 0.5) * 0.35;
         }
-        this.renderer.render(this.scene, this.camera);
+        if (this.renderer.xr.isPresenting) {
+          this.renderer.render(this.scene, this.camera);
+        } else {
+          this.composer.render();
+        }
         return;
       }
 
@@ -206,7 +224,11 @@ export class GameEngine {
         this.hitstopFrames = 4;
       }
 
-      this.renderer.render(this.scene, this.camera);
+      if (this.renderer.xr.isPresenting) {
+        this.renderer.render(this.scene, this.camera);
+      } else {
+        this.composer.render();
+      }
     });
   }
 
@@ -216,6 +238,8 @@ export class GameEngine {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
+    this.composer.setSize(width, height);
+    this.bloomPass.setSize(width, height);
   };
 
   private handleKeyDown = (e: KeyboardEvent): void => {

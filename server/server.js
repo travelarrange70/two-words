@@ -165,7 +165,19 @@ const jsCacheControl = isDev
   ? 'no-store'
   : 'public, max-age=31536000, immutable';
 
-// Serve root project folder (index.html lives here)
+// Serve built Vite bundle (dist/) first so / serves compiled JS instead of raw /src/main.ts
+app.use(express.static(path.join(__dirname, '..', 'dist'), {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-store');
+    } else if (filePath.endsWith('.js') && !filePath.includes('sw.js')) {
+      res.setHeader('Cache-Control', jsCacheControl);
+    } else {
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    }
+  }
+}));
+// Serve root project folder (fallback for legacy/static files)
 app.use(express.static(path.join(__dirname, '..'), {
   setHeaders(res, filePath) {
     if (filePath.endsWith('.html')) {

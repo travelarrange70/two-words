@@ -135,7 +135,9 @@ export class CombatVfxManager {
     for (let i = this.impactRings.length - 1; i >= 0; i--) {
       const r = this.impactRings[i];
       r.life -= dt * 3.2;
-      const s = 1 + (1 - Math.max(0, r.life)) * 3.5;
+      // Stepped "On Twos" 12fps anime keyframe quantization for crisp 1988 AKIRA impact snap.
+      const steppedLife = Math.floor(Math.max(0, r.life) * 12) / 12;
+      const s = 1 + (1 - steppedLife) * 3.5;
       r.mesh.scale.setScalar(s);
       (r.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, r.life);
       if (r.life <= 0) {
