@@ -88,6 +88,31 @@ export class CombatVfxManager {
   }
 
   /**
+   * Akira (1988) Neo-Tokyo long-exposure light trail (Kaneda Crimson / Esper Cyan).
+   */
+  spawnAkiraLightTrail(origin: World3DCoordinates, heading: number, isDashing = true): void {
+    const color = Math.random() > 0.35 ? '#ef4444' : '#38bdf8';
+    const streak = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.08, isDashing ? 3.2 : 1.8),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: isDashing ? 0.88 : 0.6,
+      })
+    );
+    const backX = Math.sin(heading);
+    const backZ = Math.cos(heading);
+    streak.position.set(origin.x + backX * 2.2, 0.65, origin.z + backZ * 2.2);
+    streak.rotation.y = heading;
+    this.scene.add(streak);
+    this.windTrails.push({
+      mesh: streak,
+      vel: new THREE.Vector3(backX * (isDashing ? 16 : 8), 0.15, backZ * (isDashing ? 16 : 8)),
+      life: isDashing ? 0.65 : 0.45,
+    });
+  }
+
+  /**
    * Advances projectiles, impact rings, and wind trail particles. Returns true if a cannonball impacted this frame.
    */
   update(dt: number, elapsed: number): boolean {
