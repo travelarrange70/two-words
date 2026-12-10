@@ -20,3 +20,8 @@ Katsuhiro Otomo’s *Akira* (1988) is set in **Neo-Tokyo (2019)**, rebuilt atop 
 - **Hand-Drawn Cel Look:** `THREE.MeshToonMaterial` + quantized `gradientMap` ramps + `addInkOutline` (Inverted Hull `THREE.BackSide`).
 - **Kinetic Light Trails:** Inspired by Kaneda’s motorcycle tail-light streaks across Neo-Tokyo highways, `CombatVfxManager.spawnAkiraLightTrail` emits high-velocity crimson/cyan energy streaks behind dashing ships and avatars (respecting `reducedMotion`).
 - **2.5D Crisp Billboards:** `SpriteAnimator` uses `alphaTest: 0.1` for sharp, hand-inked cel edges.
+
+## 4. Poster & Key-Frame Visual References
+- **The Slide Stop Poster:** Kaneda walking toward his low-slung cherry-red motorcycle against the towering Neo-Tokyo skyline, stamped with bold distressed red typography (**アキラ**).
+- **The Akira Slide Frame:** Kaneda leaning his bike almost horizontal against the asphalt as a brilliant streak of red tail-light cuts across the dark, grimy street.
+- **Highway Chase & Olympic Stadium:** Elevated expressway clashes lit by headlight streaks, and the massive, sterile concrete architecture of the unfinished Neo-Tokyo Olympic Stadium.
