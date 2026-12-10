@@ -63,7 +63,7 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#4fc3ff');
-    this.scene.fog = new THREE.FogExp2('#b4f4ff', 0.0045);
+    this.scene.fog = new THREE.FogExp2('#0a1024', 0.0055);
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
@@ -125,7 +125,7 @@ export class GameEngine {
   }
 
   private setupEnvironment(): void {
-    this.hemiLight = new THREE.HemisphereLight('#ffffff', '#19b5e5', 1.15);
+    this.hemiLight = new THREE.HemisphereLight('#e0f2fe', '#1e1b4b', 1.25);
     const dir = new THREE.DirectionalLight('#fff7d6', 1.5);
     dir.position.set(25, 45, 20);
     this.scene.add(this.hemiLight, dir);
@@ -199,6 +199,7 @@ export class GameEngine {
 
       if (!this.reducedMotion && this.playerController.mode === 'ship' && (this.playerController.dashTimer > 0 || Math.random() < 0.15)) {
         this.combatVfx.spawnWindTrail(pw, this.playerController.heading, this.playerController.dashTimer > 0);
+        this.combatVfx.spawnAkiraLightTrail(pw, this.playerController.heading, this.playerController.dashTimer > 0);
       }
 
       if (this.combatVfx.update(dt, elapsed)) {
