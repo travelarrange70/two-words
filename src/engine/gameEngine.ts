@@ -69,7 +69,7 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#070a18');
-    this.scene.fog = new THREE.FogExp2('#0a1024', 0.0012);
+    // Fog disabled for clear visibility
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
