@@ -37,6 +37,8 @@ export class TwoWordsQuestHud {
     this.onQuestCompleted = onQuestCompleted;
     this.root = document.createElement('div');
     this.root.id = 'twowords-quest-hud';
+    this.root.setAttribute('role', 'region');
+    this.root.setAttribute('aria-label', 'Two Words Compass');
     this.root.style.cssText = [
       'position:fixed',
       'left:16px',
@@ -62,7 +64,7 @@ export class TwoWordsQuestHud {
     this.root.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
         <span style="font-weight:700;font-size:13px;letter-spacing:0.04em;color:#F4C95D;">🧭 TWO WORDS COMPASS</span>
-        <span id="tw-combo-badge" style="font-size:11px;font-weight:700;color:#bae6fd;padding:2px 6px;border-radius:999px;">Live Quests</span>
+        <span id="tw-combo-badge" aria-live="polite" style="font-size:11px;font-weight:700;color:#bae6fd;padding:2px 6px;border-radius:999px;">Live Quests</span>
       </div>
       <div style="display:flex;gap:6px;margin-bottom:10px;">
         <input id="tw-word-a" type="text" value="${wordA}" aria-label="First word"
