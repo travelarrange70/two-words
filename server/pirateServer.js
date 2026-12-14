@@ -608,7 +608,8 @@ app.get('/api/payment/charges', async (req, res) => {
   }
 });
 
-// Serve frontend static files
+// Serve frontend static files (built Vite dist/ first, then projectRoot fallback)
+app.use(express.static(path.join(projectRoot, 'dist')));
 app.use(express.static(projectRoot));
 
 // ── WebSocket Real-Time Fleet Sync ────────────────────────────────────────
