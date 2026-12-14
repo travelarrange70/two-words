@@ -80,10 +80,22 @@ export class SubmergedWorldManager {
         opacity: 0.45,
       });
 
+      // If /api/buildings returned a distant fallback city (e.g. Oakland vs SF origin),
+      // re-center the cluster around (0, 0) so the submerged city is visible under the ship.
+      let anchorOrigin = origin;
+      if (buildings.length > 0) {
+        const firstPos = geoToWorld3D({ latitude: buildings[0].lat, longitude: buildings[0].lon }, origin);
+        if (Math.hypot(firstPos.x, firstPos.z) > 500) {
+          const avgLat = buildings.reduce((s, b) => s + b.lat, 0) / buildings.length;
+          const avgLon = buildings.reduce((s, b) => s + b.lon, 0) / buildings.length;
+          anchorOrigin = { ...origin, latitude: avgLat, longitude: avgLon };
+        }
+      }
+
       for (const b of buildings) {
         const pos = geoToWorld3D(
           { latitude: b.lat, longitude: b.lon },
-          origin
+          anchorOrigin
         );
         const rawH = b.height ?? (b.levels ? b.levels * 3.2 : 18);
         // Keep buildings submerged below y = 0 water surface
