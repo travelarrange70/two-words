@@ -37,6 +37,8 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
 
   const material = new THREE.ShaderMaterial({
     uniforms,
+    transparent: true,
+    depthWrite: false,
     vertexShader: /* glsl */ `
       uniform float uTime;
       varying vec3 vWorldPos;
@@ -137,7 +139,9 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
         float fogFactor = smoothstep(70.0, 175.0, distFromCam);
         waterCol = mix(waterCol, uHorizonColor, fogFactor);
 
-        gl_FragColor = vec4(waterCol, 1.0);
+        float foamAlpha = clamp(wakeMask * 0.7 + hullFoam * 0.85, 0.0, 1.0);
+        float alpha = mix(0.56, 0.96, max(foamAlpha, fogFactor));
+        gl_FragColor = vec4(waterCol, alpha);
       }
     `,
   });
