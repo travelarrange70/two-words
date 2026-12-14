@@ -3,6 +3,8 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { OutlineEffect } from 'three/examples/jsm/effects/OutlineEffect.js';
+import { FloatingPopupManager } from '../ui/floatingPopups';
 import { ARButton } from 'three/examples/jsm/webxr/ARButton.js';
 import type { ItemEntity, PlayerProfile } from '../../types/gameEntities';
 import { audioSfx } from './audioSfx';
@@ -58,6 +60,8 @@ export class GameEngine {
   private hemiLight!: THREE.HemisphereLight;
   private composer!: EffectComposer;
   private bloomPass!: UnrealBloomPass;
+  private outlineEffect!: OutlineEffect;
+  private floatingPopups!: FloatingPopupManager;
   private readonly keysPressed = new Set<string>();
   private clock = new THREE.Clock();
   private running = false;
@@ -87,6 +91,12 @@ export class GameEngine {
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.15, 0.2, 0.92);
     this.composer.addPass(this.bloomPass);
     this.composer.addPass(new OutputPass());
+    this.outlineEffect = new OutlineEffect(this.renderer, {
+      defaultThickness: 0.003,
+      defaultColor: [0.07, 0.09, 0.15],
+      defaultAlpha: 0.9,
+    });
+    this.floatingPopups = new FloatingPopupManager(container);
     this.renderer.xr.enabled = true;
     this.renderer.xr.addEventListener('sessionstart', () => {
       this.skyDome.visible = false;
@@ -171,6 +181,7 @@ export class GameEngine {
           this.renderer.render(this.scene, this.camera);
         } else {
           this.composer.render();
+          this.outlineEffect.renderOutline(this.scene, this.camera);
         }
         return;
       }
@@ -222,7 +233,10 @@ export class GameEngine {
 
       if (this.combatVfx.update(dt, elapsed)) {
         this.hitstopFrames = 4;
+        const p = this.playerMesh.position;
+        this.floatingPopups.spawn('💥 IMPACT!', new THREE.Vector3(p.x, 2.8, p.z), '#fb923c');
       }
+      this.floatingPopups.update(dt, this.camera);
 
       if (this.renderer.xr.isPresenting) {
         this.renderer.render(this.scene, this.camera);
@@ -230,6 +244,11 @@ export class GameEngine {
         this.composer.render();
       }
     });
+  }
+
+  spawnPlayerPopup(text: string, accentHex = '#fde047'): void {
+    const p = this.playerMesh.position;
+    this.floatingPopups.spawn(text, new THREE.Vector3(p.x, 3.2, p.z), accentHex);
   }
 
   private handleResize = (): void => {

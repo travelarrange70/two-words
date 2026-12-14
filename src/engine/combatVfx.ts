@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { World3DCoordinates } from '../../types/gameEntities';
 import { getAnimeWaveHeight } from './shaders/animeWater';
+import { SpriteAnimator } from './spriteAnimator';
 
 interface Projectile {
   mesh: THREE.Mesh;
@@ -19,6 +20,11 @@ interface WindTrailParticle {
   life: number;
 }
 
+interface BurstSprite {
+  animator: SpriteAnimator;
+  life: number;
+}
+
 /**
  * Manages cannon projectiles, anime water impact rings, and wind trail particles.
  */
@@ -27,9 +33,48 @@ export class CombatVfxManager {
   private projectiles: Projectile[] = [];
   private impactRings: ImpactRing[] = [];
   private windTrails: WindTrailParticle[] = [];
+  private burstSprites: BurstSprite[] = [];
+  private readonly burstTexture: THREE.CanvasTexture;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
+    this.burstTexture = this.createAnimeBurstTexture();
+  }
+
+  private createAnimeBurstTexture(): THREE.CanvasTexture {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    const colors = ['#ffffff', '#fde047', '#fb923c', '#ef4444'];
+    for (let frame = 0; frame < 4; frame++) {
+      const cx = frame * 64 + 32;
+      const cy = 32;
+      const r = 10 + frame * 6;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.fillStyle = colors[frame];
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      const spikes = 8;
+      for (let i = 0; i < spikes * 2; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.42;
+        const ang = (i * Math.PI) / spikes + frame * 0.2;
+        const x = Math.cos(ang) * rad;
+        const y = Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    return tex;
   }
 
   fireCannon(origin: World3DCoordinates, heading: number): void {
@@ -57,6 +102,17 @@ export class CombatVfxManager {
     ring.rotation.x = -Math.PI / 2;
     this.scene.add(ring);
     this.impactRings.push({ mesh: ring, life: 1 });
+
+    const animator = new SpriteAnimator(this.burstTexture, {
+      columns: 4,
+      rows: 1,
+      fps: 12,
+      alphaTest: 0.1,
+      scale: 3.4,
+    });
+    animator.sprite.position.set(pos.x, pos.y + 1.1, pos.z);
+    this.scene.add(animator.sprite);
+    this.burstSprites.push({ animator, life: 0.34 });
   }
 
   spawnWindTrail(origin: World3DCoordinates, heading: number, isDashing = false): void {
@@ -159,6 +215,17 @@ export class CombatVfxManager {
       }
     }
 
+    for (let i = this.burstSprites.length - 1; i >= 0; i--) {
+      const b = this.burstSprites[i];
+      b.animator.update(dt);
+      b.life -= dt;
+      if (b.life <= 0) {
+        this.scene.remove(b.animator.sprite);
+        b.animator.dispose();
+        this.burstSprites.splice(i, 1);
+      }
+    }
+
     return impacted;
   }
 
@@ -170,8 +237,14 @@ export class CombatVfxManager {
       w.mesh.geometry.dispose();
       (w.mesh.material as THREE.Material).dispose();
     }
+    for (const b of this.burstSprites) {
+      this.scene.remove(b.animator.sprite);
+      b.animator.dispose();
+    }
+    this.burstTexture.dispose();
     this.projectiles = [];
     this.impactRings = [];
     this.windTrails = [];
+    this.burstSprites = [];
   }
 }

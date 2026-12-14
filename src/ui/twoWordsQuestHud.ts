@@ -22,6 +22,9 @@ export class TwoWordsQuestHud {
   private wordBInput!: HTMLInputElement;
   private questListEl!: HTMLUListElement;
   private mutationBarEl!: HTMLDivElement;
+  private comboBadgeEl!: HTMLSpanElement;
+  private comboCount = 0;
+  private comboExpiresAt = 0;
   private onWordsChanged?: (wordA: string, wordB: string) => void;
   private onQuestCompleted?: (quest: QuestSuggestion) => void;
 
@@ -59,7 +62,7 @@ export class TwoWordsQuestHud {
     this.root.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
         <span style="font-weight:700;font-size:13px;letter-spacing:0.04em;color:#F4C95D;">🧭 TWO WORDS COMPASS</span>
-        <span style="font-size:11px;color:#bae6fd;">Live Quests</span>
+        <span id="tw-combo-badge" style="font-size:11px;font-weight:700;color:#bae6fd;padding:2px 6px;border-radius:999px;">Live Quests</span>
       </div>
       <div style="display:flex;gap:6px;margin-bottom:10px;">
         <input id="tw-word-a" type="text" value="${wordA}" aria-label="First word"
@@ -75,6 +78,7 @@ export class TwoWordsQuestHud {
     this.wordBInput = this.root.querySelector('#tw-word-b') as HTMLInputElement;
     this.questListEl = this.root.querySelector('#tw-quest-list') as HTMLUListElement;
     this.mutationBarEl = this.root.querySelector('#tw-mutation-bar') as HTMLDivElement;
+    this.comboBadgeEl = this.root.querySelector('#tw-combo-badge') as HTMLSpanElement;
 
     const emit = () => {
       const a = this.wordAInput.value.trim() || 'ocean';
@@ -150,10 +154,29 @@ export class TwoWordsQuestHud {
         const idx = Number(btn.dataset.questIdx);
         const quest = visible[idx];
         if (!quest) return;
+        const now = Date.now();
+        this.comboCount = now < this.comboExpiresAt ? Math.min(5, this.comboCount + 1) : 1;
+        this.comboExpiresAt = now + 45_000;
+        this.updateComboBadge();
         this.onQuestCompleted?.(quest);
         this.showMutations(this.wordAInput.value.trim() || 'ocean', this.wordBInput.value.trim() || 'focus');
       });
     });
+  }
+
+  private updateComboBadge(): void {
+    if (!this.comboBadgeEl) return;
+    if (this.comboCount <= 0 || Date.now() >= this.comboExpiresAt) {
+      this.comboCount = 0;
+      this.comboBadgeEl.textContent = 'Live Quests';
+      this.comboBadgeEl.style.background = 'transparent';
+      this.comboBadgeEl.style.color = '#bae6fd';
+      return;
+    }
+    const label = this.comboCount >= 5 ? '⚡ MAX 5x' : `⚡ ${this.comboCount}x COMBO`;
+    this.comboBadgeEl.textContent = label;
+    this.comboBadgeEl.style.background = 'rgba(230, 95, 92, 0.28)';
+    this.comboBadgeEl.style.color = '#fde047';
   }
 
   private showMutations(wordA: string, wordB: string): void {

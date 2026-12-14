@@ -294,9 +294,20 @@ export class EntityManager {
       ctx.strokeStyle = accentHex;
       ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(8, 16, 240, 64, 16);
+      ctx.roundRect(12, 16, 232, 64, 12);
       ctx.fill();
       ctx.stroke();
+
+      // Anime target corner brackets
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(6, 26); ctx.lineTo(6, 10); ctx.lineTo(22, 10);
+      ctx.moveTo(234, 10); ctx.lineTo(250, 10); ctx.lineTo(250, 26);
+      ctx.moveTo(6, 70); ctx.lineTo(6, 86); ctx.lineTo(22, 86);
+      ctx.moveTo(234, 86); ctx.lineTo(250, 86); ctx.lineTo(250, 70);
+      ctx.stroke();
+
       ctx.fillStyle = '#f8fafc';
       ctx.font = 'bold 26px Segoe UI, sans-serif';
       ctx.textAlign = 'center';
@@ -493,6 +504,53 @@ export class EntityManager {
       captured: closest.controllingFaction === faction && closest.captureProgressPercent >= 100,
       progress: closest.captureProgressPercent,
     };
+  }
+
+  /**
+   * Renders a glowing GPS-anchored 3D Co-op Midpoint Bridge between two matched players.
+   */
+  upsertCoopBridge(
+    id: string,
+    latA: number,
+    lonA: number,
+    latB: number,
+    lonB: number,
+    label = '🤝 Co-op Bridge'
+  ): void {
+    const worldA = geoToWorld3D({ latitude: latA, longitude: lonA }, DEFAULT_ORIGIN);
+    const worldB = geoToWorld3D({ latitude: latB, longitude: lonB }, DEFAULT_ORIGIN);
+    const dx = worldB.x - worldA.x;
+    const dz = worldB.z - worldA.z;
+    const length = Math.max(2, Math.hypot(dx, dz));
+    const midX = (worldA.x + worldB.x) * 0.5;
+    const midZ = (worldA.z + worldB.z) * 0.5;
+    const angle = Math.atan2(dx, dz);
+
+    const existing = this.meshes.get(id);
+    if (existing) {
+      this.scene.remove(existing);
+      this.meshes.delete(id);
+    }
+
+    const group = new THREE.Group();
+    const beam = new THREE.Mesh(
+      new THREE.BoxGeometry(0.65, 0.25, length),
+      new THREE.MeshBasicMaterial({
+        color: '#4ECDC4',
+        transparent: true,
+        opacity: 0.72,
+      })
+    );
+    beam.position.set(midX, 0.4, midZ);
+    beam.rotation.y = angle;
+    group.add(beam);
+
+    const sprite = this.createAnimeBillboardSprite(label, '#4ECDC4');
+    sprite.position.set(midX, 3.2, midZ);
+    group.add(sprite);
+
+    this.scene.add(group);
+    this.meshes.set(id, group);
   }
 
   dispose(): void {

@@ -37,6 +37,7 @@ mountPlayerSetup(appRoot, (profile) => {
     appRoot,
     (wordA, wordB) => {
       activeHud?.updateStatus(`🧭 Compass tuned to "${wordA} ${wordB}"`);
+      activeEngine?.spawnPlayerPopup(`🧭 ${wordA} + ${wordB}`, '#7dd3fc');
       activeEngine?.spawnBeacon(
         profile.geoCoordinates.latitude + 0.0008,
         profile.geoCoordinates.longitude + 0.0008,
@@ -48,6 +49,7 @@ mountPlayerSetup(appRoot, (profile) => {
       profile.doubloons += 25;
       activeHud?.updateDoubloons(profile.doubloons);
       activeHud?.updateStatus(`🏆 Quest Claimed: "${quest.title}" (+25 Doubloons)`);
+      activeEngine?.spawnPlayerPopup('🏆 +25 Doubloons!', '#fde047');
       saveLocalState({ doubloons: profile.doubloons, upgrades: ownedUpgrades });
     }
   );
