@@ -62,6 +62,8 @@ export class GameEngine {
   private bloomPass!: UnrealBloomPass;
   private outlineEffect!: OutlineEffect;
   private floatingPopups!: FloatingPopupManager;
+  private wayfinderChevrons: THREE.Mesh[] = [];
+  private activeTargetWorld = new THREE.Vector3(24, 0, -24);
   private readonly keysPressed = new Set<string>();
   private clock = new THREE.Clock();
   private running = false;
@@ -97,6 +99,7 @@ export class GameEngine {
       defaultAlpha: 0.9,
     });
     this.floatingPopups = new FloatingPopupManager(container);
+    this.initWayfinderChevrons();
     this.renderer.xr.enabled = true;
     this.renderer.xr.addEventListener('sessionstart', () => {
       this.skyDome.visible = false;
@@ -237,6 +240,7 @@ export class GameEngine {
         this.floatingPopups.spawn('💥 IMPACT!', new THREE.Vector3(p.x, 2.8, p.z), '#fb923c');
       }
       this.floatingPopups.update(dt, this.camera);
+      this.updateWayfinderChevrons(elapsed);
 
       if (this.renderer.xr.isPresenting) {
         this.renderer.render(this.scene, this.camera);
@@ -249,6 +253,45 @@ export class GameEngine {
   spawnPlayerPopup(text: string, accentHex = '#fde047'): void {
     const p = this.playerMesh.position;
     this.floatingPopups.spawn(text, new THREE.Vector3(p.x, 3.2, p.z), accentHex);
+  }
+
+  private initWayfinderChevrons(): void {
+    const geo = new THREE.ConeGeometry(0.55, 1.2, 3);
+    geo.rotateX(Math.PI / 2);
+    for (let i = 0; i < 5; i++) {
+      const mat = new THREE.MeshBasicMaterial({
+        color: i % 2 === 0 ? '#facc15' : '#38bdf8',
+        transparent: true,
+        opacity: 0.85,
+      });
+      const chevron = new THREE.Mesh(geo, mat);
+      this.scene.add(chevron);
+      this.wayfinderChevrons.push(chevron);
+    }
+  }
+
+  private updateWayfinderChevrons(elapsed: number): void {
+    const p = this.playerMesh.position;
+    const dx = this.activeTargetWorld.x - p.x;
+    const dz = this.activeTargetWorld.z - p.z;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 3) {
+      for (const c of this.wayfinderChevrons) c.visible = false;
+      return;
+    }
+    const dirX = dx / dist;
+    const dirZ = dz / dist;
+    const yaw = Math.atan2(dirX, dirZ);
+
+    for (let i = 0; i < this.wayfinderChevrons.length; i++) {
+      const c = this.wayfinderChevrons[i];
+      c.visible = true;
+      const pulse = this.reducedMotion ? 0 : ((elapsed * 2.5 + i * 0.4) % 1) * 1.2;
+      const stepDist = 4.5 + i * 3.2 + pulse;
+      c.position.set(p.x + dirX * stepDist, 1.05, p.z + dirZ * stepDist);
+      c.rotation.set(0, yaw, 0);
+      (c.material as THREE.MeshBasicMaterial).opacity = Math.max(0.25, 0.9 - i * 0.14);
+    }
   }
 
   private handleResize = (): void => {
