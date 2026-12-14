@@ -140,7 +140,7 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
         waterCol = mix(waterCol, uHorizonColor, fogFactor);
 
         float foamAlpha = clamp(wakeMask * 0.7 + hullFoam * 0.85, 0.0, 1.0);
-        float alpha = mix(0.56, 0.96, max(foamAlpha, fogFactor));
+        float alpha = mix(0.32, 0.92, max(foamAlpha, fogFactor));
         gl_FragColor = vec4(waterCol, alpha);
       }
     `,
@@ -151,6 +151,7 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
 
   const mesh = new THREE.Mesh(geometry, material);
   mesh.receiveShadow = false;
+  mesh.renderOrder = 2;
 
   return { mesh, uniforms };
 }
