@@ -840,16 +840,5 @@ if (typeof app !== "undefined" && typeof app.get === "function") {
   });
 }
 
-if (typeof server !== "undefined" && typeof server.on === "function") {
-  server.on("upgrade", (req, socket, head) => {
-    const url = req.url || "/";
-    if (url === "/" || url.startsWith("/ws/fleet") || url.startsWith("/ws")) {
-      if (typeof wss !== "undefined" && wss && typeof wss.handleUpgrade === "function") {
-        wss.handleUpgrade(req, socket, head, (ws) => {
-          wss.emit("connection", ws, req);
-        });
-      }
-    }
-  });
-}
+// WebSocket upgrade is already handled by WebSocketServer({ server }) above.
 // === AUTO-FIX ROUTES & WS END ===
