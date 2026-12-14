@@ -144,7 +144,7 @@ export class GameEngine {
       if (geoState.currentPosition && geoState.originPosition) {
         const nextWorld = geoToWorld3D(geoState.currentPosition, geoState.originPosition);
         // Prevent distant real-world GPS locks from teleporting the player away from the seeded 3D arena
-        if (nextWorld.length() <= 500) {
+        if (Math.hypot(nextWorld.x, nextWorld.z) <= 500) {
           this.playerController.world = nextWorld;
         }
         void this.submergedWorld.loadAroundOrigin(geoState.currentPosition);
