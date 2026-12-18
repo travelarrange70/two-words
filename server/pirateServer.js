@@ -344,13 +344,65 @@ app.post('/api/save', (req, res) => {
   });
 });
 
-// GET /api/buildings - Dynamic Geographic Building Stream
-app.get('/api/buildings', (req, res) => {
+// GET /api/buildings - Dynamic Geographic Building Stream (Real OSM Overpass API + spatial cache)
+const buildingCache = new Map();
+
+app.get('/api/buildings', async (req, res) => {
   const lat = parseFloat(req.query.lat) || 37.804456;
   const lon = parseFloat(req.query.lon) || -122.271356;
-  const radius = parseInt(req.query.radius) || 450;
+  const radius = Math.min(Math.max(parseInt(req.query.radius) || 450, 100), 1200);
+  const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${radius}`;
 
-  // Real-world Oakland buildings data
+  if (buildingCache.has(cacheKey)) {
+    const cached = buildingCache.get(cacheKey);
+    return res.json({ success: true, source: 'osm-cache', count: cached.length, buildings: cached });
+  }
+
+  try {
+    const query = `[out:json][timeout:8];(way["building"](around:${radius},${lat},${lon}););out center 80;`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const osmRes = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `data=${encodeURIComponent(query)}`,
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+
+    if (osmRes.ok) {
+      const data = await osmRes.json();
+      const buildings = (data.elements || [])
+        .filter((el) => el.center && typeof el.center.lat === 'number' && typeof el.center.lon === 'number')
+        .map((el) => {
+          const tags = el.tags || {};
+          const levels = parseInt(tags['building:levels']) || 3;
+          const height = parseFloat(tags.height) || levels * 3.5;
+          return {
+            id: el.id,
+            name: tags.name || tags['addr:street'] || `Building #${el.id}`,
+            type: tags.building || 'yes',
+            lat: el.center.lat,
+            lon: el.center.lon,
+            height,
+            levels,
+          };
+        });
+
+      if (buildings.length > 0) {
+        buildingCache.set(cacheKey, buildings);
+        if (buildingCache.size > 50) {
+          const firstKey = buildingCache.keys().next().value;
+          buildingCache.delete(firstKey);
+        }
+        return res.json({ success: true, source: 'osm-overpass', count: buildings.length, buildings });
+      }
+    }
+  } catch (err) {
+    console.warn('[PirateServer] Overpass API fallback:', err.message);
+  }
+
+  // Fallback Oakland buildings data if Overpass is unreachable
   const sampleBuildings = [
     { id: 22971147, name: "1001 Broadway Tower", type: "commercial", lat: 37.80206, lon: -122.273086, height: 83, levels: 21 },
     { id: 22971155, name: "1814 Franklin Street", type: "office", lat: 37.806987, lon: -122.267631, height: 49, levels: 11 },
@@ -362,7 +414,7 @@ app.get('/api/buildings', (req, res) => {
     { id: 31149229, name: "1615 Broadway Financial Center", type: "office", lat: 37.806235, lon: -122.270256, height: 65, levels: 16 }
   ];
 
-  res.json({ success: true, count: sampleBuildings.length, buildings: sampleBuildings });
+  res.json({ success: true, source: 'fallback', count: sampleBuildings.length, buildings: sampleBuildings });
 });
 
 // In-memory GPS lock & Two-Words ambitions state
