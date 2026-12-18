@@ -6,10 +6,10 @@
     Automates the full TwoWords lifecycle:
     1. Synchronizes with GitHub (pulls updates from origin main, checks secondary remotes).
     2. Validates Node.js runtime and server dependencies.
-    3. Manages port binding (detects and cleans up lingering processes on 3000/3443).
-    4. Starts Node.js backend server (HTTP on 3000, HTTPS on 3443 with self-signed TLS).
+    3. Manages port binding (detects and cleans up lingering processes on 3001/3443).
+    4. Starts Node.js backend server (HTTP on 3001, HTTPS on 3443 with self-signed TLS).
     5. Discovers local network IPv4 for mobile Camera AR & GPS testing.
-    6. Automatically launches your default web browser to http://localhost:3000.
+    6. Automatically launches your default web browser to http://localhost:3001.
 
 .PARAMETER SkipGit
     Skip git pull and remote checks.
@@ -18,7 +18,7 @@
     Do not launch the web browser automatically.
 
 .PARAMETER ForceRestart
-    Force kill any existing processes on ports 3000/3443 before starting.
+    Force kill any existing processes on ports 3001/3443 before starting.
 
 .PARAMETER Push
     Push local commits to origin main and any configured remotes.

@@ -12,6 +12,7 @@ import { CombatVfxManager } from './combatVfx';
 import { EntityManager } from './entityManager';
 import { GPSController } from './gpsController';
 import { InteractiveWorldProps } from './interactiveWorldProps';
+import { SeaMerchantShrine } from './seaMerchantShrine';
 import { PlayerController, type ViewMode } from './playerController';
 import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
 import {
@@ -80,6 +81,7 @@ export class GameEngine {
   private outlineEffect!: OutlineEffect;
   private floatingPopups!: FloatingPopupManager;
   private worldProps!: InteractiveWorldProps;
+  private seaShrine!: SeaMerchantShrine;
   private wayfinderChevrons: THREE.Mesh[] = [];
   private activeTargetWorld = new THREE.Vector3(24, 0, -24);
   private activeLocationOpen = false;
@@ -111,7 +113,28 @@ export class GameEngine {
     this.renderer.domElement.style.zIndex = '1';
 
     this.worldProps = new InteractiveWorldProps(this.scene);
+    this.seaShrine = new SeaMerchantShrine(this.scene);
     this.renderer.domElement.addEventListener('pointerdown', (ev) => {
+      const shrineHit = this.seaShrine.tryInteract(
+        ev.clientX,
+        ev.clientY,
+        this.renderer.domElement,
+        this.camera
+      );
+      if (shrineHit) {
+        if (!shrineHit.onCooldown && shrineHit.doubloons > 0) {
+          this.player.doubloons += shrineHit.doubloons;
+          this.callbacks.onDoubloonsChanged?.(this.player.doubloons);
+          this.spawnPlayerPopup(`⛩️ +${shrineHit.doubloons}🪙`, '#fef08a');
+        } else {
+          this.spawnPlayerPopup('🏮 Ahoy!', '#7dd3fc');
+        }
+        this.callbacks.onStatusChanged?.(
+          `⛩️ ${shrineHit.speaker}: "${shrineHit.dialogue}"`
+        );
+        return;
+      }
+
       const hit = this.worldProps.tryInteract(
         ev.clientX,
         ev.clientY,
@@ -278,6 +301,7 @@ export class GameEngine {
 
       this.playerController.updateCamera(this.camera);
       this.worldProps.update(elapsed);
+      this.seaShrine.update(elapsed);
 
       const collected = this.entityManager.update(pw, elapsed);
       const nearby = this.spatialIndex.queryRadius(pw, 100);
@@ -608,6 +632,7 @@ export class GameEngine {
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     this.combatVfx.dispose();
+    this.seaShrine.dispose();
     this.minimap.destroy();
     this.controlsLegend.destroy();
     this.viewModeLayers.destroy();

@@ -1,9 +1,8 @@
 # Working Memory / Current State
-- **Last Completed:** Audited codebase structure and verified build, typecheck, and Python test suite.
-- **Current Focus:** All items in `TASKS.md` completed.
+- **Last Completed:** Added `SeaMerchantShrine` interactive 3D landmark & NPC (`src/engine/seaMerchantShrine.ts`), aligned PowerShell launcher ports (`8000` -> `3001`), and verified typecheck, build, and Python test suite.
+- **Current Focus:** Ready for next world-building / engineering cycle.
 - **Known Issues:**
-  - `pytest -v`: 1 `DeprecationWarning` in `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
-  - `Start-TwoWordsEnvironment.ps1` / `start_twowords.ps1` / `Run-TwoWords.ps1` have mixed port references (`3000`/`3001`/`5173`/`8000`) compared to `vite.config.js` (`8000` -> `3001`).
+  - `pytest -v`: 1 `DeprecationWarning` in external `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
 - **Architectural Decisions:**
   - **Web Frontend:** `index.html` -> `src/main.ts` (Vite 8 + TypeScript + Three.js + WebXR), `legacy-map.html` (secondary Vite entry). Engine in `src/engine/`, UI in `src/ui/`, API/save in `src/services/`.
   - **Backend / Server:** `server/pirateServer.js` (ESM, `:3001`, REST + `/ws/fleet` WebSocket, used by root `package.json` and `Start-PermanentTunnel.ps1`); `server/server.js` (CJS, `:3001`/`:3443` HTTPS, GIS/AI/VERA services).
