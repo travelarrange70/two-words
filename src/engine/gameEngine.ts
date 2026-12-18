@@ -204,12 +204,24 @@ export class GameEngine {
       this.animeWater.mesh.visible = true;
       this.callbacks.onStatusChanged?.('⚓ Desktop 3D Mode');
     });
-    const arBtn = ARButton.createButton(this.renderer, { optionalFeatures: ['hit-test', 'local-floor'] });
-    arBtn.style.bottom = '14px';
-    arBtn.style.right = '18px';
-    arBtn.style.left = 'auto';
-    arBtn.style.transform = 'none';
-    this.container.appendChild(arBtn);
+    if (typeof navigator !== 'undefined' && 'xr' in navigator && navigator.xr) {
+      navigator.xr
+        .isSessionSupported('immersive-ar')
+        .then((supported) => {
+          if (!supported) return;
+          const arBtn = ARButton.createButton(this.renderer, {
+            optionalFeatures: ['hit-test', 'local-floor'],
+          });
+          arBtn.style.bottom = '14px';
+          arBtn.style.right = '18px';
+          arBtn.style.left = 'auto';
+          arBtn.style.transform = 'none';
+          this.container.appendChild(arBtn);
+        })
+        .catch(() => {
+          // WebXR not available; Camera AR View mode remains available in HUD.
+        });
+    }
     container.appendChild(this.renderer.domElement);
 
     this.setupEnvironment();

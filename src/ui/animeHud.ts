@@ -156,10 +156,10 @@ export function mountAnimeHud(
         <div class="tw-hud-status" id="tw-anime-status">Engine Ready</div>
         <div style="display:flex;gap:5px;align-items:center;pointer-events:auto;">
           <button id="tw-disembark-btn" type="button" title="Get off boat / Board ship (G)" style="cursor:pointer;background:linear-gradient(135deg,#10b981,#059669);color:#042f2e;border:1.5px solid #6ee7b7;border-radius:999px;padding:5px 11px;font-weight:900;font-size:0.74rem;">🚶 Disembark (G)</button>
-          <button id="tw-views-toggle-btn" type="button" title="Show/hide view modes" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 10px;font-weight:800;font-size:0.74rem;">🗺️ Views ▾</button>
+          <button id="tw-views-toggle-btn" type="button" title="Show/hide view modes" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 10px;font-weight:800;font-size:0.74rem;">🗺️ Views ▴</button>
           <button id="tw-anime-view-btn" type="button" title="Cycle view mode (V)" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 9px;font-weight:800;font-size:0.74rem;">V</button>
         </div>
-        <div id="tw-views-drawer" style="display:none;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;max-width:340px;background:rgba(9,17,30,0.9);padding:6px 8px;border-radius:12px;border:1px solid rgba(56,189,248,0.35);">
+        <div id="tw-views-drawer" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;max-width:340px;background:rgba(9,17,30,0.9);padding:6px 8px;border-radius:12px;border:1px solid rgba(56,189,248,0.35);">
           <button type="button" class="tw-view-btn active" data-view-mode="chase">⛵ 3D Chase</button>
           <button type="button" class="tw-view-btn" data-view-mode="map">🗺️ Sea Chart</button>
           <button type="button" class="tw-view-btn" data-view-mode="fps">🧍 First Person</button>
