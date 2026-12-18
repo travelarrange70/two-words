@@ -359,12 +359,16 @@ app.get('/api/buildings', async (req, res) => {
   }
 
   try {
-    const query = `[out:json][timeout:8];(way["building"](around:${radius},${lat},${lon}););out center 80;`;
+    const query = `[out:json][timeout:3];(way["building"](around:${radius},${lat},${lon}););out center 80;`;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), 3500);
     const osmRes = await fetch('https://overpass-api.de/api/interpreter', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Accept': 'application/json',
+        'User-Agent': 'TwoWords/1.0',
+      },
       body: `data=${encodeURIComponent(query)}`,
       signal: controller.signal,
     });

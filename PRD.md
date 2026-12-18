@@ -1,4 +1,4 @@
-d# TwoWords — Product Requirements Document (PRD)
+# TwoWords — Product Requirements Document (PRD)
 
 ## 1. Product Vision
 

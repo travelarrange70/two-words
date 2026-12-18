@@ -1,0 +1,12 @@
+# Working Memory / Current State
+- **Last Completed:** Audited codebase structure and verified build, typecheck, and Python test suite.
+- **Current Focus:** All items in `TASKS.md` completed.
+- **Known Issues:**
+  - `pytest -v`: 1 `DeprecationWarning` in `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
+  - `Start-TwoWordsEnvironment.ps1` / `start_twowords.ps1` / `Run-TwoWords.ps1` have mixed port references (`3000`/`3001`/`5173`/`8000`) compared to `vite.config.js` (`8000` -> `3001`).
+- **Architectural Decisions:**
+  - **Web Frontend:** `index.html` -> `src/main.ts` (Vite 8 + TypeScript + Three.js + WebXR), `legacy-map.html` (secondary Vite entry). Engine in `src/engine/`, UI in `src/ui/`, API/save in `src/services/`.
+  - **Backend / Server:** `server/pirateServer.js` (ESM, `:3001`, REST + `/ws/fleet` WebSocket, used by root `package.json` and `Start-PermanentTunnel.ps1`); `server/server.js` (CJS, `:3001`/`:3443` HTTPS, GIS/AI/VERA services).
+  - **Python Semantic Engine:** `activity_engine/` (geo-spatial + player matching + SQLite POI cache), `activity_generator/` (ConceptNet/embeddings + FastAPI), `two_words/` (standalone offline-first package).
+  - **Unity 3D AR:** `Assets/Scripts/` (`BackendNetworkManager.cs`, `GPSLocationProvider.cs`, `GeospatialLiveViewManager.cs`, `Google3DTilesMapController.cs`, `ViewModeManager.cs`, `Editor/GeospatialCreatorSceneSetup.cs`).
+  - **Verification:** `npm run typecheck` (exit 0), `npm run build` (exit 0, 53 modules in 853ms, 0 warnings), `pytest -v` (exit 0, 13 passed in 29.59s, 1 deprecation warning).
