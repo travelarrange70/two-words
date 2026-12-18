@@ -260,7 +260,7 @@ export class GameEngine {
     this.scene.add(this.skyDome);
 
     this.animeWater = createAnimeWaterMesh();
-    this.animeWater.uniforms.uOpacity.value = 0.22;
+    this.animeWater.uniforms.uOpacity.value = 0.08;
     this.scene.add(this.animeWater.mesh);
     this.scene.add(this.submergedWorld.group);
     void this.submergedWorld.loadAroundOrigin(DEFAULT_ORIGIN);
@@ -593,7 +593,7 @@ export class GameEngine {
     this.scene.background = isCameraAr ? null : new THREE.Color('#070a18');
     this.renderer.setClearColor(0x000000, isCameraAr ? 0 : 1);
 
-    this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.12 : 0.22;
+    this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.04 : 0.08;
 
     const { latitude, longitude } = this.player.geoCoordinates;
     this.viewModeLayers.setMode(mode, latitude, longitude, this.playerController.heading);

@@ -142,9 +142,9 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
         float fogFactor = smoothstep(95.0, 185.0, distFromCam);
         waterCol = mix(waterCol, uHorizonColor, fogFactor);
 
-        float foamAlpha = clamp(wakeMask * 0.7 + hullFoam * 0.85, 0.0, 1.0);
-        float baseAlpha = clamp(uOpacity, 0.08, 0.85);
-        float alpha = mix(baseAlpha, 0.88, max(foamAlpha * 0.65, fogFactor));
+        float foamAlpha = clamp(wakeMask * 0.4 + hullFoam * 0.55, 0.0, 1.0);
+        float baseAlpha = clamp(uOpacity, 0.03, 0.85);
+        float alpha = mix(baseAlpha, 0.65, max(foamAlpha * 0.35, fogFactor));
         gl_FragColor = vec4(waterCol, alpha);
       }
     `,
