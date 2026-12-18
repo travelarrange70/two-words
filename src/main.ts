@@ -1,7 +1,10 @@
 import { GameEngine } from './engine/gameEngine';
+import { IdlePirateEngine } from './engine/idlePirateEngine';
 import { loadLocalSave, saveLocalState, type UpgradeId } from './services/localSave';
 import { FleetSocketClient, pirateApi } from './services/pirateApi';
 import { mountAnimeHud, type AnimeHudController } from './ui/animeHud';
+import { mountIdlePirateHud, type IdlePirateHudController } from './ui/idlePirateHud';
+import { mountMiniGamesController, type MiniGamesController } from './ui/miniGamesModal';
 import { mountPlayerSetup } from './ui/playerSetup';
 import { mountSocialPanel, type SocialPanelController } from './ui/socialPanel';
 import { TwoWordsQuestHud } from './ui/twoWordsQuestHud';
@@ -13,6 +16,9 @@ let activeEngine: GameEngine | null = null;
 let activeHud: AnimeHudController | null = null;
 let activeSocial: SocialPanelController | null = null;
 let activeQuestHud: TwoWordsQuestHud | null = null;
+let activeIdleHud: IdlePirateHudController | null = null;
+let activeIdleEngine: IdlePirateEngine | null = null;
+let activeMiniGames: MiniGamesController | null = null;
 let fleetSocket: FleetSocketClient | null = null;
 let syncTimer: number | null = null;
 
@@ -24,6 +30,9 @@ mountPlayerSetup(appRoot, (profile) => {
   }
 
   const twoWords = (profile as typeof profile & { twoWords?: string }).twoWords ?? 'crimson tide';
+  const [initWordA = 'crimson', initWordB = 'tide'] = twoWords.split(/\s+/);
+  const wordA = saved?.wordA ?? initWordA;
+  const wordB = saved?.wordB ?? initWordB;
   if (hudBar) hudBar.style.display = 'none';
   activeHud?.destroy();
   activeHud = mountAnimeHud(
@@ -50,6 +59,16 @@ mountPlayerSetup(appRoot, (profile) => {
     (wordA, wordB) => {
       activeHud?.updateStatus(`🧭 Compass tuned to "${wordA} ${wordB}"`);
       activeEngine?.spawnPlayerPopup(`🧭 ${wordA} + ${wordB}`, '#7dd3fc');
+      activeIdleEngine?.setTwoWords(wordA, wordB);
+      if (activeIdleEngine) {
+        activeIdleHud?.updateSnapshot(activeIdleEngine.getSnapshot());
+        saveLocalState({
+          doubloons: profile.doubloons,
+          upgrades: ownedUpgrades,
+          wordA,
+          wordB,
+        });
+      }
       activeEngine?.spawnBeacon(
         profile.geoCoordinates.latitude + 0.0008,
         profile.geoCoordinates.longitude + 0.0008,
@@ -62,9 +81,95 @@ mountPlayerSetup(appRoot, (profile) => {
       activeHud?.updateDoubloons(profile.doubloons);
       activeHud?.updateStatus(`🏆 Quest Claimed: "${quest.title}" (+25 Doubloons)`);
       activeEngine?.spawnPlayerPopup('🏆 +25 Doubloons!', '#fde047');
+      activeIdleEngine?.boostFromExploration(`Quest: ${quest.title}`, 0.45, 90_000);
+      if (activeIdleEngine) activeIdleHud?.updateSnapshot(activeIdleEngine.getSnapshot());
       saveLocalState({ doubloons: profile.doubloons, upgrades: ownedUpgrades });
     }
   );
+
+  activeIdleEngine?.stop();
+  activeIdleHud?.destroy();
+  activeIdleEngine = new IdlePirateEngine(
+    {
+      wordA,
+      wordB,
+      crewRank: saved?.crewRank,
+      resonance: saved?.idleResonance,
+      lastActiveAt: saved?.lastActiveAt,
+    },
+    {
+      onActivity: (event, snapshot) => {
+        profile.doubloons += event.doubloonsEarned;
+        activeHud?.updateDoubloons(profile.doubloons);
+        activeIdleHud?.pushActivity(event, snapshot);
+        saveLocalState({
+          doubloons: profile.doubloons,
+          upgrades: ownedUpgrades,
+          crewRank: snapshot.crewRank,
+          idleResonance: snapshot.resonance,
+          wordA: snapshot.wordA,
+          wordB: snapshot.wordB,
+        });
+      },
+      onOfflineSummary: (summary) => {
+        profile.doubloons += summary.doubloonsEarned;
+        activeHud?.updateDoubloons(profile.doubloons);
+        activeHud?.updateStatus(
+          `🌙 Offline Voyage (${summary.elapsedMinutes}m): +${summary.doubloonsEarned} Doubloons!`
+        );
+        saveLocalState({ doubloons: profile.doubloons, upgrades: ownedUpgrades });
+        window.setTimeout(() => activeIdleHud?.showOfflineSummary(summary), 300);
+      },
+    }
+  );
+  activeMiniGames?.destroy();
+  activeMiniGames = mountMiniGamesController(appRoot, {
+    getDoubloons: () => profile.doubloons,
+    onDeltaDoubloons: (delta, reason) => {
+      profile.doubloons = Math.max(0, profile.doubloons + delta);
+      activeHud?.updateDoubloons(profile.doubloons);
+      activeHud?.updateStatus(`🎰 ${reason}: ${delta >= 0 ? '+' : ''}${delta}🪙`);
+      if (delta > 0) activeEngine?.spawnPlayerPopup(`+${delta}🪙`, '#fde047');
+      saveLocalState({ doubloons: profile.doubloons, upgrades: ownedUpgrades });
+    },
+    getTwoWords: () => {
+      const s = activeIdleEngine?.getSnapshot();
+      return s ? `${s.wordA} + ${s.wordB}` : `${wordA} + ${wordB}`;
+    },
+  });
+
+  activeIdleHud = mountIdlePirateHud(appRoot, activeIdleEngine.getSnapshot(), {
+    onDispatch: () => {
+      const ev = activeIdleEngine?.dispatchExpedition();
+      if (!ev && activeIdleEngine) {
+        activeIdleHud?.updateSnapshot(activeIdleEngine.getSnapshot());
+      } else if (ev) {
+        activeEngine?.spawnPlayerPopup(`🚀 +${ev.doubloonsEarned}🪙`, '#7dd3fc');
+      }
+    },
+    onPromote: () => {
+      if (!activeIdleEngine) return;
+      const res = activeIdleEngine.promoteCrew(profile.doubloons);
+      if (!res.ok) {
+        activeHud?.updateStatus(`🪙 Need ${res.cost} Doubloons to promote crew!`);
+        return;
+      }
+      profile.doubloons -= res.cost;
+      activeHud?.updateDoubloons(profile.doubloons);
+      activeHud?.updateStatus(`⬆️ Idle Crew promoted to Rank ${res.newRank}!`);
+      activeEngine?.spawnPlayerPopup(`⬆️ Crew Rank ${res.newRank}!`, '#fde047');
+      const snap = activeIdleEngine.getSnapshot();
+      activeIdleHud?.updateSnapshot(snap);
+      saveLocalState({
+        doubloons: profile.doubloons,
+        upgrades: ownedUpgrades,
+        crewRank: snap.crewRank,
+        idleResonance: snap.resonance,
+      });
+    },
+    onOpenGames: () => activeMiniGames?.open('slots'),
+  });
+  activeIdleEngine.start();
 
   activeSocial?.destroy();
   activeSocial = mountSocialPanel(appRoot, profile, {

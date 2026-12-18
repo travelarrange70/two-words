@@ -11,6 +11,7 @@ import { audioSfx } from './audioSfx';
 import { CombatVfxManager } from './combatVfx';
 import { EntityManager } from './entityManager';
 import { GPSController } from './gpsController';
+import { InteractiveWorldProps } from './interactiveWorldProps';
 import { PlayerController, type ViewMode } from './playerController';
 import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
 import {
@@ -78,6 +79,7 @@ export class GameEngine {
   private bloomPass!: UnrealBloomPass;
   private outlineEffect!: OutlineEffect;
   private floatingPopups!: FloatingPopupManager;
+  private worldProps!: InteractiveWorldProps;
   private wayfinderChevrons: THREE.Mesh[] = [];
   private activeTargetWorld = new THREE.Vector3(24, 0, -24);
   private activeLocationOpen = false;
@@ -107,6 +109,27 @@ export class GameEngine {
     this.renderer.toneMappingExposure = 1.15;
     this.renderer.domElement.style.position = 'relative';
     this.renderer.domElement.style.zIndex = '1';
+
+    this.worldProps = new InteractiveWorldProps(this.scene);
+    this.renderer.domElement.addEventListener('pointerdown', (ev) => {
+      const hit = this.worldProps.tryInteract(
+        ev.clientX,
+        ev.clientY,
+        this.renderer.domElement,
+        this.camera
+      );
+      if (!hit) return;
+      this.player.doubloons += hit.doubloons;
+      this.callbacks.onDoubloonsChanged?.(this.player.doubloons);
+      const icon = hit.kind === 'fish' ? '🐟' : '🪨';
+      this.spawnPlayerPopup(
+        `${icon} +${hit.doubloons}🪙`,
+        hit.kind === 'fish' ? '#7dd3fc' : '#fde047'
+      );
+      this.callbacks.onStatusChanged?.(
+        `${icon} Interacted with ${hit.name} (+${hit.doubloons} Doubloons${hit.bonusSpin ? ' + Free Spin!' : ''})`
+      );
+    });
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -254,6 +277,7 @@ export class GameEngine {
       this.hemiLight.intensity = 0.45 + cycle * 0.75;
 
       this.playerController.updateCamera(this.camera);
+      this.worldProps.update(elapsed);
 
       const collected = this.entityManager.update(pw, elapsed);
       const nearby = this.spatialIndex.queryRadius(pw, 100);
