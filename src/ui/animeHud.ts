@@ -154,21 +154,21 @@ export function mountAnimeHud(
       <div class="tw-hud-right">
         <div class="tw-hud-pill" id="tw-anime-doubloons">🪙 ${profile.doubloons} Doubloons</div>
         <div class="tw-hud-status" id="tw-anime-status">Engine Ready</div>
-        <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;">
+        <div style="display:flex;gap:5px;align-items:center;pointer-events:auto;">
+          <button id="tw-disembark-btn" type="button" title="Get off boat / Board ship (G)" style="cursor:pointer;background:linear-gradient(135deg,#10b981,#059669);color:#042f2e;border:1.5px solid #6ee7b7;border-radius:999px;padding:5px 11px;font-weight:900;font-size:0.74rem;">🚶 Disembark (G)</button>
+          <button id="tw-views-toggle-btn" type="button" title="Show/hide view modes" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 10px;font-weight:800;font-size:0.74rem;">🗺️ Views ▾</button>
+          <button id="tw-anime-view-btn" type="button" title="Cycle view mode (V)" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 9px;font-weight:800;font-size:0.74rem;">V</button>
+        </div>
+        <div id="tw-views-drawer" style="display:none;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;max-width:340px;background:rgba(9,17,30,0.9);padding:6px 8px;border-radius:12px;border:1px solid rgba(56,189,248,0.35);">
           <button type="button" class="tw-view-btn active" data-view-mode="chase">⛵ 3D Chase</button>
           <button type="button" class="tw-view-btn" data-view-mode="map">🗺️ Sea Chart</button>
           <button type="button" class="tw-view-btn" data-view-mode="fps">🧍 First Person</button>
           <button type="button" class="tw-view-btn" data-view-mode="2dmap">🧭 2D Map</button>
           <button type="button" class="tw-view-btn" data-view-mode="streetview">📍 Street View</button>
           <button type="button" class="tw-view-btn" data-view-mode="camera">📷 AR View</button>
-          <button id="tw-disembark-btn" type="button" title="Get off boat / Board ship (G)" style="cursor:pointer;background:linear-gradient(135deg,#10b981,#059669);color:#042f2e;border:1.5px solid #6ee7b7;border-radius:999px;padding:5px 11px;font-weight:900;font-size:0.74rem;">🚶 Disembark (G)</button>
-          <button id="tw-anime-view-btn" type="button" title="Cycle view mode (V)" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 9px;font-weight:800;font-size:0.74rem;">V</button>
           <a id="tw-classic-mode-link" href="/legacy-map.html" style="text-decoration:none;background:rgba(30,41,59,0.92);color:#fde047;border:1.5px solid rgba(250,204,21,0.5);border-radius:999px;padding:5px 10px;font-weight:800;font-size:0.74rem;">🕰️ Classic 2D/AR</a>
         </div>
       </div>
-    </div>
-    <div style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(9,17,30,0.84);border:1.5px solid rgba(56,189,248,0.35);border-radius:999px;padding:6px 14px;color:#cbd5e1;font-size:0.74rem;font-weight:700;backdrop-filter:blur(8px);box-shadow:0 8px 20px rgba(0,0,0,0.4);white-space:nowrap;">
-      WASD Sail • Space Dash • F Cannon • E Enter/Loot • G Disembark • V View
     </div>
   `;
 
@@ -178,7 +178,17 @@ export function mountAnimeHud(
   const statusEl = hud.querySelector<HTMLElement>('#tw-anime-status');
   const hpFillEl = hud.querySelector<HTMLElement>('.tw-hud-hp-fill');
   const viewBtn = hud.querySelector<HTMLButtonElement>('#tw-anime-view-btn');
+  const viewsToggleBtn = hud.querySelector<HTMLButtonElement>('#tw-views-toggle-btn');
+  const viewsDrawer = hud.querySelector<HTMLElement>('#tw-views-drawer');
   const disembarkBtn = hud.querySelector<HTMLButtonElement>('#tw-disembark-btn');
+
+  if (viewsToggleBtn && viewsDrawer) {
+    viewsToggleBtn.addEventListener('click', () => {
+      const open = viewsDrawer.style.display === 'flex';
+      viewsDrawer.style.display = open ? 'none' : 'flex';
+      viewsToggleBtn.textContent = open ? '🗺️ Views ▾' : '🗺️ Views ▴';
+    });
+  }
   const viewModeBtns = Array.from(hud.querySelectorAll<HTMLButtonElement>('.tw-view-btn'));
 
   const syncActiveViewBtn = (mode: ViewMode) => {
