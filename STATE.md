@@ -1,5 +1,5 @@
 # Working Memory / Current State
-- **Last Completed:** Added `HarborLighthouse` 3D landmark & rotating beacon (`src/engine/harborLighthouse.ts`), hardened `server/pirateServer.js` REST/WS validation, and fixed `wayfinderChevrons` GPU disposal in `src/engine/gameEngine.ts`.
+- **Last Completed:** Added `CelestialSkyLife` (7 cel-shaded seabirds + 9 floating sky lanterns) in `src/engine/celestialSkyLife.ts` and `tests/pirateServer.test.mjs` (`npm test` -> 4/4 passed).
 - **Current Focus:** Ready for next world-building / engineering cycle.
 - **Known Issues:**
   - `pytest -v`: 1 `DeprecationWarning` in external `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).

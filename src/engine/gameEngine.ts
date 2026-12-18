@@ -14,6 +14,7 @@ import { GPSController } from './gpsController';
 import { InteractiveWorldProps } from './interactiveWorldProps';
 import { SeaMerchantShrine } from './seaMerchantShrine';
 import { HarborLighthouse } from './harborLighthouse';
+import { CelestialSkyLife } from './celestialSkyLife';
 import { PlayerController, type ViewMode } from './playerController';
 import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
 import {
@@ -84,6 +85,7 @@ export class GameEngine {
   private worldProps!: InteractiveWorldProps;
   private seaShrine!: SeaMerchantShrine;
   private lighthouse!: HarborLighthouse;
+  private skyLife!: CelestialSkyLife;
   private wayfinderChevrons: THREE.Mesh[] = [];
   private activeTargetWorld = new THREE.Vector3(24, 0, -24);
   private activeLocationOpen = false;
@@ -117,6 +119,7 @@ export class GameEngine {
     this.worldProps = new InteractiveWorldProps(this.scene);
     this.seaShrine = new SeaMerchantShrine(this.scene);
     this.lighthouse = new HarborLighthouse(this.scene);
+    this.skyLife = new CelestialSkyLife(this.scene);
     this.renderer.domElement.addEventListener('pointerdown', (ev) => {
       const lighthouseHit = this.lighthouse.tryInteract(
         ev.clientX,
@@ -326,6 +329,7 @@ export class GameEngine {
       this.worldProps.update(elapsed);
       this.seaShrine.update(elapsed);
       this.lighthouse.update(elapsed);
+      this.skyLife.update(elapsed);
 
       const collected = this.entityManager.update(pw, elapsed);
       const nearby = this.spatialIndex.queryRadius(pw, 100);
@@ -666,6 +670,7 @@ export class GameEngine {
     this.combatVfx.dispose();
     this.seaShrine.dispose();
     this.lighthouse.dispose();
+    this.skyLife.dispose();
     this.minimap.destroy();
     this.controlsLegend.destroy();
     this.viewModeLayers.destroy();

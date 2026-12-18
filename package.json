@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "check": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test": "node --test tests/pirateServer.test.mjs",
     "server": "node server/pirateServer.js",
     "start": "node server/pirateServer.js",
     "dev:backend": "nodemon server/pirateServer.js",
