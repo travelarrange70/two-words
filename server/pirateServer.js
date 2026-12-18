@@ -415,13 +415,15 @@ app.post('/api/ambitions', (req, res) => {
 // GET /api/activities/local - Ranked Two-Words quests near player GPS
 app.get('/api/activities/local', (req, res) => {
   const lat = Number(req.query.lat) || gpsLockState.lat;
-  const lon = Number(req.query.lon) || gpsLockState.lon;
+  const lon = Number(req.query.lng ?? req.query.lon) || gpsLockState.lon;
   const wordA = String(req.query.word_a || 'crimson').toLowerCase();
   const wordB = String(req.query.word_b || 'tide').toLowerCase();
   const activities = [
     {
       id: `quest-${wordA}-${wordB}-1`,
       title: `${wordA} ${wordB} Harbor Recon`,
+      activity: `${wordA} ${wordB} Harbor Recon`,
+      venue: 'Harbor Beacon',
       description: `Sail to the ${wordA} ${wordB} beacon and log a live GPS discovery.`,
       category: 'exploration',
       lat: lat + 0.0007,
@@ -433,6 +435,8 @@ app.get('/api/activities/local', (req, res) => {
     {
       id: `quest-${wordA}-${wordB}-2`,
       title: `Submerged ${wordA} Street Survey`,
+      activity: `Submerged ${wordA} Street Survey`,
+      venue: 'Sunken Corridor',
       description: `Chart the sunken ${wordA} corridor beneath the waves.`,
       category: 'cartography',
       lat: lat - 0.0005,
@@ -442,7 +446,7 @@ app.get('/api/activities/local', (req, res) => {
       reward_doubloons: 25
     }
   ];
-  res.json({ success: true, word_a: wordA, word_b: wordB, activities });
+  res.json({ success: true, word_a: wordA, word_b: wordB, activities, matches: [] });
 });
 
 // GET /api/load - Load Player Progress
@@ -727,6 +731,7 @@ wss.on('connection', (ws) => {
           ...hailMsg,
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         });
+        if (fleetMessageLog.length > 100) fleetMessageLog.shift();
         break;
       }
 
@@ -809,37 +814,3 @@ server.listen(PORT, () => {
   console.log(`📜 API:   http://localhost:${PORT}/api/leaderboard`);
   console.log(`=================================================`);
 });
-
-
-// === AUTO-FIX ROUTES & WS START ===
-if (typeof app !== "undefined" && typeof app.get === "function") {
-  app.get("/favicon.ico", (_req, res) => res.status(204).end());
-
-  app.get("/api/gps/lock", (_req, res) => {
-    res.json({
-      locked: true,
-      source: "dev-stub",
-      accuracyMeters: 12,
-      coords: { lat: 37.8044, lng: -122.2712 }
-    });
-  });
-
-  app.post("/api/gps/calibrate", (req, res) => {
-    res.json({
-      calibrated: true,
-      received: req.body || {},
-      timestamp: Date.now()
-    });
-  });
-
-  app.post("/api/ambitions", (req, res) => {
-    res.status(201).json({
-      id: "ambition-" + Date.now(),
-      status: "active",
-      payload: req.body || {}
-    });
-  });
-}
-
-// WebSocket upgrade is already handled by WebSocketServer({ server }) above.
-// === AUTO-FIX ROUTES & WS END ===

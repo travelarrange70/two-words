@@ -11,7 +11,7 @@ import { audioSfx } from './audioSfx';
 import { CombatVfxManager } from './combatVfx';
 import { EntityManager } from './entityManager';
 import { GPSController } from './gpsController';
-import { PlayerController } from './playerController';
+import { PlayerController, type ViewMode } from './playerController';
 import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
 import {
   type AnimeWaterHandle,
@@ -22,11 +22,15 @@ import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
 import { SubmergedWorldManager } from './submergedWorld';
 import { mountControlsLegend, type ControlsLegendController } from '../ui/controlsLegend';
 import { openEncounterModal } from '../ui/encounterModal';
+import { classifyLocationKind, openLocationScreen } from '../ui/locationScreenModal';
 import { mountMinimapRadar, type MinimapRadarController } from '../ui/minimapRadar';
+import { mountViewModeLayers, type ViewModeLayersController } from '../ui/viewModeLayers';
 
 export interface EngineCallbacks {
-  onDoubloonsChanged?: (doubloons: number, collected: ItemEntity) => void;
+  onDoubloonsChanged?: (doubloons: number, collected?: ItemEntity) => void;
   onStatusChanged?: (statusText: string) => void;
+  onViewModeChanged?: (mode: ViewMode) => void;
+  onDisembarkChanged?: (mode: 'ship' | 'foot') => void;
 }
 
 /**
@@ -49,10 +53,22 @@ export class GameEngine {
   private readonly combatVfx: CombatVfxManager;
   private readonly minimap: MinimapRadarController;
   private readonly controlsLegend: ControlsLegendController;
+  private readonly viewModeLayers: ViewModeLayersController;
   private animeWater!: AnimeWaterHandle;
   private readonly submergedWorld = new SubmergedWorldManager();
   private skyDome!: THREE.Mesh;
 
+  private skyDomeHandle!: ReturnType<typeof createAnimeSkyDome>;
+  private readonly daySkyColor = new THREE.Color('#4fc3ff');
+  private readonly sunsetSkyColor = new THREE.Color('#f97316');
+  private readonly nightSkyColor = new THREE.Color('#0f172a');
+  private readonly dayZenithColor = new THREE.Color('#1659c7');
+  private readonly nightZenithColor = new THREE.Color('#050816');
+  private readonly dayHorizonColor = new THREE.Color('#c8f7ff');
+  private readonly nightHorizonColor = new THREE.Color('#1e293b');
+  private readonly workSkyColor = new THREE.Color();
+  private readonly workZenithColor = new THREE.Color();
+  private readonly workHorizonColor = new THREE.Color();
   private hitstopFrames = 0;
   private timeOfDayOffset = 0;
   private reducedMotion =
@@ -64,6 +80,8 @@ export class GameEngine {
   private floatingPopups!: FloatingPopupManager;
   private wayfinderChevrons: THREE.Mesh[] = [];
   private activeTargetWorld = new THREE.Vector3(24, 0, -24);
+  private activeLocationOpen = false;
+  private readonly recentlyExitedLocations = new Set<string>();
   private readonly keysPressed = new Set<string>();
   private clock = new THREE.Clock();
   private running = false;
@@ -87,6 +105,8 @@ export class GameEngine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
+    this.renderer.domElement.style.position = 'relative';
+    this.renderer.domElement.style.zIndex = '1';
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -99,6 +119,7 @@ export class GameEngine {
       defaultAlpha: 0.9,
     });
     this.floatingPopups = new FloatingPopupManager(container);
+    this.floatingPopups.setReducedMotion(this.reducedMotion);
     this.initWayfinderChevrons();
     this.renderer.xr.enabled = true;
     this.renderer.xr.addEventListener('sessionstart', () => {
@@ -133,6 +154,7 @@ export class GameEngine {
     this.combatVfx = new CombatVfxManager(this.scene);
     this.minimap = mountMinimapRadar(this.container);
     this.controlsLegend = mountControlsLegend(this.container);
+    this.viewModeLayers = mountViewModeLayers(this.container);
     this.entityManager = new EntityManager(this.scene, this.spatialIndex, 100);
     this.entityManager.seedAroundOrigin(DEFAULT_ORIGIN);
 
@@ -161,13 +183,12 @@ export class GameEngine {
     dir.position.set(25, 45, 20);
     this.scene.add(this.hemiLight, dir);
 
-    this.skyDome = createAnimeSkyDome();
+    this.skyDomeHandle = createAnimeSkyDome();
+    this.skyDome = this.skyDomeHandle.mesh;
     this.scene.add(this.skyDome);
 
     this.animeWater = createAnimeWaterMesh();
-    const initWaterMat = this.animeWater.mesh.material as THREE.ShaderMaterial;
-    initWaterMat.transparent = true;
-    initWaterMat.opacity = 0.72;
+    this.animeWater.uniforms.uOpacity.value = 0.22;
     this.scene.add(this.animeWater.mesh);
     this.scene.add(this.submergedWorld.group);
     void this.submergedWorld.loadAroundOrigin(DEFAULT_ORIGIN);
@@ -198,39 +219,91 @@ export class GameEngine {
 
       this.playerController.update(dt, elapsed, this.keysPressed, this.playerMesh, this.avatarMesh, (geo) => {
         this.player.geoCoordinates = geo;
+        this.viewModeLayers.updatePosition(geo.latitude, geo.longitude, this.playerController.heading);
       });
 
       const pw = this.playerController.world;
       this.animeWater.mesh.position.set(pw.x, 0, pw.z);
       this.skyDome.position.set(pw.x, 0, pw.z);
-      this.animeWater.uniforms.uTime.value = elapsed;
+      this.animeWater.uniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
       this.animeWater.uniforms.uPlayerPos.value.set(pw.x, 0, pw.z);
 
-      // Dynamic Day/Night Ocean Lighting Cycle
+      // Dynamic Day/Night Ocean Lighting Cycle (zero per-frame allocations)
       const cycle = (Math.sin((elapsed + this.timeOfDayOffset) * 0.05) + 1) * 0.5;
-      const daySky = new THREE.Color('#4fc3ff');
-      const sunsetSky = new THREE.Color('#f97316');
-      const nightSky = new THREE.Color('#0f172a');
-      const skyColor = cycle > 0.5 ? daySky.clone().lerp(sunsetSky, (1 - cycle) * 2) : nightSky.clone().lerp(sunsetSky, cycle * 2);
-      (this.scene.background as THREE.Color).copy(skyColor);
+      if (cycle > 0.5) {
+        this.workSkyColor.copy(this.daySkyColor).lerp(this.sunsetSkyColor, (1 - cycle) * 2);
+      } else {
+        this.workSkyColor.copy(this.nightSkyColor).lerp(this.sunsetSkyColor, cycle * 2);
+      }
+      this.workZenithColor.copy(this.nightZenithColor).lerp(this.dayZenithColor, cycle);
+      this.workHorizonColor.copy(this.nightHorizonColor).lerp(this.dayHorizonColor, cycle);
+
+      this.skyDomeHandle.uniforms.uMidColor.value.copy(this.workSkyColor);
+      this.skyDomeHandle.uniforms.uZenithColor.value.copy(this.workZenithColor);
+      this.skyDomeHandle.uniforms.uHorizonColor.value.copy(this.workHorizonColor);
+      this.skyDomeHandle.uniforms.uSunDir.value.set(0.45, -0.15 + cycle * 0.9, 0.35).normalize();
+      this.skyDomeHandle.uniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
+      this.animeWater.uniforms.uSunDir.value.copy(this.skyDomeHandle.uniforms.uSunDir.value);
+
+      if (this.scene.background instanceof THREE.Color) {
+        this.scene.background.copy(this.workSkyColor);
+      }
       if (this.scene.fog instanceof THREE.FogExp2) {
-        this.scene.fog.color.copy(skyColor);
+        this.scene.fog.color.copy(this.workSkyColor);
       }
       this.hemiLight.intensity = 0.45 + cycle * 0.75;
 
       this.playerController.updateCamera(this.camera);
 
       const collected = this.entityManager.update(pw, elapsed);
-      const radarBlips = this.spatialIndex.queryRadius(pw, 100).map((e) => ({
-        x: e.worldCoordinates.x,
-        z: e.worldCoordinates.z,
-        kind: (e.category === 'avatar' ? 'peer' : e.category === 'map_node' ? 'node' : 'item') as 'peer' | 'node' | 'item',
-      }));
-      this.minimap.update(pw, this.playerController.heading, radarBlips);
+      const nearby = this.spatialIndex.queryRadius(pw, 100);
+      const radarBlips = nearby.map((e) => {
+        let kind: 'peer' | 'node' | 'store' | 'chest' = 'chest';
+        if (e.category === 'avatar') {
+          kind = 'peer';
+        } else {
+          const locKind = classifyLocationKind(e.id, e.name, e.category);
+          kind = locKind === 'bar' || locKind === 'store' ? 'store' : e.category === 'map_node' ? 'node' : 'chest';
+        }
+        return { x: e.worldCoordinates.x, z: e.worldCoordinates.z, kind };
+      });
+      this.minimap.update(pw, this.playerController.heading, radarBlips, this.playerController.mode);
+      this.viewModeLayers.updateMarkers?.(
+        nearby.map((e) => ({
+          id: e.id,
+          name: e.name,
+          lat: e.geoCoordinates.latitude,
+          lng: e.geoCoordinates.longitude,
+          kind: e.category === 'map_node' ? 'island' : e.metadata?.partner ? 'store' : 'token',
+        }))
+      );
+
+      for (const id of Array.from(this.recentlyExitedLocations)) {
+        const match = nearby.find((e) => e.id === id);
+        if (!match || Math.hypot(match.worldCoordinates.x - pw.x, match.worldCoordinates.z - pw.z) > 18) {
+          this.recentlyExitedLocations.delete(id);
+        }
+      }
+      if (!this.activeLocationOpen) {
+        const entered = nearby.find((e) => {
+          if (e.state !== 'active' || this.recentlyExitedLocations.has(e.id)) return false;
+          if (e.category !== 'map_node' && !e.metadata?.partner) return false;
+          const dist = Math.hypot(e.worldCoordinates.x - pw.x, e.worldCoordinates.z - pw.z);
+          const triggerRadius = e.category === 'map_node' ? 11 : 7;
+          return dist <= triggerRadius;
+        });
+        if (entered) {
+          this.openVenueScreen(entered);
+        }
+      }
+
       for (const item of collected) {
         this.player.doubloons += item.valueDoubloons;
         audioSfx.playLoot();
         this.callbacks.onDoubloonsChanged?.(this.player.doubloons, item);
+        if (!this.activeLocationOpen && (item.itemType === 'ancient_relic' || item.rarity === 'rare')) {
+          this.openVenueScreen(item, item.valueDoubloons);
+        }
       }
 
       if (!this.reducedMotion && this.playerController.mode === 'ship' && (this.playerController.dashTimer > 0 || Math.random() < 0.15)) {
@@ -250,8 +323,36 @@ export class GameEngine {
         this.renderer.render(this.scene, this.camera);
       } else {
         this.composer.render();
+        this.outlineEffect.renderOutline(this.scene, this.camera);
       }
     });
+  }
+
+  private openVenueScreen(entity: { id: string; name: string; category: string }, rewardDoubloons = 40): void {
+    this.activeLocationOpen = true;
+    this.keysPressed.clear();
+    const kind = classifyLocationKind(entity.id, entity.name, entity.category);
+    openLocationScreen(
+      this.container,
+      { id: entity.id, name: entity.name, kind, rewardDoubloons },
+      {
+        getDoubloons: () => this.player.doubloons,
+        onDeltaDoubloons: (delta, reason) => {
+          this.player.doubloons = Math.max(0, this.player.doubloons + delta);
+          this.callbacks.onDoubloonsChanged?.(this.player.doubloons);
+          this.callbacks.onStatusChanged?.(`${delta >= 0 ? '+' : ''}${delta}🪙 (${reason})`);
+        },
+        onHealOrBuff: (msg) => {
+          this.playerController.speedMultiplier = Math.min(1.6, this.playerController.speedMultiplier + 0.15);
+          this.callbacks.onStatusChanged?.(msg);
+          this.spawnPlayerPopup(msg, '#34d399');
+        },
+        onClose: () => {
+          this.activeLocationOpen = false;
+          this.recentlyExitedLocations.add(entity.id);
+        },
+      }
+    );
   }
 
   spawnPlayerPopup(text: string, accentHex = '#fde047'): void {
@@ -336,40 +437,39 @@ export class GameEngine {
     } else if (key === 'e') {
       const target = this.entityManager.getNearestEncounter(this.playerController.world, 24);
       if (target) {
-        openEncounterModal(this.container, { id: target.id, name: target.name, rewardDoubloons: 25 }, (caught, reward) => {
-          if (caught && reward > 0) {
-            this.player.doubloons += reward;
-            this.callbacks.onDoubloonsChanged?.(this.player.doubloons, {
-              id: target.id,
-              name: target.name,
-              category: 'item',
-              itemType: 'doubloons',
-              rarity: 'rare',
-              stackSize: 1,
-              glowColorHex: '#fbbf24',
-              metadata: {},
-              valueDoubloons: reward,
-              pickupRadiusMeters: 0,
-              geoCoordinates: target.geoCoordinates,
-              worldCoordinates: target.worldCoordinates,
-              state: 'interacted',
-              boundingRadiusMeters: 1,
-              createdAtTimestamp: Date.now(),
-              lastStateChangeTimestamp: Date.now(),
-            });
-            this.callbacks.onStatusChanged?.(`✨ BODIES COLLECTED! ${target.name} (+${reward} Doubloons)`);
-          }
-        });
+        if (target.category === 'map_node' || target.metadata?.partner) {
+          this.openVenueScreen(target);
+        } else {
+          openEncounterModal(this.container, { id: target.id, name: target.name, rewardDoubloons: 25 }, (caught, reward) => {
+            if (caught && reward > 0) {
+              this.player.doubloons += reward;
+              this.callbacks.onDoubloonsChanged?.(this.player.doubloons, {
+                id: target.id,
+                name: target.name,
+                category: 'item',
+                itemType: 'doubloons',
+                rarity: 'rare',
+                stackSize: 1,
+                glowColorHex: '#fbbf24',
+                metadata: {},
+                valueDoubloons: reward,
+                pickupRadiusMeters: 0,
+                geoCoordinates: target.geoCoordinates,
+                worldCoordinates: target.worldCoordinates,
+                state: 'interacted',
+                boundingRadiusMeters: 1,
+                createdAtTimestamp: Date.now(),
+                lastStateChangeTimestamp: Date.now(),
+              });
+              this.callbacks.onStatusChanged?.(`✨ BODIES COLLECTED! ${target.name} (+${reward} Doubloons)`);
+            }
+          });
+        }
       } else {
         this.callbacks.onStatusChanged?.('No encounter in range (24m)');
       }
     } else if (key === 'g') {
-      const mode = this.playerController.toggleDisembark(this.playerMesh, this.avatarMesh);
-      this.callbacks.onStatusChanged?.(
-        mode === 'foot'
-          ? '🚶 Disembarked! Walking on foot (Press G to board ship)'
-          : '⛵ Boarded pirate ship!'
-      );
+      this.toggleDisembark();
     } else if (key === 'v') {
       this.cycleViewMode();
     }
@@ -379,15 +479,59 @@ export class GameEngine {
     this.keysPressed.delete(e.key.toLowerCase());
   };
 
-  public cycleViewMode(): string {
+  public toggleDisembark(): 'ship' | 'foot' {
+    const mode = this.playerController.toggleDisembark(this.playerMesh, this.avatarMesh);
+    this.callbacks.onDisembarkChanged?.(mode);
+    if (mode === 'foot') {
+      const nearIsland = this.entityManager.getNearestEncounter(this.playerController.world, 18);
+      if (nearIsland && (nearIsland.category === 'map_node' || nearIsland.metadata?.partner)) {
+        this.callbacks.onStatusChanged?.(`🏝️ Went ashore at ${nearIsland.name}!`);
+        if (!this.activeLocationOpen) {
+          this.openVenueScreen(nearIsland);
+        }
+      } else {
+        this.callbacks.onStatusChanged?.('🚶 Disembarked! Walking on foot (Press G to board ship)');
+      }
+    } else {
+      this.callbacks.onStatusChanged?.('⛵ Boarded pirate ship!');
+    }
+    return mode;
+  }
+
+  public cycleViewMode(): ViewMode {
     const mode = this.playerController.cycleViewMode();
-    this.playerMesh.visible = mode !== 'fps';
-    const waterMat = this.animeWater.mesh.material as THREE.ShaderMaterial;
-    waterMat.transparent = true;
-    waterMat.opacity = mode === 'map' ? 0.42 : 0.72;
-    this.callbacks.onStatusChanged?.(
-      mode === 'map' ? '🗺️ Pirate Sea Chart (Submerged GIS)' : `📷 View: ${mode.toUpperCase()}`
-    );
+    return this.applyViewMode(mode);
+  }
+
+  public setViewMode(mode: ViewMode): ViewMode {
+    this.playerController.setViewMode(mode);
+    return this.applyViewMode(mode);
+  }
+
+  private applyViewMode(mode: ViewMode): ViewMode {
+    const isCameraAr = mode === 'camera';
+    const isFirstPerson = mode === 'fps' || isCameraAr;
+    this.playerMesh.visible = !isFirstPerson;
+    this.skyDome.visible = !isCameraAr;
+    this.animeWater.mesh.visible = !isCameraAr;
+    this.scene.background = isCameraAr ? null : new THREE.Color('#070a18');
+    this.renderer.setClearColor(0x000000, isCameraAr ? 0 : 1);
+
+    this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.12 : 0.22;
+
+    const { latitude, longitude } = this.player.geoCoordinates;
+    this.viewModeLayers.setMode(mode, latitude, longitude, this.playerController.heading);
+    this.callbacks.onViewModeChanged?.(mode);
+
+    const labels: Record<ViewMode, string> = {
+      chase: '⛵ 3D Chase View',
+      map: '🗺️ Pirate Sea Chart (Submerged GIS)',
+      fps: '🧍 First Person View',
+      '2dmap': '🧭 2D Slippy Map',
+      streetview: '📍 Street View AR',
+      camera: '📷 Camera AR Pass-Through',
+    };
+    this.callbacks.onStatusChanged?.(labels[mode]);
     return mode;
   }
 
@@ -395,7 +539,7 @@ export class GameEngine {
     this.entityManager.upsertAvatar(peer, DEFAULT_ORIGIN);
   }
 
-  upsertBuilding(b: { id?: string; name?: string; lat: number; lng: number; height?: number; type?: string }): void {
+  upsertBuilding(b: { id?: string | number; name?: string; lat: number; lng?: number; lon?: number; height?: number; type?: string }): void {
     this.entityManager.upsertBuilding(b, DEFAULT_ORIGIN);
   }
 
@@ -442,7 +586,11 @@ export class GameEngine {
     this.combatVfx.dispose();
     this.minimap.destroy();
     this.controlsLegend.destroy();
+    this.viewModeLayers.destroy();
     this.entityManager.dispose();
+    this.submergedWorld.dispose();
+    this.floatingPopups.dispose();
+    this.composer.dispose();
     this.renderer.dispose();
     this.renderer.domElement.remove();
   }

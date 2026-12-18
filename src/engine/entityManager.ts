@@ -45,9 +45,9 @@ export class EntityManager {
       'rum_cask'
     ];
 
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      const distMeters = 18 + (i % 4) * 18;
+    for (let i = 0; i < 28; i++) {
+      const angle = (i / 28) * Math.PI * 2 + (i % 3) * 0.18;
+      const distMeters = 14 + (i % 6) * 14;
       const cosLat = Math.cos((origin.latitude * Math.PI) / 180);
       const geo: GeoCoordinates = {
         latitude: origin.latitude + (Math.cos(angle) * distMeters) / 111320,
@@ -67,10 +67,10 @@ export class EntityManager {
         lastStateChangeTimestamp: now,
         metadata: { source: 'procedural' },
         itemType,
-        rarity: i % 5 === 0 ? 'rare' : 'common',
+        rarity: i % 4 === 0 ? 'rare' : 'common',
         stackSize: 1,
-        valueDoubloons: itemType === 'doubloons' ? 50 : 20,
-        pickupRadiusMeters: 6,
+        valueDoubloons: itemType === 'doubloons' ? 50 : itemType === 'ancient_relic' ? 60 : 25,
+        pickupRadiusMeters: 6.5,
         glowColorHex: ITEM_COLORS[itemType]
       };
       this.spatialIndex.insert(entity);
@@ -81,6 +81,9 @@ export class EntityManager {
       { id: 'partner_mcdonalds_1', name: '🍟 McDonald\'s Golden Arches Gift', dx: -16, dz: -18, alt: 2.5, value: 35, color: '#FFC72C' },
       { id: 'partner_target_1', name: '🎯 Target Bullseye Cache', dx: -24, dz: 16, alt: 2.5, value: 50, color: '#CC0000' },
       { id: 'partner_costco_1', name: '🛒 Costco Bulk Vault', dx: 28, dz: 24, alt: 2.5, value: 75, color: '#005DAA' },
+      { id: 'npc_tetsuo_shrine', name: '⚡ Tetsuo Esper Token', dx: -34, dz: -26, alt: 2.5, value: 80, color: '#38bdf8' },
+      { id: 'npc_kaneda_garage', name: '🏍️ Kaneda Capsule Crate', dx: 42, dz: -22, alt: 2.5, value: 65, color: '#ef4444' },
+      { id: 'npc_kei_outpost', name: '📡 Kei Recon Beacon', dx: -36, dz: 38, alt: 2.5, value: 55, color: '#f4c95d' },
     ];
     for (const spot of partnerSpots) {
       const geo: GeoCoordinates = {
@@ -109,30 +112,80 @@ export class EntityManager {
       this.spatialIndex.insert(partnerEntity);
     }
 
-    const nodeGeo: GeoCoordinates = {
-      latitude: origin.latitude + 35 / 111320,
-      longitude: origin.longitude + 25 / (111320 * Math.cos((origin.latitude * Math.PI) / 180)),
-      altitudeMeters: 0
-    };
-    const harbor: MapNodeEntity = {
-      id: 'node_harbor_1',
-      category: 'map_node',
-      name: 'Oakland Corsair Harbor',
-      geoCoordinates: nodeGeo,
-      worldCoordinates: geoToWorld3D(nodeGeo, origin),
-      state: 'active',
-      boundingRadiusMeters: 8,
-      createdAtTimestamp: now,
-      lastStateChangeTimestamp: now,
-      metadata: {},
-      nodeType: 'harbor',
-      controllingFaction: 'black_flag_corsairs',
-      captureProgressPercent: 100,
-      defenseRating: 45,
-      interactionRadiusMeters: 15,
-      connectedNodeIds: []
-    };
-    this.spatialIndex.insert(harbor);
+    const islands: Array<{
+      id: string;
+      name: string;
+      dx: number;
+      dz: number;
+      nodeType: MapNodeEntity['nodeType'];
+      faction: MapNodeEntity['controllingFaction'];
+      accent: string;
+    }> = [
+      {
+        id: 'node_harbor_1',
+        name: 'Oakland Corsair Harbor',
+        dx: 25,
+        dz: 35,
+        nodeType: 'harbor',
+        faction: 'black_flag_corsairs',
+        accent: '#ef4444',
+      },
+      {
+        id: 'node_island_tetsuo',
+        name: "Tetsuo's Neon Dojo Isle",
+        dx: -38,
+        dz: -32,
+        nodeType: 'lighthouse',
+        faction: 'kraken_syndicate',
+        accent: '#38bdf8',
+      },
+      {
+        id: 'node_island_cove',
+        name: 'Crimson Cove Island',
+        dx: 48,
+        dz: -28,
+        nodeType: 'harbor',
+        faction: 'black_flag_corsairs',
+        accent: '#f59e0b',
+      },
+      {
+        id: 'node_island_shrine',
+        name: 'Shinkai Shrine Atoll',
+        dx: -42,
+        dz: 44,
+        nodeType: 'lighthouse',
+        faction: 'royal_armada',
+        accent: '#a855f7',
+      },
+    ];
+
+    const cosOriginLat = Math.cos((origin.latitude * Math.PI) / 180);
+    for (const isl of islands) {
+      const nodeGeo: GeoCoordinates = {
+        latitude: origin.latitude + isl.dz / 111320,
+        longitude: origin.longitude + isl.dx / (111320 * cosOriginLat),
+        altitudeMeters: 0,
+      };
+      const islandNode: MapNodeEntity = {
+        id: isl.id,
+        category: 'map_node',
+        name: isl.name,
+        geoCoordinates: nodeGeo,
+        worldCoordinates: geoToWorld3D(nodeGeo, origin),
+        state: 'active',
+        boundingRadiusMeters: 9,
+        createdAtTimestamp: now,
+        lastStateChangeTimestamp: now,
+        metadata: { accent: isl.accent, isIsland: true },
+        nodeType: isl.nodeType,
+        controllingFaction: isl.faction,
+        captureProgressPercent: 100,
+        defenseRating: 45,
+        interactionRadiusMeters: 16,
+        connectedNodeIds: [],
+      };
+      this.spatialIndex.insert(islandNode);
+    }
   }
 
   /**
@@ -147,6 +200,7 @@ export class EntityManager {
     for (const [id, mesh] of this.meshes.entries()) {
       if (!nearbyIds.has(id)) {
         this.scene.remove(mesh);
+        this.disposeObject3D(mesh);
         this.meshes.delete(id);
       }
     }
@@ -156,6 +210,7 @@ export class EntityManager {
         const mesh = this.meshes.get(entity.id);
         if (mesh) {
           this.scene.remove(mesh);
+          this.disposeObject3D(mesh);
           this.meshes.delete(entity.id);
         }
         continue;
@@ -185,12 +240,14 @@ export class EntityManager {
       } else if (entity.category === 'item') {
         mesh.rotation.y = elapsedSec * 1.6;
         const item = entity as ItemEntity;
-        const dx = entity.worldCoordinates.x - playerWorld.x;
-        const dz = entity.worldCoordinates.z - playerWorld.z;
-        if (dx * dx + dz * dz <= item.pickupRadiusMeters * item.pickupRadiusMeters) {
-          item.state = 'interacted';
-          item.lastStateChangeTimestamp = Date.now();
-          collected.push(item);
+        if (!item.metadata?.partner) {
+          const dx = entity.worldCoordinates.x - playerWorld.x;
+          const dz = entity.worldCoordinates.z - playerWorld.z;
+          if (dx * dx + dz * dz <= item.pickupRadiusMeters * item.pickupRadiusMeters) {
+            item.state = 'interacted';
+            item.lastStateChangeTimestamp = Date.now();
+            collected.push(item);
+          }
         }
       }
     }
@@ -223,11 +280,13 @@ export class EntityManager {
   }
 
   upsertBuilding(
-    b: { id?: string; name?: string; lat: number; lng: number; height?: number; type?: string },
+    b: { id?: string | number; name?: string; lat: number; lng?: number; lon?: number; height?: number; type?: string },
     origin: GeoCoordinates = DEFAULT_ORIGIN
   ): void {
-    const geo: GeoCoordinates = { latitude: b.lat, longitude: b.lng, altitudeMeters: 0 };
-    const id = b.id || `bldg_${b.lat.toFixed(5)}_${b.lng.toFixed(5)}`;
+    const lon = b.lng ?? b.lon;
+    if (!Number.isFinite(b.lat) || !Number.isFinite(lon)) return;
+    const geo: GeoCoordinates = { latitude: b.lat, longitude: lon as number, altitudeMeters: 0 };
+    const id = b.id !== undefined && b.id !== null ? String(b.id) : `bldg_${b.lat.toFixed(5)}_${(lon as number).toFixed(5)}`;
     const entity: BaseGameEntity = {
       id,
       name: b.name || b.type || 'Pirate Outpost',
@@ -258,7 +317,7 @@ export class EntityManager {
     let best: BaseGameEntity | null = null;
     let bestDistSq = maxDist * maxDist;
     for (const e of nearby) {
-      if (e.state !== 'active' || (e.category !== 'map_node' && e.category !== 'avatar')) continue;
+      if (e.state !== 'active' || (e.category !== 'map_node' && e.category !== 'avatar' && !e.metadata?.partner)) continue;
       const dx = e.worldCoordinates.x - playerWorld.x;
       const dz = e.worldCoordinates.z - playerWorld.z;
       const d2 = dx * dx + dz * dz;
@@ -393,29 +452,37 @@ export class EntityManager {
       return group;
     }
 
-    // Stylized anime island & harbor beacon
+    // Stylized anime island & harbor beacon with wooden dock and floating nameplate
     const group = new THREE.Group();
+    const accentHex = String(entity.metadata?.accent ?? '#38bdf8');
 
     const foamRing = new THREE.Mesh(
-      new THREE.RingGeometry(6.8, 7.6, 32),
+      new THREE.RingGeometry(8.2, 9.2, 32),
       new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
     );
     foamRing.rotation.x = -Math.PI / 2;
     foamRing.position.y = 0.08;
 
     const sand = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.6, 6.9, 0.9, 14),
+      new THREE.CylinderGeometry(6.8, 8.2, 0.95, 16),
       new THREE.MeshToonMaterial({ color: '#fde68a', gradientMap })
     );
     sand.position.y = 0.35;
     this.addInkOutline(sand, 1.03);
 
     const grass = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.2, 5.2, 1.1, 14),
+      new THREE.CylinderGeometry(4.8, 5.8, 1.15, 16),
       new THREE.MeshToonMaterial({ color: '#4ade80', gradientMap })
     );
-    grass.position.y = 1.15;
+    grass.position.y = 1.18;
     this.addInkOutline(grass, 1.035);
+
+    const dock = new THREE.Mesh(
+      new THREE.BoxGeometry(2.2, 0.3, 4.4),
+      new THREE.MeshToonMaterial({ color: '#92400e', gradientMap })
+    );
+    dock.position.set(0, 0.45, 7.6);
+    this.addInkOutline(dock, 1.04);
 
     const tower = new THREE.Mesh(
       new THREE.CylinderGeometry(1.1, 1.6, 4.6, 8),
@@ -426,18 +493,22 @@ export class EntityManager {
 
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(1.5, 1.4, 8),
-      new THREE.MeshToonMaterial({ color: '#ef4444', gradientMap })
+      new THREE.MeshToonMaterial({ color: accentHex, gradientMap })
     );
     roof.position.y = 6.7;
     this.addInkOutline(roof, 1.06);
 
     const beacon = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.75, 0),
-      new THREE.MeshBasicMaterial({ color: '#38bdf8' })
+      new THREE.OctahedronGeometry(0.85, 0),
+      new THREE.MeshBasicMaterial({ color: accentHex })
     );
-    beacon.position.y = 7.9;
+    beacon.position.y = 8.0;
 
-    group.add(foamRing, sand, grass, tower, roof, beacon);
+    const labelSprite = this.createAnimeBillboardSprite(`🏝️ ${entity.name}`, accentHex);
+    labelSprite.position.set(0, 10.4, 0);
+    labelSprite.scale.set(6.5, 2.2, 1);
+
+    group.add(foamRing, sand, grass, dock, tower, roof, beacon, labelSprite);
     return group;
   }
 
@@ -529,6 +600,7 @@ export class EntityManager {
     const existing = this.meshes.get(id);
     if (existing) {
       this.scene.remove(existing);
+      this.disposeObject3D(existing);
       this.meshes.delete(id);
     }
 
@@ -556,6 +628,7 @@ export class EntityManager {
   dispose(): void {
     for (const mesh of this.meshes.values()) {
       this.scene.remove(mesh);
+      this.disposeObject3D(mesh);
     }
     this.meshes.clear();
   }

@@ -81,7 +81,7 @@ export const pirateApi = {
     return getJson('/leaderboard');
   },
 
-  getBuildings(): Promise<{ buildings?: Array<{ id?: string; name?: string; lat: number; lng: number; height?: number; type?: string }> }> {
+  getBuildings(): Promise<{ buildings?: Array<{ id?: string | number; name?: string; lat: number; lng?: number; lon?: number; height?: number; type?: string }> }> {
     return getJson('/buildings');
   },
 };

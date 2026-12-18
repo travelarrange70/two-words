@@ -61,3 +61,25 @@ def test_fastapi_geo_and_match_endpoints() -> None:
     )
     assert match_resp.status_code == 200
     assert len(match_resp.json()["matches"]) == 1
+
+
+def test_syllogism_scoring_and_edge_invariants() -> None:
+    from activity_engine.engine import suggest_word_mutations
+
+    # Antipodal Haversine must not raise math domain error
+    antipodal_m = haversine_distance_m(0.0, 0.0, 0.0, 180.0)
+    assert antipodal_m > 20_000_000.0
+
+    # Stopwords must not be picked as mutation pivots
+    mutations = suggest_word_mutations("coffee", "park", "Walk with that from your local spot")
+    assert mutations[0][1] in {"walk", "spot"}
+
+    # Hybrid scoring syllogism: total_score == 0.60 * semantic + 0.40 * spatial
+    acts = generate_local_activities("coffee", "park", 37.8044, -122.2712, radius_m=1500.0)
+    assert acts
+    for act in acts:
+        assert 0.0 <= act.semantic_similarity <= 1.0
+        assert 0.0 <= act.spatial_closeness <= 1.0
+        assert 0.0 <= act.total_score <= 1.0
+        expected = (0.60 * act.semantic_similarity) + (0.40 * act.spatial_closeness)
+        assert abs(act.total_score - expected) < 1e-6

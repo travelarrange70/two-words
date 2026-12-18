@@ -26,10 +26,22 @@ mountPlayerSetup(appRoot, (profile) => {
   const twoWords = (profile as typeof profile & { twoWords?: string }).twoWords ?? 'crimson tide';
   if (hudBar) hudBar.style.display = 'none';
   activeHud?.destroy();
-  activeHud = mountAnimeHud(appRoot, profile, () => {
-    const mode = activeEngine?.cycleViewMode();
-    if (mode) activeHud?.updateStatus(`🧭 View: ${mode.toUpperCase()}`);
-  });
+  activeHud = mountAnimeHud(
+    appRoot,
+    profile,
+    () => {
+      const mode = activeEngine?.cycleViewMode();
+      if (mode) activeHud?.setViewMode?.(mode);
+    },
+    (mode) => {
+      const next = activeEngine?.setViewMode(mode);
+      if (next) activeHud?.setViewMode?.(next);
+    },
+    () => {
+      const mode = activeEngine?.toggleDisembark();
+      if (mode) activeHud?.setDisembarkMode?.(mode);
+    }
+  );
   activeHud.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
 
   activeQuestHud?.dispose();
@@ -120,18 +132,26 @@ mountPlayerSetup(appRoot, (profile) => {
       saveLocalState({ doubloons, upgrades: ownedUpgrades });
       activeHud?.updateDoubloons(doubloons, collected);
       activeSocial?.recordLoot();
-      if (collected.metadata?.partner && !unlockedPartners.has(collected.id)) {
-        unlockedPartners.add(collected.id);
-        const alertMsg = `🏆 ACHIEVEMENT UNLOCKED! ${collected.name} (+${collected.valueDoubloons}🪙 Gift)`;
-        activeHud?.updateStatus(alertMsg);
-        activeSocial?.appendSystemNotice(alertMsg);
+      if (collected) {
+        if (collected.metadata?.partner && !unlockedPartners.has(collected.id)) {
+          unlockedPartners.add(collected.id);
+          const alertMsg = `🏆 ACHIEVEMENT UNLOCKED! ${collected.name} (+${collected.valueDoubloons}🪙 Gift)`;
+          activeHud?.updateStatus(alertMsg);
+          activeSocial?.appendSystemNotice(alertMsg);
+        }
+        pirateApi.reportLoot(profile.id, collected.id, collected.valueDoubloons).catch(() => {
+          // Offline / local-only mode
+        });
       }
-      pirateApi.reportLoot(profile.id, collected.id, collected.valueDoubloons).catch(() => {
-        // Offline / local-only mode
-      });
     },
     onStatusChanged: (statusText) => {
       activeHud?.updateStatus(statusText);
+    },
+    onViewModeChanged: (mode) => {
+      activeHud?.setViewMode?.(mode);
+    },
+    onDisembarkChanged: (mode) => {
+      activeHud?.setDisembarkMode?.(mode);
     }
   });
   activeEngine.start();

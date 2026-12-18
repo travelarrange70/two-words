@@ -1,56 +1,104 @@
 import type { World3DCoordinates } from '../../types/gameEntities';
+import type { ControlMode } from '../engine/playerController';
 
 export interface RadarBlip {
   x: number;
   z: number;
-  kind: 'peer' | 'node' | 'item';
+  kind: 'peer' | 'node' | 'store' | 'chest';
+  label?: string;
 }
 
 export interface MinimapRadarController {
-  update: (playerWorld: World3DCoordinates, heading: number, blips: RadarBlip[]) => void;
+  update: (playerWorld: World3DCoordinates, heading: number, blips: RadarBlip[], mode?: ControlMode) => void;
   destroy: () => void;
 }
 
 /**
- * Lightweight 120x120px canvas minimap radar for nearby peers, beacons/harbors, and loot.
+ * Always-visible 152x152px tactical radar minimap with compass ticks,
+ * boat/foot mode badge, and distinct markers for islands, stores, chests, and peers.
  */
 export function mountMinimapRadar(container: HTMLElement): MinimapRadarController {
-  const canvas = document.createElement('canvas');
-  canvas.width = 120;
-  canvas.height = 120;
-  canvas.id = 'tw-minimap-radar';
-  canvas.style.cssText = [
+  const wrapper = document.createElement('div');
+  wrapper.id = 'tw-minimap-wrapper';
+  wrapper.style.cssText = [
     'position:fixed',
-    'top:96px',
+    'top:108px',
     'right:18px',
-    'width:120px',
-    'height:120px',
-    'border-radius:50%',
-    'background:rgba(9,17,30,0.82)',
-    'border:1.5px solid rgba(56,189,248,0.45)',
-    'box-shadow:0 8px 20px rgba(0,0,0,0.45)',
+    'display:flex',
+    'flex-direction:column',
+    'align-items:center',
+    'gap:6px',
     'pointer-events:none',
     'z-index:20',
   ].join(';');
-  container.appendChild(canvas);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 152;
+  canvas.height = 152;
+  canvas.id = 'tw-minimap-radar';
+  canvas.style.cssText = [
+    'width:152px',
+    'height:152px',
+    'border-radius:50%',
+    'background:radial-gradient(circle at center, rgba(15,30,52,0.9), rgba(6,13,24,0.94))',
+    'border:2px solid rgba(56,189,248,0.55)',
+    'box-shadow:0 8px 24px rgba(0,0,0,0.5)',
+  ].join(';');
+
+  const legend = document.createElement('div');
+  legend.id = 'tw-minimap-legend';
+  legend.style.cssText = [
+    'background:rgba(9,17,30,0.88)',
+    'border:1px solid rgba(56,189,248,0.35)',
+    'border-radius:999px',
+    'padding:3px 9px',
+    'color:#cbd5e1',
+    'font:700 10px system-ui,sans-serif',
+    'white-space:nowrap',
+  ].join(';');
+  legend.textContent = '⛵ BOAT · 🏝️ Island · 🏪 Store · 🧰 Chest';
+
+  wrapper.append(canvas, legend);
+  container.appendChild(wrapper);
 
   const ctx = canvas.getContext('2d');
   const rangeMeters = 100;
 
   return {
-    update(playerWorld, heading, blips) {
+    update(playerWorld, heading, blips, mode = 'ship') {
       if (!ctx) return;
-      const cx = 60;
-      const cy = 60;
-      const radius = 56;
-      ctx.clearRect(0, 0, 120, 120);
+      const size = 152;
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = 68;
+      ctx.clearRect(0, 0, size, size);
 
-      // Range ring
-      ctx.strokeStyle = 'rgba(56,189,248,0.22)';
+      legend.textContent = `${mode === 'foot' ? '🚶 FOOT' : '⛵ BOAT'} · 🏝️ Island · 🏪 Store · 🧰 Chest`;
+
+      // Concentric range rings & crosshairs
+      ctx.strokeStyle = 'rgba(56,189,248,0.2)';
       ctx.lineWidth = 1;
+      for (const frac of [0.35, 0.7]) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius * frac, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.beginPath();
-      ctx.arc(cx, cy, radius * 0.5, 0, Math.PI * 2);
+      ctx.moveTo(cx - radius, cy);
+      ctx.lineTo(cx + radius, cy);
+      ctx.moveTo(cx, cy - radius);
+      ctx.lineTo(cx, cy + radius);
       ctx.stroke();
+
+      // Compass N/E/S/W labels
+      ctx.fillStyle = 'rgba(148,163,184,0.85)';
+      ctx.font = 'bold 9px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('N', cx, 10);
+      ctx.fillText('S', cx, size - 10);
+      ctx.fillText('W', 10, cy);
+      ctx.fillText('E', size - 10, cy);
 
       // Blips
       for (const b of blips) {
@@ -60,27 +108,55 @@ export function mountMinimapRadar(container: HTMLElement): MinimapRadarControlle
         if (dist > rangeMeters) continue;
         const px = cx + (dx / rangeMeters) * radius;
         const py = cy + (dz / rangeMeters) * radius;
-        ctx.fillStyle = b.kind === 'peer' ? '#38bdf8' : b.kind === 'node' ? '#f43f5e' : '#facc15';
-        ctx.beginPath();
-        ctx.arc(px, py, b.kind === 'item' ? 2.5 : 3.5, 0, Math.PI * 2);
-        ctx.fill();
+
+        if (b.kind === 'node') {
+          // Island / Harbor: coral diamond
+          ctx.fillStyle = '#fb7185';
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(Math.PI / 4);
+          ctx.fillRect(-4, -4, 8, 8);
+          ctx.restore();
+        } else if (b.kind === 'store') {
+          // Store / Bar / Starbucks: emerald square
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(px - 4, py - 4, 8, 8);
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(px - 4, py - 4, 8, 8);
+        } else if (b.kind === 'chest') {
+          // Treasure Chest / Loot: gold dot
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath();
+          ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Peer: cyan dot
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(px, py, 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // Player heading arrow
+      // Player heading arrow (center)
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate(-heading);
-      ctx.fillStyle = '#34d399';
+      ctx.fillStyle = mode === 'foot' ? '#fde047' : '#34d399';
       ctx.beginPath();
-      ctx.moveTo(0, -6);
-      ctx.lineTo(4.5, 5);
-      ctx.lineTo(-4.5, 5);
+      ctx.moveTo(0, -8);
+      ctx.lineTo(5.5, 6);
+      ctx.lineTo(-5.5, 6);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
       ctx.restore();
     },
     destroy() {
-      canvas.remove();
+      wrapper.remove();
     },
   };
 }

@@ -9,7 +9,7 @@ const CONTROLS_LIST: Array<[string, string]> = [
   ['F', 'Fire Cannon'],
   ['E', 'Interact / Encounter nearby target'],
   ['G', 'Disembark / Board pirate ship'],
-  ['V', 'Cycle Camera (Chase / Sea Chart / FPS)'],
+  ['V', 'Cycle View (3D / Sea Chart / FPS / 2D / Street / AR)'],
   ['T', 'Shift Time of Day & Ocean Lighting'],
   ['M', 'Toggle Sea Shanty Ambient Audio'],
   ['H', 'Show / Hide this Controls Legend'],

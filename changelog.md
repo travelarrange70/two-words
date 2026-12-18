@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.5.0 - 3D Anime Mode Parity, See-Through Submerged City, Islands & Permanent Tunnel] - 2026-12-17
+- **See-Through Anime Water & Submerged City**: Fixed `THREE.ShaderMaterial` ignoring `.opacity` by adding `uOpacity` uniform in `src/engine/shaders/animeWater.ts` (`0.22` in chase/FPS, `0.12` in Sea Chart 3D). Made `src/engine/submergedWorld.ts` seabed and buildings opaque with glowing cyan trims, roof beacons, bright street lines, and a procedural submerged skyline fallback.
+- **3D Anime HUD View Toggles & Disembark**: Replaced the view-mode `<select>` in `src/ui/animeHud.ts` with direct toggle buttons (`3D Chase`, `Sea Chart`, `First Person`, `2D Map`, `Street View`, `AR View`), added a `Disembark (G)` / `Board Ship (G)` button, and centered the bottom controls bar so it does not overlap `TwoWordsQuestHud`.
+- **More Tokens, 3D Islands & Island Exploration View**: Expanded `src/engine/entityManager.ts` to 28 procedural items/tokens, 7 themed interactables (including Tetsuo/Kaneda/Kei spots), and 4 named 3D Islands with docks and floating nameplates. Disembarking near an island or entering a venue opens the upgraded Island Exploration Game View in `src/ui/locationScreenModal.ts`.
+- **2D Map Pins & Permanent Tunnel**: Added live Island/Store/Token pins to `src/ui/viewModeLayers.ts` (`2dmap`) and created `Start-PermanentTunnel.ps1` for permanent Tailscale Serve/Funnel hosting on port `3001`.
+
 ## [1.4.2 - Audit Cleanup: MMORPG Engine, First Person AR, Pickups, FleetSync & Stripe Guards] - 2026-12-02
 - **Fixed `js/mmoGameViewEngine.js`**: Cleaned interleaved duplicate IIFE/functions and resolved `SyntaxError` at line 58.
 - **Fixed `index.html` AR & HUD Controls**: Corrected `#bottom-nav` toggle order in `toggleLiveARMode()`, added `firstperson` dropdown highlight + eye-level 3D AR overlay, preserved `▼` caret in `#ar-gmaps-badge-txt`, fixed `#ar-joystick-wrap` visibility override, fixed 3D pickup rotation and doubloon/heal/attack rewards, added `reapplyRadarMask()`, and synced MapLibre in `satellite` / `streetview` fallback.

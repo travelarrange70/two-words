@@ -2,7 +2,7 @@
     "version":  "1.0.0",
     "project":  "TwoWords",
     "projectPath":  "C:\\Users\\x\\Desktop\\TwoWords",
-    "updatedAt":  "2026-12-13T19:49:04-08:00",
+    "updatedAt":  "2026-12-18T01:07:44-08:00",
     "activeGoal":  "Deep player immersion via unified Web + Unity 3D AR \u0026 real-time shared brain coordination across AI agents and human developer",
     "currentFileLock":  {
                             "file":  null,
@@ -432,6 +432,11 @@
                              "timestamp":  "2026-12-13T19:49:04-08:00",
                              "agent":  "Antigravity",
                              "action":  "Added 3D directional wayfinder chevrons in GameEngine pointing toward active quest/beacon"
+                         },
+                         {
+                             "timestamp":  "2026-12-18T01:07:44-08:00",
+                             "agent":  "Antigravity",
+                             "action":  "Updated 3D Anime mode (see-through water uOpacity, opaque submerged city, HUD view-mode toggle buttons, 4 3D islands, 28 tokens, Island Exploration view, 2D map pins), updated ROADMAP/changelog/dev_log, and added Start-PermanentTunnel.ps1 for permanent Tailscale hosting"
                          }
                      ],
     "sharedMemory":  {

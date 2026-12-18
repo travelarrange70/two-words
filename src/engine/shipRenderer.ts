@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 
+let cachedToonGradientMap: THREE.DataTexture | null = null;
+
 export function createToonGradientMap(): THREE.DataTexture {
+  if (cachedToonGradientMap) return cachedToonGradientMap;
   const colors = new Uint8Array([95, 175, 255]);
   const texture = new THREE.DataTexture(colors, colors.length, 1, THREE.RedFormat);
   texture.minFilter = THREE.NearestFilter;
   texture.magFilter = THREE.NearestFilter;
   texture.needsUpdate = true;
+  cachedToonGradientMap = texture;
   return texture;
 }
 
@@ -24,13 +28,13 @@ export function applyAnimeRimLighting(
     shader.fragmentShader =
       `uniform vec3 uRimColor;\nuniform float uRimStrength;\n` +
       shader.fragmentShader.replace(
-        '#include <dithering_fragment>',
+        '#include <tonemapping_fragment>',
         `
         vec3 viewDir = normalize(vViewPosition);
         float fresnel = 1.0 - max(dot(normalize(vNormal), viewDir), 0.0);
         float steppedRim = smoothstep(0.58, 0.72, fresnel) * uRimStrength;
         gl_FragColor.rgb += uRimColor * steppedRim;
-        #include <dithering_fragment>
+        #include <tonemapping_fragment>
         `
       );
   };
@@ -81,10 +85,12 @@ export function createPlayerShip(colorHex: string): THREE.Group {
   // Wooden deck
   const deck = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.14, 3.1), deckMat);
   deck.position.y = 0.88;
+  addInkOutline(deck, 1.045);
 
   // Gold anime gunwale trim
   const trim = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.14, 3.48), trimMat);
   trim.position.y = 0.82;
+  addInkOutline(trim, 1.045);
 
   // Mast & crow's nest
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 3.8, 8), mastMat);
@@ -107,6 +113,7 @@ export function createPlayerShip(colorHex: string): THREE.Group {
   sailGeo.computeVertexNormals();
   const sail = new THREE.Mesh(sailGeo, sailMat);
   sail.position.set(0, 2.65, -0.15);
+  addInkOutline(sail, 1.045);
 
   // Masthead anime pennant
   const flag = new THREE.Mesh(
@@ -114,6 +121,7 @@ export function createPlayerShip(colorHex: string): THREE.Group {
     new THREE.MeshToonMaterial({ color: '#ef4444', gradientMap, side: THREE.DoubleSide })
   );
   flag.position.set(0.5, 4.55, 0);
+  addInkOutline(flag, 1.05);
 
   group.add(hull, prow, deck, trim, mast, crowsNest, sail, flag);
   return group;
@@ -158,14 +166,18 @@ export function createPlayerAvatar(colorHex: string, style?: Partial<AvatarStyle
   if (hatStyle === 'tricorn') {
     const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.08, 10), hatMat);
     hatBrim.position.y = 1.9;
+    addInkOutline(hatBrim, 1.06);
     const hatCrown = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.42), hatMat);
     hatCrown.position.y = 2.05;
+    addInkOutline(hatCrown, 1.06);
     const hatEmblem = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.06), goldMat);
     hatEmblem.position.set(0, 2.05, -0.22);
+    addInkOutline(hatEmblem, 1.08);
     group.add(hatBrim, hatCrown, hatEmblem);
   } else if (hatStyle === 'bandana') {
     const bandana = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 10), coatMat);
     bandana.position.y = 1.82;
+    addInkOutline(bandana, 1.06);
     group.add(bandana);
   }
 

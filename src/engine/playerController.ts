@@ -3,7 +3,7 @@ import type { World3DCoordinates } from '../../types/gameEntities';
 import { getAnimeWaveHeight } from './shaders/animeWater';
 import { world3DToGeo } from './spatialIndex';
 
-export type ViewMode = 'chase' | 'map' | 'fps';
+export type ViewMode = 'chase' | 'map' | 'fps' | '2dmap' | 'streetview' | 'camera';
 export type ControlMode = 'ship' | 'foot';
 
 /**
@@ -58,8 +58,13 @@ export class PlayerController {
   }
 
   cycleViewMode(): ViewMode {
-    const modes: ViewMode[] = ['chase', 'map', 'fps'];
+    const modes: ViewMode[] = ['chase', 'map', 'fps', '2dmap', 'streetview', 'camera'];
     this.viewMode = modes[(modes.indexOf(this.viewMode) + 1) % modes.length];
+    return this.viewMode;
+  }
+
+  setViewMode(mode: ViewMode): ViewMode {
+    this.viewMode = mode;
     return this.viewMode;
   }
 
@@ -124,11 +129,12 @@ export class PlayerController {
   }
 
   updateCamera(camera: THREE.PerspectiveCamera): void {
+    const isFirstPerson = this.viewMode === 'fps' || this.viewMode === 'camera';
     const camDist = this.dashTimer > 0 ? 20 : 18;
     const targetCamPos =
       this.viewMode === 'map'
         ? new THREE.Vector3(this.world.x, 46, this.world.z + 12)
-        : this.viewMode === 'fps'
+        : isFirstPerson
           ? new THREE.Vector3(
               this.world.x - Math.sin(this.heading) * 0.6,
               2.8,
@@ -140,8 +146,8 @@ export class PlayerController {
               this.world.z + Math.cos(this.heading) * camDist
             );
 
-    camera.position.lerp(targetCamPos, this.viewMode === 'fps' ? 0.35 : 0.08);
-    if (this.viewMode === 'fps') {
+    camera.position.lerp(targetCamPos, isFirstPerson ? 0.35 : 0.08);
+    if (isFirstPerson) {
       camera.lookAt(
         this.world.x - Math.sin(this.heading) * 20,
         2.2,

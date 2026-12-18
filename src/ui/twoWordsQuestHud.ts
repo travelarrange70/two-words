@@ -6,6 +6,8 @@ export interface QuestSuggestion {
   isBridge?: boolean;
 }
 
+import { escapeHtml } from './htmlUtils';
+
 const DEFAULT_QUESTS: QuestSuggestion[] = [
   { title: 'Sketch the harbor horizon at sunset', venue: 'Port Serenity Pier', distanceM: 180, score: 0.92 },
   { title: 'Brew a mindful cup & log 2-word intention', venue: 'Starbucks Reserve', distanceM: 320, score: 0.87 },
@@ -94,14 +96,22 @@ export class TwoWordsQuestHud {
     this.setQuests(DEFAULT_QUESTS);
   }
 
-  async fetchAndUpdateQuests(wordA: string, wordB: string, lat = 37.7749, lng = -122.4194): Promise<void> {
+  async fetchAndUpdateQuests(wordA: string, wordB: string, lat = 37.804456, lng = -122.271356): Promise<void> {
     try {
       const res = await fetch(
         `/api/activities/local?word_a=${encodeURIComponent(wordA)}&word_b=${encodeURIComponent(wordB)}&lat=${lat}&lng=${lng}`
       );
       if (res.ok) {
         const data = (await res.json()) as {
-          activities?: Array<{ activity?: string; venue?: string; distance_m?: number; score?: number }>;
+          activities?: Array<{
+            activity?: string;
+            title?: string;
+            venue?: string;
+            poi_name?: string;
+            category?: string;
+            distance_m?: number;
+            score?: number;
+          }>;
           matches?: Array<{ bridge_activity?: string; midpoint_venue?: string; distance_m?: number; match_score?: number }>;
         };
         const bridgeItems: QuestSuggestion[] = Array.isArray(data.matches)
@@ -117,8 +127,8 @@ export class TwoWordsQuestHud {
           this.setQuests([
             ...bridgeItems,
             ...data.activities.slice(0, 3).map((item) => ({
-              title: item.activity ?? `Explore ${wordA} & ${wordB}`,
-              venue: item.venue ?? 'Nearby Anchor',
+              title: item.activity ?? item.title ?? `Explore ${wordA} & ${wordB}`,
+              venue: item.venue ?? item.poi_name ?? item.category ?? 'Nearby Anchor',
               distanceM: item.distance_m ?? 250,
               score: item.score ?? 0.85,
             })),
@@ -143,8 +153,8 @@ export class TwoWordsQuestHud {
         (q, idx) => `
         <li style="background:rgba(255,243,224,0.08);border-left:3px solid ${q.isBridge ? '#4ECDC4' : '#E65F5C'};border-radius:6px;padding:6px 8px;display:flex;justify-content:space-between;align-items:center;gap:6px;">
           <div style="min-width:0;">
-            <div style="font-size:12px;font-weight:600;color:#FFF3E0;">${q.isBridge ? '<span style="color:#4ECDC4;">🤝 Co-op Bridge · </span>' : ''}${q.title}</div>
-            <div style="font-size:11px;color:#F4C95D;margin-top:2px;">📍 ${q.venue} · ${Math.round(q.distanceM)}m · ${Math.round(q.score * 100)}% fit</div>
+            <div style="font-size:12px;font-weight:600;color:#FFF3E0;">${q.isBridge ? '<span style="color:#4ECDC4;">🤝 Co-op Bridge · </span>' : ''}${escapeHtml(q.title)}</div>
+            <div style="font-size:11px;color:#F4C95D;margin-top:2px;">📍 ${escapeHtml(q.venue)} · ${Math.round(q.distanceM)}m · ${Math.round(q.score * 100)}% fit</div>
           </div>
           <button type="button" data-quest-idx="${idx}" style="flex-shrink:0;padding:4px 8px;border-radius:6px;border:1px solid #F4C95D;background:#E09F3E;color:#0a2e38;font-size:11px;font-weight:700;cursor:pointer;">Claim</button>
         </li>`
@@ -191,7 +201,7 @@ export class TwoWordsQuestHud {
       pairs
         .map(
           ([a, b]) =>
-            `<button type="button" data-mut-a="${a}" data-mut-b="${b}" style="padding:3px 7px;border-radius:999px;border:1px solid #1D8A99;background:rgba(29,138,153,0.28);color:#FFF3E0;font-size:11px;cursor:pointer;">${a} + ${b}</button>`
+            `<button type="button" data-mut-a="${escapeHtml(a)}" data-mut-b="${escapeHtml(b)}" style="padding:3px 7px;border-radius:999px;border:1px solid #1D8A99;background:rgba(29,138,153,0.28);color:#FFF3E0;font-size:11px;cursor:pointer;">${escapeHtml(a)} + ${escapeHtml(b)}</button>`
         )
         .join('');
 

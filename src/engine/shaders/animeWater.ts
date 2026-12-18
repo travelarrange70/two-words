@@ -6,6 +6,7 @@ export interface AnimeWaterHandle {
     uTime: { value: number };
     uPlayerPos: { value: THREE.Vector3 };
     uSunDir: { value: THREE.Vector3 };
+    uOpacity: { value: number };
   };
 }
 
@@ -28,6 +29,7 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
     uTime: { value: 0 },
     uPlayerPos: { value: new THREE.Vector3(0, 0, 0) },
     uSunDir: { value: new THREE.Vector3(0.45, 0.75, 0.35).normalize() },
+    uOpacity: { value: 0.24 },
     uDeepColor: { value: new THREE.Color('#0c4196') },
     uMidColor: { value: new THREE.Color('#19b5e5') },
     uShallowColor: { value: new THREE.Color('#6ef3ff') },
@@ -74,6 +76,7 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
       uniform float uTime;
       uniform vec3 uPlayerPos;
       uniform vec3 uSunDir;
+      uniform float uOpacity;
       uniform vec3 uDeepColor;
       uniform vec3 uMidColor;
       uniform vec3 uShallowColor;
@@ -134,13 +137,14 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
         float hullFoam = 1.0 - smoothstep(1.4, 2.2, distToBoat);
         waterCol = mix(waterCol, uFoamColor, clamp(wakeMask * 0.7 + hullFoam * 0.85, 0.0, 1.0));
 
-        // Crisp anime horizon blend
+        // Crisp anime horizon blend (pushed out so nearby submerged city is crystal clear)
         float distFromCam = length(vWorldPos.xz - uPlayerPos.xz);
-        float fogFactor = smoothstep(70.0, 175.0, distFromCam);
+        float fogFactor = smoothstep(95.0, 185.0, distFromCam);
         waterCol = mix(waterCol, uHorizonColor, fogFactor);
 
         float foamAlpha = clamp(wakeMask * 0.7 + hullFoam * 0.85, 0.0, 1.0);
-        float alpha = mix(0.32, 0.92, max(foamAlpha, fogFactor));
+        float baseAlpha = clamp(uOpacity, 0.08, 0.85);
+        float alpha = mix(baseAlpha, 0.88, max(foamAlpha * 0.65, fogFactor));
         gl_FragColor = vec4(waterCol, alpha);
       }
     `,
@@ -159,17 +163,34 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
 /**
  * Creates a Makoto Shinkai / Studio Ghibli style gradient sky dome.
  */
-export function createAnimeSkyDome(): THREE.Mesh {
+export interface AnimeSkyHandle {
+  mesh: THREE.Mesh;
+  uniforms: {
+    uZenithColor: { value: THREE.Color };
+    uMidColor: { value: THREE.Color };
+    uHorizonColor: { value: THREE.Color };
+    uSunDir: { value: THREE.Vector3 };
+    uTime: { value: number };
+  };
+}
+
+/**
+ * Creates a Makoto Shinkai / Studio Ghibli style gradient sky dome
+ * with stepped anime horizon clouds and twinkling night stars.
+ */
+export function createAnimeSkyDome(): AnimeSkyHandle {
   const skyGeo = new THREE.SphereGeometry(280, 32, 24);
+  const uniforms = {
+    uZenithColor: { value: new THREE.Color('#1659c7') },
+    uMidColor: { value: new THREE.Color('#4fc3ff') },
+    uHorizonColor: { value: new THREE.Color('#c8f7ff') },
+    uSunDir: { value: new THREE.Vector3(0.45, 0.75, 0.35).normalize() },
+    uTime: { value: 0 },
+  };
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: {
-      uZenithColor: { value: new THREE.Color('#1659c7') },
-      uMidColor: { value: new THREE.Color('#4fc3ff') },
-      uHorizonColor: { value: new THREE.Color('#c8f7ff') },
-      uSunDir: { value: new THREE.Vector3(0.45, 0.75, 0.35).normalize() },
-    },
+    uniforms,
     vertexShader: /* glsl */ `
       varying vec3 vDir;
       void main() {
@@ -182,16 +203,43 @@ export function createAnimeSkyDome(): THREE.Mesh {
       uniform vec3 uMidColor;
       uniform vec3 uHorizonColor;
       uniform vec3 uSunDir;
+      uniform float uTime;
       varying vec3 vDir;
 
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
       void main() {
-        float h = clamp(vDir.y, 0.0, 1.0);
+        vec3 dir = normalize(vDir);
+        float h = clamp(dir.y, 0.0, 1.0);
         vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
         col = mix(col, uZenithColor, smoothstep(0.28, 0.85, h));
 
+        // Stepped Makoto Shinkai horizon clouds
+        float cloudBand = smoothstep(0.02, 0.09, h) * (1.0 - smoothstep(0.16, 0.30, h));
+        float angle = atan(dir.z, dir.x);
+        float cloudWave = sin(angle * 7.0 + uTime * 0.06) * 0.5 + sin(angle * 15.0 - uTime * 0.09) * 0.3 + 0.5;
+        float steppedCloud = smoothstep(0.48, 0.56, cloudWave * cloudBand);
+        vec3 cloudCol = mix(uHorizonColor, vec3(1.0, 0.98, 0.95), 0.75);
+        col = mix(col, cloudCol, steppedCloud * 0.65);
+
+        // Twinkling stars when sun dips low
+        float nightFactor = smoothstep(0.25, -0.05, uSunDir.y);
+        if (nightFactor > 0.01 && h > 0.12) {
+          vec2 starUv = floor(dir.xz / (h + 0.35) * 90.0);
+          float starRnd = hash21(starUv);
+          if (starRnd > 0.985) {
+            float twinkle = 0.6 + 0.4 * sin(uTime * 3.0 + starRnd * 100.0);
+            col += vec3(0.9, 0.95, 1.0) * nightFactor * twinkle * 0.9;
+          }
+        }
+
         // Anime sun disc + soft halo
-        float sunAmt = max(dot(normalize(vDir), normalize(uSunDir)), 0.0);
-        col += vec3(1.0, 0.96, 0.82) * pow(sunAmt, 16.0) * 0.35;
+        float sunAmt = max(dot(dir, normalize(uSunDir)), 0.0);
+        col += vec3(1.0, 0.96, 0.82) * pow(sunAmt, 16.0) * 0.35 * smoothstep(-0.1, 0.2, uSunDir.y);
         col = mix(col, vec3(1.0, 0.99, 0.9), smoothstep(0.996, 0.999, sunAmt));
 
         gl_FragColor = vec4(col, 1.0);
@@ -199,5 +247,5 @@ export function createAnimeSkyDome(): THREE.Mesh {
     `,
   });
 
-  return new THREE.Mesh(skyGeo, skyMat);
+  return { mesh: new THREE.Mesh(skyGeo, skyMat), uniforms };
 }

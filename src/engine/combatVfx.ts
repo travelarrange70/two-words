@@ -183,6 +183,8 @@ export class CombatVfxManager {
       if (p.mesh.position.y <= waterY || p.life <= 0) {
         this.spawnImpactRing(new THREE.Vector3(p.mesh.position.x, waterY + 0.25, p.mesh.position.z));
         this.scene.remove(p.mesh);
+        p.mesh.geometry.dispose();
+        (p.mesh.material as THREE.Material).dispose();
         this.projectiles.splice(i, 1);
         impacted = true;
       }
@@ -198,6 +200,8 @@ export class CombatVfxManager {
       (r.mesh.material as THREE.MeshBasicMaterial).opacity = Math.max(0, r.life);
       if (r.life <= 0) {
         this.scene.remove(r.mesh);
+        r.mesh.geometry.dispose();
+        (r.mesh.material as THREE.Material).dispose();
         this.impactRings.splice(i, 1);
       }
     }
@@ -230,8 +234,16 @@ export class CombatVfxManager {
   }
 
   dispose(): void {
-    for (const p of this.projectiles) this.scene.remove(p.mesh);
-    for (const r of this.impactRings) this.scene.remove(r.mesh);
+    for (const p of this.projectiles) {
+      this.scene.remove(p.mesh);
+      p.mesh.geometry.dispose();
+      (p.mesh.material as THREE.Material).dispose();
+    }
+    for (const r of this.impactRings) {
+      this.scene.remove(r.mesh);
+      r.mesh.geometry.dispose();
+      (r.mesh.material as THREE.Material).dispose();
+    }
     for (const w of this.windTrails) {
       this.scene.remove(w.mesh);
       w.mesh.geometry.dispose();

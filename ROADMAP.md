@@ -1,9 +1,14 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] (All current roadmap items completed — ready for next milestone)
+- [ ] Enable Tailscale Funnel one-time admin toggle for public HTTPS access (`Start-PermanentTunnel.ps1`)
+- [ ] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers
 
 ## Completed
+- [x] Fix crystal-clear see-through anime water (`uOpacity` uniform) & opaque illuminated submerged city (`submergedWorld.ts`)
+- [x] Add direct HUD view-mode toggle buttons (`3D Chase`, `Sea Chart`, `First Person`, `2D Map`, `Street View`, `AR View`) + `Disembark (G)` button in `animeHud.ts`
+- [x] Add 4 named 3D Islands with docks/nameplates, 28+ tokens/items, and Island Exploration Game View (`locationScreenModal.ts`)
+- [x] Add live Island/Store/Token pins to 2D Map layer (`viewModeLayers.ts`) and permanent tunnel script (`Start-PermanentTunnel.ps1`)
 - [x] Add Anime Cel-Shaded Rim Lighting & Wind Trail Particles
 - [x] Add Accessibility & Reduced-Motion Mode Toggle (prefers-reduced-motion & HUD contrast)
 - [x] Add Keyboard Controls Legend Overlay (`H` key) for quick discovery

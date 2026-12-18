@@ -42,6 +42,13 @@ def _word_pair_vector(word_a: str, word_b: str) -> list[float]:
     return [(a + b) / 2.0 for a, b in zip(vec_a, vec_b)]
 
 
+_MUTATION_STOPWORDS = frozenset({
+    "that", "this", "with", "from", "into", "your", "have", "what",
+    "when", "where", "there", "their", "about", "around", "local",
+    "using", "today", "something", "three", "minutes", "minute",
+})
+
+
 def suggest_word_mutations(
     word_a: str,
     word_b: str,
@@ -55,7 +62,7 @@ def suggest_word_mutations(
         for t in completed_activity.split()
         if len(t.strip(".,!?;:\"'()[]{}")) >= 4
     ]
-    pivot = next((t for t in tokens if t not in {wa, wb}), "explore")
+    pivot = next((t for t in tokens if t not in {wa, wb} and t not in _MUTATION_STOPWORDS), "explore")
     return [
         (wa, pivot),
         (pivot, wb),
@@ -78,6 +85,14 @@ def generate_local_activities(
         raise ValueError("Both word_a and word_b must be non-empty.")
 
     candidate_pois = list(pois) if pois is not None else default_local_pois(lat, lng)
+    in_radius = [
+        (poi, d)
+        for poi in candidate_pois
+        if (d := haversine_distance_m(lat, lng, poi.lat, poi.lng)) <= radius_m
+    ]
+    if not in_radius:
+        return []
+
     base_activities = _DEFAULT_GENERATOR.generate(wa, wb)
 
     scored: list[GeoActivity] = []
@@ -87,14 +102,6 @@ def generate_local_activities(
         best_sem = 0.0
         best_prox = 0.0
         best_dist = 0.0
-
-        in_radius = [
-            (poi, haversine_distance_m(lat, lng, poi.lat, poi.lng))
-            for poi in candidate_pois
-        ]
-        in_radius = [(poi, d) for poi, d in in_radius if d <= radius_m]
-        if not in_radius:
-            continue
 
         poi_texts = [
             f"{poi.name} {poi.category} {' '.join(poi.tags)} {base.activity}".lower()
@@ -163,9 +170,10 @@ def match_nearby_players(
             continue
 
         other_text = f"{other.word_a} {other.word_b}".lower()
-        resonance = _DEFAULT_EMBEDDINGS.score_candidates(
+        scores = _DEFAULT_EMBEDDINGS.score_candidates(
             player_state.word_a, player_state.word_b, [other_text]
-        )[0]
+        )
+        resonance = scores[0] if scores else 0.0
         prox = spatial_closeness_decay(dist, encounter_radius_m)
         match_score = (_PLAYER_SEMANTIC_WEIGHT * resonance) + (
             _PLAYER_PROXIMITY_WEIGHT * prox
