@@ -13,6 +13,7 @@ import { EntityManager } from './entityManager';
 import { GPSController } from './gpsController';
 import { InteractiveWorldProps } from './interactiveWorldProps';
 import { SeaMerchantShrine } from './seaMerchantShrine';
+import { HarborLighthouse } from './harborLighthouse';
 import { PlayerController, type ViewMode } from './playerController';
 import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
 import {
@@ -82,6 +83,7 @@ export class GameEngine {
   private floatingPopups!: FloatingPopupManager;
   private worldProps!: InteractiveWorldProps;
   private seaShrine!: SeaMerchantShrine;
+  private lighthouse!: HarborLighthouse;
   private wayfinderChevrons: THREE.Mesh[] = [];
   private activeTargetWorld = new THREE.Vector3(24, 0, -24);
   private activeLocationOpen = false;
@@ -114,7 +116,28 @@ export class GameEngine {
 
     this.worldProps = new InteractiveWorldProps(this.scene);
     this.seaShrine = new SeaMerchantShrine(this.scene);
+    this.lighthouse = new HarborLighthouse(this.scene);
     this.renderer.domElement.addEventListener('pointerdown', (ev) => {
+      const lighthouseHit = this.lighthouse.tryInteract(
+        ev.clientX,
+        ev.clientY,
+        this.renderer.domElement,
+        this.camera
+      );
+      if (lighthouseHit) {
+        if (!lighthouseHit.onCooldown && lighthouseHit.doubloons > 0) {
+          this.player.doubloons += lighthouseHit.doubloons;
+          this.callbacks.onDoubloonsChanged?.(this.player.doubloons);
+          this.spawnPlayerPopup(`🗼 +${lighthouseHit.doubloons}🪙`, '#fef08a');
+        } else {
+          this.spawnPlayerPopup('🗼 Signal Lit!', '#fde047');
+        }
+        this.callbacks.onStatusChanged?.(
+          `🗼 ${lighthouseHit.name}: "${lighthouseHit.signalMessage}"`
+        );
+        return;
+      }
+
       const shrineHit = this.seaShrine.tryInteract(
         ev.clientX,
         ev.clientY,
@@ -302,6 +325,7 @@ export class GameEngine {
       this.playerController.updateCamera(this.camera);
       this.worldProps.update(elapsed);
       this.seaShrine.update(elapsed);
+      this.lighthouse.update(elapsed);
 
       const collected = this.entityManager.update(pw, elapsed);
       const nearby = this.spatialIndex.queryRadius(pw, 100);
@@ -631,8 +655,17 @@ export class GameEngine {
     window.removeEventListener('resize', this.handleResize);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
+    for (const chevron of this.wayfinderChevrons) {
+      this.scene.remove(chevron);
+      chevron.geometry.dispose();
+      if (chevron.material instanceof THREE.Material) {
+        chevron.material.dispose();
+      }
+    }
+    this.wayfinderChevrons = [];
     this.combatVfx.dispose();
     this.seaShrine.dispose();
+    this.lighthouse.dispose();
     this.minimap.destroy();
     this.controlsLegend.destroy();
     this.viewModeLayers.destroy();

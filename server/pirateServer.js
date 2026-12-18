@@ -111,9 +111,9 @@ app.post('/api/fleet/sync', (req, res) => {
     ship = 'The Sea Sparrow',
     faction = 'Black Flag Corsairs',
     platform = 'web'
-  } = req.body;
+  } = req.body || {};
 
-  if (typeof lat === 'number' && typeof lng === 'number') {
+  if (Number.isFinite(lat) && Number.isFinite(lng)) {
     activeFleetRegistry.set(playerId, {
       id: playerId,
       name,
@@ -194,13 +194,19 @@ app.post('/api/fleet/events/spawn', (req, res) => {
     radiusMeters = 180
   } = req.body || {};
 
+  const numLat = Number(lat);
+  const numLng = Number(lng);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) {
+    return res.status(400).json({ success: false, error: 'Invalid lat/lng coordinates' });
+  }
+
   const now = Date.now();
   const ev = {
     id: `evt_${kind}_${now}`,
     kind,
     title,
-    lat: Number(lat),
-    lng: Number(lng),
+    lat: numLat,
+    lng: numLng,
     altitude: Number(altitude) || 0,
     hp: Number(hp) || 250,
     maxHp: Number(hp) || 250,
@@ -273,8 +279,8 @@ app.post('/api/fleet/events/engage', (req, res) => {
 
 // POST /api/fleet/message - Hail a captain or broadcast in spatial bottle radio
 app.post('/api/fleet/message', (req, res) => {
-  const { senderId = 'p3', senderName = 'Captain Dread', targetId, targetName, text, type = 'parley' } = req.body;
-  if (!text || !text.trim()) {
+  const { senderId = 'p3', senderName = 'Captain Dread', targetId, targetName, text, type = 'parley' } = req.body || {};
+  if (typeof text !== 'string' || !text.trim()) {
     return res.status(400).json({ success: false, error: 'Message cannot be empty' });
   }
 
@@ -297,7 +303,7 @@ app.post('/api/fleet/message', (req, res) => {
 
 // POST /api/fleet/loot - Attempt to rob / plunder cargo from another ship
 app.post('/api/fleet/loot', (req, res) => {
-  const { thiefId = 'p3', victimName = 'Merchant Vessel' } = req.body;
+  const { thiefId = 'p3', victimName = 'Merchant Vessel' } = req.body || {};
   const stolen = Math.floor(Math.random() * 45) + 15; // 15 - 60 doubloons
 
   // Register public event log
@@ -311,6 +317,7 @@ app.post('/api/fleet/loot', (req, res) => {
     type: 'heist_alert',
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   });
+  if (fleetMessageLog.length > 100) fleetMessageLog.shift();
 
   res.json({ success: true, stolen, message: `Heist successful! Plundered ${stolen} doubloons!` });
 });
@@ -443,11 +450,11 @@ app.get('/api/gps/lock', (req, res) => {
 // POST /api/gps/calibrate - Update GPS coordinates
 app.post('/api/gps/calibrate', (req, res) => {
   const { lat, lon, accuracy } = req.body || {};
-  if (typeof lat === 'number' && typeof lon === 'number') {
+  if (Number.isFinite(lat) && Number.isFinite(lon)) {
     gpsLockState.lat = lat;
     gpsLockState.lon = lon;
   }
-  if (typeof accuracy === 'number') gpsLockState.accuracy = accuracy;
+  if (Number.isFinite(accuracy)) gpsLockState.accuracy = accuracy;
   gpsLockState.updatedAt = new Date().toISOString();
   res.json({ success: true, ...gpsLockState });
 });
@@ -539,7 +546,7 @@ app.get('/api/shop/items', (req, res) => {
 app.post('/api/payment/create-payment-intent', async (req, res) => {
   if (!stripe) return res.status(503).json({ success: false, error: 'Stripe is not configured (STRIPE_SECRET_KEY missing)' });
   try {
-    const { itemId, playerId = 'p3' } = req.body;
+    const { itemId, playerId = 'p3' } = req.body || {};
     const item = SHOP_ITEMS[itemId];
     if (!item) {
       return res.status(400).json({ success: false, error: 'Invalid item ID' });
@@ -575,7 +582,7 @@ app.post('/api/payment/create-payment-intent', async (req, res) => {
 app.post('/api/payment/create-checkout-session', async (req, res) => {
   if (!stripe) return res.status(503).json({ success: false, error: 'Stripe is not configured (STRIPE_SECRET_KEY missing)' });
   try {
-    const { itemId, playerId = 'p3' } = req.body;
+    const { itemId, playerId = 'p3' } = req.body || {};
     const item = SHOP_ITEMS[itemId];
     if (!item) {
       return res.status(400).json({ success: false, error: 'Invalid item ID' });
@@ -619,7 +626,7 @@ app.post('/api/payment/create-checkout-session', async (req, res) => {
 app.post('/api/payment/confirm-order', async (req, res) => {
   if (!stripe) return res.status(503).json({ success: false, error: 'Stripe is not configured (STRIPE_SECRET_KEY missing)' });
   try {
-    const { paymentIntentId, sessionId } = req.body;
+    const { paymentIntentId, sessionId } = req.body || {};
     let metadata = null;
     let isPaid = false;
 
@@ -698,6 +705,7 @@ wss.on('connection', (ws) => {
     } catch {
       return;
     }
+    if (!msg || typeof msg !== 'object') return;
 
     switch (msg.type) {
       // Player joins the fleet
@@ -725,7 +733,9 @@ wss.on('connection', (ws) => {
         for (const [id, p] of connectedPlayers) {
           if (id !== playerId) roster.push(p.data);
         }
-        ws.send(JSON.stringify({ type: 'fleet_roster', players: roster, yourId: playerId }));
+        if (ws.readyState === 1) {
+          ws.send(JSON.stringify({ type: 'fleet_roster', players: roster, yourId: playerId }));
+        }
 
         // Announce join to everyone else
         broadcast({
@@ -740,6 +750,7 @@ wss.on('connection', (ws) => {
       // GPS position update (high frequency)
       case 'position': {
         if (!playerId || !connectedPlayers.has(playerId)) break;
+        if (!Number.isFinite(msg.lat) || !Number.isFinite(msg.lng)) break;
         const entry = connectedPlayers.get(playerId);
         entry.data.lat = msg.lat;
         entry.data.lng = msg.lng;
@@ -760,7 +771,7 @@ wss.on('connection', (ws) => {
 
       // Hail / chat message
       case 'hail': {
-        if (!playerId) break;
+        if (!playerId || typeof msg.text !== 'string' || !msg.text.trim()) break;
         const sender = connectedPlayers.get(playerId);
         const hailMsg = {
           type: 'hail',
@@ -836,7 +847,7 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('close', () => {
-    if (playerId) {
+    if (playerId && connectedPlayers.get(playerId)?.ws === ws) {
       const player = connectedPlayers.get(playerId);
       broadcast({
         type: 'player_left',
@@ -849,7 +860,9 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('error', () => {
-    if (playerId) connectedPlayers.delete(playerId);
+    if (playerId && connectedPlayers.get(playerId)?.ws === ws) {
+      connectedPlayers.delete(playerId);
+    }
   });
 });
 

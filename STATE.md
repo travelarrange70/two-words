@@ -1,5 +1,5 @@
 # Working Memory / Current State
-- **Last Completed:** Added `SeaMerchantShrine` interactive 3D landmark & NPC (`src/engine/seaMerchantShrine.ts`), aligned PowerShell launcher ports (`8000` -> `3001`), and verified typecheck, build, and Python test suite.
+- **Last Completed:** Added `HarborLighthouse` 3D landmark & rotating beacon (`src/engine/harborLighthouse.ts`), hardened `server/pirateServer.js` REST/WS validation, and fixed `wayfinderChevrons` GPU disposal in `src/engine/gameEngine.ts`.
 - **Current Focus:** Ready for next world-building / engineering cycle.
 - **Known Issues:**
   - `pytest -v`: 1 `DeprecationWarning` in external `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
