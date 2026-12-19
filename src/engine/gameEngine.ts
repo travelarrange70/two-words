@@ -245,6 +245,24 @@ export class GameEngine {
     }
     container.appendChild(this.renderer.domElement);
 
+    let isLooking = false;
+    let lastLookX = 0;
+    let lastLookY = 0;
+    this.renderer.domElement.addEventListener('pointerdown', (e) => {
+      isLooking = true;
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!isLooking) return;
+      this.playerController.applyLookDelta(e.clientX - lastLookX, e.clientY - lastLookY);
+      lastLookX = e.clientX;
+      lastLookY = e.clientY;
+    });
+    window.addEventListener('pointerup', () => {
+      isLooking = false;
+    });
+
     this.setupEnvironment();
     this.playerMesh = createPlayerShip(player.teamColorHex);
     this.scene.add(this.playerMesh);
@@ -417,13 +435,11 @@ export class GameEngine {
         } else if (item.itemType === 'wooden_leg') {
           this.player.stats.maxHp += 15;
           this.player.stats.hp = Math.min(this.player.stats.maxHp, this.player.stats.hp + 15);
-          this.callbacks.onHpChanged?.(this.player.stats.hp, this.player.stats.maxHp);
         } else if (item.itemType === 'captain_hat') {
           this.player.stats.maxHp += 10;
-          this.player.stats.speedKnots += 1;
-          this.callbacks.onHpChanged?.(this.player.stats.hp, this.player.stats.maxHp);
+          this.playerController.speedMultiplier += 0.1;
         } else if (item.itemType === 'spyglass') {
-          this.player.stats.speedKnots += 2;
+          this.playerController.speedMultiplier += 0.15;
         }
         audioSfx.playLoot();
         this.callbacks.onDoubloonsChanged?.(this.player.doubloons, item);

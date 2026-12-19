@@ -31,20 +31,19 @@ export class FloatingPopupManager {
   }
 
   spawn(text: string, worldPos: THREE.Vector3, accentHex = '#facc15'): void {
+    // Motion-first: strip prose/words and render pure animated visual reaction icons
+    const iconMatch = text.match(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/u);
+    const visual = iconMatch ? iconMatch[0] : '✨';
     const el = document.createElement('div');
-    el.textContent = text;
+    el.textContent = visual;
     el.style.cssText = [
       'position:absolute',
       'left:0',
       'top:0',
-      'font-family:"Segoe UI",system-ui,sans-serif',
-      'font-weight:900',
-      'font-size:18px',
-      'letter-spacing:0.04em',
-      `color:${accentHex}`,
-      'text-shadow:0 2px 0 #0f172a, -1px -1px 0 #0f172a, 1px -1px 0 #0f172a, -1px 1px 0 #0f172a, 0 0 12px rgba(250,204,21,0.45)',
+      'font-size:26px',
+      `filter:drop-shadow(0 0 10px ${accentHex})`,
       'white-space:nowrap',
-      'transform:translate(-50%,-50%)',
+      'transform:translate(-50%,-50%) scale(1.15)',
       'will-change:transform,opacity',
     ].join(';');
 

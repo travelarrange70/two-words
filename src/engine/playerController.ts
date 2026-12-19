@@ -22,6 +22,15 @@ export class PlayerController {
   speedMultiplier = 1;
   cannonCooldownDuration = 0.45;
 
+  private wasUnderwater = false;
+  private verticalVelocity = 0;
+  public pitch = 0;
+
+  applyLookDelta(dx: number, dy: number): void {
+    this.heading -= dx * 0.0045;
+    this.pitch = THREE.MathUtils.clamp(this.pitch - dy * 0.004, -1.15, 1.15);
+  }
+
   toggleDisembark(shipMesh: THREE.Group, avatarMesh: THREE.Group): ControlMode {
     if (this.mode === 'ship') {
       this.mode = 'foot';
@@ -118,43 +127,73 @@ export class PlayerController {
     }
 
     const waveY = getAnimeWaveHeight(this.world.x, this.world.z, elapsed);
-    playerMesh.position.set(this.world.x, waveY, this.world.z);
+    const WATER_LEVEL = 0;
+    const HYSTERESIS = 0.25;
+    const isUnderwater =
+      this.world.y < (this.wasUnderwater ? WATER_LEVEL + HYSTERESIS : WATER_LEVEL - HYSTERESIS);
+    this.wasUnderwater = isUnderwater;
+
+    const verticalInput =
+      (keysPressed.has('e') ? 1 : 0) - (keysPressed.has('c') || keysPressed.has('q') ? 1 : 0);
+    const drag = isUnderwater ? 4.5 : 2.5;
+    const targetVy = verticalInput * (isUnderwater ? 10 : 8);
+    this.verticalVelocity = THREE.MathUtils.lerp(
+      this.verticalVelocity,
+      targetVy,
+      1 - Math.exp(-drag * dt)
+    );
+
+    if (verticalInput !== 0 || Math.abs(this.pitch) > 0.08 || this.world.y < -0.05) {
+      const pitchVy = Math.sin(this.pitch) * this.speed;
+      this.world.y = THREE.MathUtils.clamp(
+        this.world.y + (this.verticalVelocity + pitchVy) * dt,
+        -12,
+        4.0
+      );
+    } else {
+      this.world.y = 0;
+    }
+
+    const shipY = Math.abs(this.world.y) > 0.05 ? this.world.y : waveY;
+    playerMesh.position.set(this.world.x, shipY, this.world.z);
     playerMesh.rotation.y = this.heading;
     playerMesh.rotation.z = THREE.MathUtils.lerp(
       playerMesh.rotation.z,
       turnInput * 0.16 + Math.sin(elapsed * 1.4) * 0.04,
       0.12
     );
-    playerMesh.rotation.x = Math.cos(elapsed * 1.1) * 0.035 - (this.dashTimer > 0 ? 0.08 : 0);
+    playerMesh.rotation.x =
+      this.pitch * 0.45 + Math.cos(elapsed * 1.1) * 0.035 - (this.dashTimer > 0 ? 0.08 : 0);
   }
 
   updateCamera(camera: THREE.PerspectiveCamera): void {
     const isFirstPerson = this.viewMode === 'fps' || this.viewMode === 'camera';
     const camDist = this.dashTimer > 0 ? 20 : 18;
+    const baseY = this.world.y;
     const targetCamPos =
       this.viewMode === 'map'
-        ? new THREE.Vector3(this.world.x, 46, this.world.z + 12)
+        ? new THREE.Vector3(this.world.x, baseY + 46, this.world.z + 12)
         : isFirstPerson
           ? new THREE.Vector3(
               this.world.x - Math.sin(this.heading) * 0.6,
-              2.8,
+              baseY + 2.8,
               this.world.z - Math.cos(this.heading) * 0.6
             )
           : new THREE.Vector3(
-              this.world.x + Math.sin(this.heading) * camDist,
-              11.5,
-              this.world.z + Math.cos(this.heading) * camDist
+              this.world.x + Math.sin(this.heading) * camDist * Math.cos(this.pitch * 0.5),
+              baseY + 11.5 - Math.sin(this.pitch) * 8,
+              this.world.z + Math.cos(this.heading) * camDist * Math.cos(this.pitch * 0.5)
             );
 
     camera.position.lerp(targetCamPos, isFirstPerson ? 0.35 : 0.08);
     if (isFirstPerson) {
       camera.lookAt(
-        this.world.x - Math.sin(this.heading) * 20,
-        2.2,
-        this.world.z - Math.cos(this.heading) * 20
+        this.world.x - Math.sin(this.heading) * 20 * Math.cos(this.pitch),
+        baseY + 2.2 + Math.sin(this.pitch) * 20,
+        this.world.z - Math.cos(this.heading) * 20 * Math.cos(this.pitch)
       );
     } else {
-      camera.lookAt(this.world.x, 1.2, this.world.z);
+      camera.lookAt(this.world.x, baseY + 1.2 + Math.sin(this.pitch) * 4, this.world.z);
     }
 
     const targetFov = this.dashTimer > 0 ? 70 : 60;
