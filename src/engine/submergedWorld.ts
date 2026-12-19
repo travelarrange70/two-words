@@ -16,6 +16,27 @@ interface BuildingRecord {
 const SEABED_Y = -14;
 const STREET_Y = -11.5;
 
+interface StreetSegment {
+  ax: number;
+  az: number;
+  bx: number;
+  bz: number;
+  dx: number;
+  dz: number;
+  length: number;
+  angle: number;
+}
+
+interface SubmergedCar {
+  segIdx: number;
+  t: number;
+  dir: 1 | -1;
+  speed: number;
+  laneOffset: number;
+}
+
+const _carDummy = new THREE.Object3D();
+
 /**
  * Renders the submerged real-world street network and buildings beneath the
  * translucent anime ocean (y < 0), strictly anchored to true GPS coordinates.
@@ -24,12 +45,17 @@ export class SubmergedWorldManager {
   public readonly group = new THREE.Group();
   private streetsGroup = new THREE.Group();
   private buildingsGroup = new THREE.Group();
+  private trafficGroup = new THREE.Group();
+  private streetSegments: StreetSegment[] = [];
+  private cars: SubmergedCar[] = [];
+  private carMesh: THREE.InstancedMesh | null = null;
   private loadedKey = '';
 
   constructor() {
     this.group.name = 'SubmergedRealWorld';
     this.group.add(this.streetsGroup);
     this.group.add(this.buildingsGroup);
+    this.group.add(this.trafficGroup);
 
     // Deep seabed plane so underwater streets & buildings have high contrast
     const seabedGeo = new THREE.PlaneGeometry(2400, 2400);
@@ -92,7 +118,7 @@ export class SubmergedWorldManager {
     const wallMat = new THREE.MeshStandardMaterial({
       color: 0x164e63,
       emissive: 0x0e7490,
-      emissiveIntensity: 0.55,
+      emissiveIntensity: 0.9,
       roughness: 0.55,
       metalness: 0.2,
     });
@@ -102,7 +128,7 @@ export class SubmergedWorldManager {
     const edgeMat = new THREE.LineBasicMaterial({
       color: 0x67e8f9,
       transparent: true,
-      opacity: 0.85,
+      opacity: 1.0,
     });
 
     // Strict GPS anchoring (AGENTS.md): always project against the true origin.
@@ -180,6 +206,10 @@ export class SubmergedWorldManager {
     origin: GeoCoordinates
   ): void {
     this.clearGroup(this.streetsGroup);
+    this.clearGroup(this.trafficGroup);
+    this.streetSegments = [];
+    this.cars = [];
+    this.carMesh = null;
     const positions: number[] = [];
 
     for (const way of ways) {
@@ -187,6 +217,21 @@ export class SubmergedWorldManager {
         const a = geoToWorld3D({ latitude: way[i].lat, longitude: way[i].lon }, origin);
         const b = geoToWorld3D({ latitude: way[i + 1].lat, longitude: way[i + 1].lon }, origin);
         positions.push(a.x, STREET_Y, a.z, b.x, STREET_Y, b.z);
+        const dx = b.x - a.x;
+        const dz = b.z - a.z;
+        const length = Math.hypot(dx, dz);
+        if (length > 6) {
+          this.streetSegments.push({
+            ax: a.x,
+            az: a.z,
+            bx: b.x,
+            bz: b.z,
+            dx,
+            dz,
+            length,
+            angle: Math.atan2(dx, dz),
+          });
+        }
       }
     }
 
@@ -198,6 +243,74 @@ export class SubmergedWorldManager {
       opacity: 0.92,
     });
     this.streetsGroup.add(new THREE.LineSegments(geo, mat));
+
+    this.spawnSubmergedTraffic();
+  }
+
+  private spawnSubmergedTraffic(): void {
+    if (this.streetSegments.length === 0) return;
+    const carCount = Math.min(80, Math.max(24, this.streetSegments.length * 2));
+    const carGeo = new THREE.BoxGeometry(1.6, 0.9, 3.4);
+    const carMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const mesh = new THREE.InstancedMesh(carGeo, carMat, carCount);
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+
+    const palette = [
+      new THREE.Color(0xfef08a), // warm headlights yellow
+      new THREE.Color(0x38bdf8), // cyan hover-car
+      new THREE.Color(0xfb7185), // coral taillight
+      new THREE.Color(0x34d399), // emerald
+      new THREE.Color(0xfbbf24), // amber
+    ];
+
+    for (let i = 0; i < carCount; i++) {
+      const segIdx = i % this.streetSegments.length;
+      const dir: 1 | -1 = i % 2 === 0 ? 1 : -1;
+      this.cars.push({
+        segIdx,
+        t: (i * 0.37) % 1,
+        dir,
+        speed: 8 + (i % 5) * 3.2,
+        laneOffset: dir === 1 ? 1.4 : -1.4,
+      });
+      mesh.setColorAt(i, palette[i % palette.length]);
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+
+    this.carMesh = mesh;
+    this.trafficGroup.add(mesh);
+    this.update(0);
+  }
+
+  public update(dt: number): void {
+    if (!this.carMesh || this.cars.length === 0 || this.streetSegments.length === 0) return;
+    const clampedDt = Math.min(dt, 0.1);
+
+    for (let i = 0; i < this.cars.length; i++) {
+      const car = this.cars[i];
+      const seg = this.streetSegments[car.segIdx];
+      car.t += (car.dir * car.speed * clampedDt) / seg.length;
+      if (car.t > 1) {
+        car.t = 1;
+        car.dir = -1;
+        car.laneOffset = -1.4;
+      } else if (car.t < 0) {
+        car.t = 0;
+        car.dir = 1;
+        car.laneOffset = 1.4;
+      }
+
+      const nx = -seg.dz / seg.length;
+      const nz = seg.dx / seg.length;
+      const x = seg.ax + seg.dx * car.t + nx * car.laneOffset;
+      const z = seg.az + seg.dz * car.t + nz * car.laneOffset;
+
+      _carDummy.position.set(x, STREET_Y + 0.55, z);
+      _carDummy.rotation.set(0, car.dir === 1 ? seg.angle : seg.angle + Math.PI, 0);
+      _carDummy.updateMatrix();
+      this.carMesh.setMatrixAt(i, _carDummy.matrix);
+    }
+    this.carMesh.instanceMatrix.needsUpdate = true;
   }
 
   private clearGroup(g: THREE.Group): void {
@@ -220,6 +333,7 @@ export class SubmergedWorldManager {
   public dispose(): void {
     this.clearGroup(this.buildingsGroup);
     this.clearGroup(this.streetsGroup);
+    this.clearGroup(this.trafficGroup);
     this.clearGroup(this.group);
     this.group.removeFromParent();
   }

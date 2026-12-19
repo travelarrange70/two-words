@@ -43,8 +43,8 @@ export class TwoWordsQuestHud {
     this.root.setAttribute('aria-label', 'Two Words Compass');
     this.root.style.cssText = [
       'position:fixed',
-      'left:16px',
-      'bottom:16px',
+      'right:18px',
+      'bottom:204px',
       'width:300px',
       'max-width:calc(100vw - 32px)',
       'background:linear-gradient(160deg, rgba(15,76,92,0.92), rgba(12,45,58,0.95))',
@@ -54,12 +54,31 @@ export class TwoWordsQuestHud {
       'color:#FFF3E0',
       'font-family:system-ui,-apple-system,sans-serif',
       'box-shadow:0 8px 24px rgba(0,0,0,0.45)',
-      'z-index:1200',
+      'z-index:24',
       'backdrop-filter:blur(6px)',
+      'opacity:0',
+      'transition:opacity 0.22s ease',
     ].join(';');
 
     this.render('ocean', 'focus');
     container.appendChild(this.root);
+
+    const showPanel = () => {
+      this.root.style.opacity = '1';
+    };
+    const hidePanel = () => {
+      if (!this.root.contains(document.activeElement)) {
+        this.root.style.opacity = '0';
+      }
+    };
+    this.root.addEventListener('mouseenter', showPanel);
+    this.root.addEventListener('mouseleave', hidePanel);
+    this.root.addEventListener('focusin', showPanel);
+    this.root.addEventListener('focusout', hidePanel);
+    this.root.addEventListener('touchstart', showPanel, { passive: true });
+    document.addEventListener('touchstart', (e) => {
+      if (!this.root.contains(e.target as Node)) this.root.style.opacity = '0';
+    }, { passive: true });
   }
 
   private render(wordA: string, wordB: string): void {

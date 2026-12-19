@@ -22,14 +22,14 @@ export function mountMinimapRadar(container: HTMLElement): MinimapRadarControlle
   wrapper.id = 'tw-minimap-wrapper';
   wrapper.style.cssText = [
     'position:fixed',
-    'top:108px',
+    'bottom:16px',
     'right:18px',
     'display:flex',
     'flex-direction:column',
     'align-items:center',
     'gap:6px',
     'pointer-events:none',
-    'z-index:20',
+    'z-index:18',
   ].join(';');
 
   const canvas = document.createElement('canvas');

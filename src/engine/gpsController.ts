@@ -1,4 +1,5 @@
 import type { GeoCoordinates, GeolocationState } from '../../types/gameEntities';
+import { loadLocalSave, saveLocalState } from '../services/localSave';
 import { DEFAULT_ORIGIN, haversineMeters } from './spatialIndex';
 
 export type GPSListener = (state: GeolocationState) => void;
@@ -6,23 +7,66 @@ export type GPSListener = (state: GeolocationState) => void;
 const MAX_PLAUSIBLE_SPEED_MPS = 45; // ~162 km/h threshold for GPS drift detection
 
 /**
- * Geolocation controller with drift detection, error handling, and WASD simulation fallback.
+ * Geolocation controller with persistent geo-lock, drift detection, error handling, and WASD simulation fallback.
  */
 export class GPSController {
   private state: GeolocationState;
   private watchId: number | null = null;
   private listeners = new Set<GPSListener>();
+  private geoLocked = false;
 
-  constructor(origin: GeoCoordinates = DEFAULT_ORIGIN) {
+  constructor(origin: GeoCoordinates = DEFAULT_ORIGIN, geoLocked = false) {
+    const saved = loadLocalSave();
+    const initialOrigin = saved?.originPosition ? { ...saved.originPosition } : { ...origin };
+    this.geoLocked = saved?.geoLocked ?? geoLocked;
     this.state = {
-      currentPosition: { ...origin },
-      originPosition: { ...origin },
+      currentPosition: { ...initialOrigin },
+      originPosition: { ...initialOrigin },
       headingDegrees: 0,
       speedMps: 0,
-      trackingStatus: 'initializing',
+      trackingStatus: this.geoLocked ? 'tracking' : 'initializing',
       errorMessage: null,
       lastFixTimestamp: Date.now()
     };
+  }
+
+  getOrigin(): GeoCoordinates {
+    return { ...(this.state.originPosition ?? DEFAULT_ORIGIN) };
+  }
+
+  isGeoLocked(): boolean {
+    return this.geoLocked;
+  }
+
+  /**
+   * Persist the given (or current) coordinates as the locked player origin.
+   */
+  lockOrigin(position?: GeoCoordinates): void {
+    const target = position ?? this.state.currentPosition ?? this.state.originPosition ?? DEFAULT_ORIGIN;
+    this.state.originPosition = { ...target };
+    this.state.currentPosition = { ...target };
+    this.geoLocked = true;
+    this.state.trackingStatus = 'tracking';
+    this.state.errorMessage = null;
+    this.state.lastFixTimestamp = Date.now();
+    this.persistOrigin();
+    this.emit();
+  }
+
+  unlockOrigin(): void {
+    this.geoLocked = false;
+    this.persistOrigin();
+    this.emit();
+  }
+
+  private persistOrigin(): void {
+    const saved = loadLocalSave();
+    saveLocalState({
+      doubloons: saved?.doubloons ?? 0,
+      upgrades: saved?.upgrades ?? [],
+      originPosition: this.state.originPosition ? { ...this.state.originPosition } : undefined,
+      geoLocked: this.geoLocked,
+    });
   }
 
   getState(): GeolocationState {
@@ -91,6 +135,11 @@ export class GPSController {
       accuracyMeters: pos.coords.accuracy
     };
 
+    // If the player's origin is persistently geo-locked, keep the screen anchored to it.
+    if (this.geoLocked && this.state.originPosition) {
+      return;
+    }
+
     if (this.state.currentPosition && this.state.trackingStatus === 'tracking') {
       const dtSec = Math.max(0.2, (now - this.state.lastFixTimestamp) / 1000);
       const dist = haversineMeters(this.state.currentPosition, next);
@@ -111,6 +160,10 @@ export class GPSController {
     this.state.trackingStatus = 'tracking';
     this.state.errorMessage = null;
     this.state.lastFixTimestamp = now;
+    // Persist first real GPS lock so reloads keep the screen anchored to player data.
+    this.geoLocked = true;
+    this.state.originPosition = { ...next };
+    this.persistOrigin();
     this.emit();
   }
 

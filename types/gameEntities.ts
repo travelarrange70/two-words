@@ -71,7 +71,7 @@ export interface SpawnPointEntity extends BaseGameEntity {
  */
 export interface ItemEntity extends BaseGameEntity {
   category: 'item';
-  itemType: 'doubloons' | 'cannonball' | 'repair_kit' | 'ancient_relic' | 'rum_cask';
+  itemType: 'doubloons' | 'cannonball' | 'repair_kit' | 'ancient_relic' | 'rum_cask' | 'pirate_sword' | 'wooden_leg' | 'captain_hat' | 'spyglass';
   rarity: ItemRarity;
   stackSize: number;
   valueDoubloons: number;

@@ -17,7 +17,7 @@ import { HarborLighthouse } from './harborLighthouse';
 import { CelestialSkyLife } from './celestialSkyLife';
 import { ArInteractionManager } from './arInteractionManager';
 import { PlayerController, type ViewMode } from './playerController';
-import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
+import { animatePlayerShip, createPlayerAvatar, createPlayerShip, customizePlayerShip, type AvatarStyle } from './shipRenderer';
 import {
   type AnimeWaterHandle,
   createAnimeSkyDome,
@@ -261,7 +261,7 @@ export class GameEngine {
     this.controlsLegend = mountControlsLegend(this.container);
     this.viewModeLayers = mountViewModeLayers(this.container);
     this.entityManager = new EntityManager(this.scene, this.spatialIndex, 100);
-    this.entityManager.seedAroundOrigin(DEFAULT_ORIGIN);
+    this.entityManager.seedAroundOrigin(this.gps.getOrigin());
 
     window.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
@@ -293,10 +293,10 @@ export class GameEngine {
     this.scene.add(this.skyDome);
 
     this.animeWater = createAnimeWaterMesh();
-    this.animeWater.uniforms.uOpacity.value = 0.08;
+    this.animeWater.uniforms.uOpacity.value = 0.30;
     this.scene.add(this.animeWater.mesh);
     this.scene.add(this.submergedWorld.group);
-    void this.submergedWorld.loadAroundOrigin(DEFAULT_ORIGIN);
+    void this.submergedWorld.loadAroundOrigin(this.gps.getOrigin());
   }
 
   start(): void {
@@ -332,6 +332,10 @@ export class GameEngine {
       this.skyDome.position.set(pw.x, 0, pw.z);
       this.animeWater.uniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
       this.animeWater.uniforms.uPlayerPos.value.set(pw.x, 0, pw.z);
+      if (!this.reducedMotion) {
+        this.submergedWorld.update(dt);
+        animatePlayerShip(this.playerMesh, elapsed);
+      }
 
       // Dynamic Day/Night Ocean Lighting Cycle (zero per-frame allocations)
       const cycle = (Math.sin((elapsed + this.timeOfDayOffset) * 0.05) + 1) * 0.5;
@@ -408,6 +412,19 @@ export class GameEngine {
 
       for (const item of collected) {
         this.player.doubloons += item.valueDoubloons;
+        if (item.itemType === 'pirate_sword') {
+          this.player.stats.attackPower += 8;
+        } else if (item.itemType === 'wooden_leg') {
+          this.player.stats.maxHp += 15;
+          this.player.stats.hp = Math.min(this.player.stats.maxHp, this.player.stats.hp + 15);
+          this.callbacks.onHpChanged?.(this.player.stats.hp, this.player.stats.maxHp);
+        } else if (item.itemType === 'captain_hat') {
+          this.player.stats.maxHp += 10;
+          this.player.stats.speedKnots += 1;
+          this.callbacks.onHpChanged?.(this.player.stats.hp, this.player.stats.maxHp);
+        } else if (item.itemType === 'spyglass') {
+          this.player.stats.speedKnots += 2;
+        }
         audioSfx.playLoot();
         this.callbacks.onDoubloonsChanged?.(this.player.doubloons, item);
         if (!this.activeLocationOpen && (item.itemType === 'ancient_relic' || item.rarity === 'rare')) {
@@ -626,7 +643,7 @@ export class GameEngine {
     this.scene.background = isCameraAr ? null : new THREE.Color('#070a18');
     this.renderer.setClearColor(0x000000, isCameraAr ? 0 : 1);
 
-    this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.04 : 0.08;
+    this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.18 : 0.30;
 
     const { latitude, longitude } = this.player.geoCoordinates;
     this.viewModeLayers.setMode(mode, latitude, longitude, this.playerController.heading);
@@ -645,11 +662,11 @@ export class GameEngine {
   }
 
   upsertPeer(peer: { id: string; name: string; lat: number; lng: number; altitude?: number; heading: number; faction?: string }): void {
-    this.entityManager.upsertAvatar(peer, DEFAULT_ORIGIN);
+    this.entityManager.upsertAvatar(peer, this.gps.getOrigin());
   }
 
   upsertBuilding(b: { id?: string | number; name?: string; lat: number; lng?: number; lon?: number; height?: number; type?: string }): void {
-    this.entityManager.upsertBuilding(b, DEFAULT_ORIGIN);
+    this.entityManager.upsertBuilding(b, this.gps.getOrigin());
   }
 
   removePeer(id: string): void {
@@ -657,7 +674,7 @@ export class GameEngine {
   }
 
   spawnBeacon(lat: number, lng: number, label: string, id = `beacon_${Date.now()}`): void {
-    this.entityManager.upsertBeacon({ id, lat, lng, label }, DEFAULT_ORIGIN);
+    this.entityManager.upsertBeacon({ id, lat, lng, label }, this.gps.getOrigin());
   }
 
   captureNearestTerritory(faction: string): { nodeName: string; nodeId: string; captured: boolean; progress: number } | null {
@@ -671,9 +688,17 @@ export class GameEngine {
     };
   }
 
+  customizeShip(opts: { hullColor?: string; sailColor?: string; addExtraSail?: boolean }): void {
+    customizePlayerShip(this.playerMesh, opts);
+    if (opts.hullColor) {
+      this.player.teamColorHex = opts.hullColor;
+    }
+  }
+
   applyUpgrade(upgradeId: 'wind_sails' | 'heavy_cannons' | 'golden_hull'): void {
     if (upgradeId === 'wind_sails') {
       this.playerController.speedMultiplier = 1.35;
+      customizePlayerShip(this.playerMesh, { addExtraSail: true });
     } else if (upgradeId === 'heavy_cannons') {
       this.playerController.cannonCooldownDuration = 0.22;
     } else if (upgradeId === 'golden_hull') {

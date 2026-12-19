@@ -16,7 +16,7 @@ const HUD_STYLES = `
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 20;
+    z-index: 30;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
   }
   .tw-hud-top {
@@ -90,29 +90,66 @@ const HUD_STYLES = `
     font-size: 0.74rem;
     font-weight: 600;
   }
-  .tw-view-btn {
+  .tw-orb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  .tw-glow-orb {
+    position: relative;
     cursor: pointer;
-    background: rgba(15, 23, 42, 0.9);
-    color: #cbd5e1;
-    border: 1.5px solid rgba(56, 189, 248, 0.38);
-    border-radius: 999px;
-    padding: 5px 10px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: 2px solid rgba(186, 230, 253, 0.85);
+    background: radial-gradient(circle at 32% 28%, #e0f2fe 0%, #38bdf8 38%, #0284c7 75%, #082f49 100%);
+    color: #ffffff;
+    font-size: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.72), 0 0 38px rgba(56, 189, 248, 0.35), inset 0 2px 6px rgba(255, 255, 255, 0.65);
+    transition: transform 0.16s ease, box-shadow 0.2s ease, background 0.2s ease;
+    animation: tw-orb-pulse 2.8s ease-in-out infinite;
+  }
+  .tw-glow-orb:hover {
+    transform: scale(1.08);
+    box-shadow: 0 0 24px rgba(56, 189, 248, 0.92), 0 0 48px rgba(56, 189, 248, 0.48), inset 0 2px 8px rgba(255, 255, 255, 0.8);
+  }
+  .tw-glow-orb:active {
+    transform: scale(0.94);
+  }
+  .tw-glow-orb--ship {
+    width: 42px;
+    height: 42px;
+    font-size: 1.05rem;
+    border-color: rgba(167, 243, 208, 0.9);
+    background: radial-gradient(circle at 32% 28%, #d1fae5 0%, #34d399 40%, #059669 78%, #064e3b 100%);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.65), inset 0 2px 5px rgba(255, 255, 255, 0.6);
+    animation: none;
+  }
+  .tw-glow-orb--foot {
+    border-color: rgba(253, 230, 138, 0.95);
+    background: radial-gradient(circle at 32% 28%, #fef3c7 0%, #fbbf24 40%, #d97706 78%, #451a03 100%);
+    box-shadow: 0 0 14px rgba(245, 158, 11, 0.72), inset 0 2px 5px rgba(255, 255, 255, 0.6);
+  }
+  .tw-orb-label {
+    font-size: 0.66rem;
     font-weight: 800;
-    font-size: 0.74rem;
-    transition: all 0.15s ease;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #e0f2fe;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+    text-align: center;
+    line-height: 1.1;
   }
-  .tw-view-btn:hover {
-    border-color: #38bdf8;
-    color: #f8fafc;
-  }
-  .tw-view-btn.active {
-    background: linear-gradient(135deg, #0284c7, #38bdf8);
-    color: #041322;
-    border-color: #bae6fd;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+  @keyframes tw-orb-pulse {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.16); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .tw-view-btn,
+    .tw-glow-orb,
     .tw-hud-hp-fill {
       transition: none !important;
       animation: none !important;
@@ -145,28 +182,17 @@ export function mountAnimeHud(
       <div class="tw-hud-card" style="--accent:${profile.teamColorHex}">
         <div class="tw-hud-avatar">${preset.portraitUrl ? `<img src="${preset.portraitUrl}" alt="${preset.name}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />` : preset.portraitSvg}</div>
         <div>
-          <div style="font-weight:800;font-size:0.92rem;line-height:1.1;">${profile.displayName}</div>
-          <div style="font-size:0.72rem;color:#94a3b8;font-weight:700;">LV.${profile.level} • ${preset.title}</div>
+          <div style="font-weight:800;font-size:0.86rem;line-height:1.1;">${profile.displayName} <span style="font-size:0.68rem;color:#94a3b8;">LV.${profile.level}</span></div>
           <div class="tw-hud-hp-bar"><div class="tw-hud-hp-fill" style="width:${hpPct}%"></div></div>
         </div>
       </div>
 
       <div class="tw-hud-right">
-        <div class="tw-hud-pill" id="tw-anime-doubloons">🪙 ${profile.doubloons} Doubloons</div>
-        <div class="tw-hud-status" id="tw-anime-status">Engine Ready</div>
-        <div style="display:flex;gap:5px;align-items:center;pointer-events:auto;">
-          <button id="tw-disembark-btn" type="button" title="Get off boat / Board ship (G)" style="cursor:pointer;background:linear-gradient(135deg,#10b981,#059669);color:#042f2e;border:1.5px solid #6ee7b7;border-radius:999px;padding:5px 11px;font-weight:900;font-size:0.74rem;">🚶 Disembark (G)</button>
-          <button id="tw-views-toggle-btn" type="button" title="Show/hide view modes" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 10px;font-weight:800;font-size:0.74rem;">🗺️ Views ▴</button>
-          <button id="tw-anime-view-btn" type="button" title="Cycle view mode (V)" style="cursor:pointer;background:rgba(15,23,42,0.92);color:#38bdf8;border:1.5px solid rgba(56,189,248,0.5);border-radius:999px;padding:5px 9px;font-weight:800;font-size:0.74rem;">V</button>
-        </div>
-        <div id="tw-views-drawer" style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto;max-width:340px;background:rgba(9,17,30,0.9);padding:6px 8px;border-radius:12px;border:1px solid rgba(56,189,248,0.35);">
-          <button type="button" class="tw-view-btn active" data-view-mode="chase">⛵ 3D Chase</button>
-          <button type="button" class="tw-view-btn" data-view-mode="map">🗺️ Sea Chart</button>
-          <button type="button" class="tw-view-btn" data-view-mode="fps">🧍 First Person</button>
-          <button type="button" class="tw-view-btn" data-view-mode="2dmap">🧭 2D Map</button>
-          <button type="button" class="tw-view-btn" data-view-mode="streetview">📍 Street View</button>
-          <button type="button" class="tw-view-btn" data-view-mode="camera">📷 AR View</button>
-          <a id="tw-classic-mode-link" href="/legacy-map.html" style="text-decoration:none;background:rgba(30,41,59,0.92);color:#fde047;border:1.5px solid rgba(250,204,21,0.5);border-radius:999px;padding:5px 10px;font-weight:800;font-size:0.74rem;">🕰️ Classic 2D/AR</a>
+        <div class="tw-hud-pill" id="tw-anime-doubloons">🪙 ${profile.doubloons}</div>
+        <div class="tw-hud-status" id="tw-anime-status" style="display:none;"></div>
+        <div class="tw-orb-row">
+          <button id="tw-disembark-btn" class="tw-glow-orb tw-glow-orb--ship" type="button" title="Ship / On Foot (G)">🚶</button>
+          <button id="tw-view-orb" class="tw-glow-orb" type="button" title="Cycle View Mode (V)">⛵</button>
         </div>
       </div>
     </div>
@@ -177,52 +203,93 @@ export function mountAnimeHud(
   const doubloonsEl = hud.querySelector<HTMLElement>('#tw-anime-doubloons');
   const statusEl = hud.querySelector<HTMLElement>('#tw-anime-status');
   const hpFillEl = hud.querySelector<HTMLElement>('.tw-hud-hp-fill');
-  const viewBtn = hud.querySelector<HTMLButtonElement>('#tw-anime-view-btn');
-  const viewsToggleBtn = hud.querySelector<HTMLButtonElement>('#tw-views-toggle-btn');
-  const viewsDrawer = hud.querySelector<HTMLElement>('#tw-views-drawer');
+  const viewOrb = hud.querySelector<HTMLButtonElement>('#tw-view-orb');
+  const viewOrbLabel = hud.querySelector<HTMLElement>('#tw-view-orb-label');
   const disembarkBtn = hud.querySelector<HTMLButtonElement>('#tw-disembark-btn');
+  const disembarkLabel = hud.querySelector<HTMLElement>('#tw-disembark-label');
 
-  if (viewsToggleBtn && viewsDrawer) {
-    viewsToggleBtn.addEventListener('click', () => {
-      const open = viewsDrawer.style.display === 'flex';
-      viewsDrawer.style.display = open ? 'none' : 'flex';
-      viewsToggleBtn.textContent = open ? '🗺️ Views ▾' : '🗺️ Views ▴';
-    });
-  }
-  const viewModeBtns = Array.from(hud.querySelectorAll<HTMLButtonElement>('.tw-view-btn'));
-
-  const syncActiveViewBtn = (mode: ViewMode) => {
-    viewModeBtns.forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.viewMode === mode);
-    });
+  const VIEW_META: Record<ViewMode, { icon: string; label: string; bg: string; glow: string }> = {
+    chase: {
+      icon: '⛵',
+      label: '3D View',
+      bg: 'radial-gradient(circle at 32% 28%, #e0f2fe 0%, #38bdf8 38%, #0284c7 75%, #082f49 100%)',
+      glow: '0 0 18px rgba(56,189,248,0.75), 0 0 36px rgba(56,189,248,0.35), inset 0 2px 6px rgba(255,255,255,0.65)',
+    },
+    map: {
+      icon: '🗺️',
+      label: 'Sea Chart',
+      bg: 'radial-gradient(circle at 32% 28%, #fef3c7 0%, #fbbf24 38%, #b45309 78%, #451a03 100%)',
+      glow: '0 0 18px rgba(251,191,36,0.75), 0 0 36px rgba(251,191,36,0.35), inset 0 2px 6px rgba(255,255,255,0.65)',
+    },
+    fps: {
+      icon: '🧍',
+      label: 'First Person',
+      bg: 'radial-gradient(circle at 32% 28%, #f5d0fe 0%, #c084fc 38%, #7e22ce 78%, #2e1065 100%)',
+      glow: '0 0 18px rgba(192,132,252,0.78), 0 0 36px rgba(192,132,252,0.38), inset 0 2px 6px rgba(255,255,255,0.65)',
+    },
+    '2dmap': {
+      icon: '🧭',
+      label: '2D Map',
+      bg: 'radial-gradient(circle at 32% 28%, #d1fae5 0%, #34d399 38%, #047857 78%, #022c22 100%)',
+      glow: '0 0 18px rgba(52,211,153,0.75), 0 0 36px rgba(52,211,153,0.35), inset 0 2px 6px rgba(255,255,255,0.65)',
+    },
+    streetview: {
+      icon: '📍',
+      label: 'Street View',
+      bg: 'radial-gradient(circle at 32% 28%, #ffe4e6 0%, #fb7185 38%, #be123c 78%, #4c0519 100%)',
+      glow: '0 0 18px rgba(251,113,133,0.78), 0 0 36px rgba(251,113,133,0.38), inset 0 2px 6px rgba(255,255,255,0.65)',
+    },
+    camera: {
+      icon: '📷',
+      label: 'AR View',
+      bg: 'radial-gradient(circle at 32% 28%, #cffafe 0%, #22d3ee 38%, #0e7490 78%, #083344 100%)',
+      glow: '0 0 18px rgba(34,211,238,0.8), 0 0 36px rgba(34,211,238,0.4), inset 0 2px 6px rgba(255,255,255,0.7)',
+    },
   };
 
-  if (viewBtn && onToggleViewMode) {
-    viewBtn.addEventListener('click', onToggleViewMode);
+  const VIEW_ORDER: ViewMode[] = ['chase', 'map', 'fps', '2dmap', 'streetview', 'camera'];
+  let currentMode: ViewMode = 'chase';
+
+  const syncActiveViewBtn = (mode: ViewMode) => {
+    currentMode = mode;
+    const meta = VIEW_META[mode] ?? VIEW_META.chase;
+    if (viewOrb) {
+      viewOrb.textContent = meta.icon;
+      viewOrb.style.background = meta.bg;
+      viewOrb.style.boxShadow = meta.glow;
+      viewOrb.title = `${meta.label} — click to cycle view (V)`;
+    }
+    if (viewOrbLabel) viewOrbLabel.textContent = meta.label;
+  };
+
+  if (viewOrb) {
+    viewOrb.addEventListener('click', () => {
+      if (onToggleViewMode) {
+        onToggleViewMode();
+        return;
+      }
+      const next = VIEW_ORDER[(VIEW_ORDER.indexOf(currentMode) + 1) % VIEW_ORDER.length];
+      if (onSelectViewMode) onSelectViewMode(next);
+      syncActiveViewBtn(next);
+    });
   }
   if (disembarkBtn && onToggleDisembark) {
     disembarkBtn.addEventListener('click', onToggleDisembark);
   }
-  viewModeBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.viewMode as ViewMode | undefined;
-      if (mode && onSelectViewMode) {
-        onSelectViewMode(mode);
-        syncActiveViewBtn(mode);
-      }
-    });
-  });
 
   return {
     updateDoubloons: (doubloons, collected) => {
       if (doubloonsEl) {
         doubloonsEl.textContent = collected
-          ? `🪙 ${doubloons} (+${collected.valueDoubloons} ${collected.name})`
-          : `🪙 ${doubloons} Doubloons`;
+          ? `🪙 ${doubloons} (+${collected.valueDoubloons})`
+          : `🪙 ${doubloons}`;
       }
     },
     updateStatus: (statusText) => {
-      if (statusEl) statusEl.textContent = statusText;
+      if (statusEl) {
+        statusEl.textContent = statusText;
+        statusEl.style.display = statusText ? 'block' : 'none';
+      }
     },
     updateHp: (hp: number, maxHp: number) => {
       if (hpFillEl) {
@@ -235,12 +302,12 @@ export function mountAnimeHud(
     },
     setDisembarkMode: (mode) => {
       if (disembarkBtn) {
-        disembarkBtn.textContent = mode === 'foot' ? '⛵ Board Ship (G)' : '🚶 Disembark (G)';
-        disembarkBtn.style.background =
-          mode === 'foot'
-            ? 'linear-gradient(135deg,#f59e0b,#d97706)'
-            : 'linear-gradient(135deg,#10b981,#059669)';
-        disembarkBtn.style.color = mode === 'foot' ? '#0f172a' : '#042f2e';
+        disembarkBtn.textContent = mode === 'foot' ? '⛵' : '🚶';
+        disembarkBtn.classList.toggle('tw-glow-orb--foot', mode === 'foot');
+        disembarkBtn.title = mode === 'foot' ? 'Board Ship (G)' : 'Disembark on Foot (G)';
+      }
+      if (disembarkLabel) {
+        disembarkLabel.textContent = mode === 'foot' ? 'On Foot' : 'Ship';
       }
     },
     destroy: () => hud.remove()

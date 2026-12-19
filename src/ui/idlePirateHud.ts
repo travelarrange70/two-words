@@ -25,9 +25,9 @@ export function mountIdlePirateHud(
   container.id = 'idle-pirate-hud';
   container.style.cssText = [
     'position:fixed',
-    'left:14px',
-    'bottom:14px',
-    'z-index:1100',
+    'left:16px',
+    'top:98px',
+    'z-index:22',
     'width:300px',
     'max-width:calc(100vw - 28px)',
     'background:rgba(10, 18, 34, 0.86)',
@@ -39,6 +39,8 @@ export function mountIdlePirateHud(
     'font-size:12px',
     'box-shadow:0 8px 24px rgba(0,0,0,0.45)',
     'overflow:hidden',
+    'opacity:0',
+    'transition:opacity 0.22s ease',
   ].join(';');
 
   let collapsed = false;
@@ -67,6 +69,23 @@ export function mountIdlePirateHud(
   `;
 
   root.appendChild(container);
+
+  const showPanel = () => {
+    container.style.opacity = '1';
+  };
+  const hidePanel = () => {
+    if (!container.contains(document.activeElement)) {
+      container.style.opacity = '0';
+    }
+  };
+  container.addEventListener('mouseenter', showPanel);
+  container.addEventListener('mouseleave', hidePanel);
+  container.addEventListener('focusin', showPanel);
+  container.addEventListener('focusout', hidePanel);
+  container.addEventListener('touchstart', showPanel, { passive: true });
+  document.addEventListener('touchstart', (e) => {
+    if (!container.contains(e.target as Node)) container.style.opacity = '0';
+  }, { passive: true });
 
   const hdr = container.querySelector('#idle-hdr') as HTMLElement;
   const body = container.querySelector('#idle-body') as HTMLElement;

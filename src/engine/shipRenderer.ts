@@ -112,8 +112,16 @@ export function createPlayerShip(colorHex: string): THREE.Group {
   }
   sailGeo.computeVertexNormals();
   const sail = new THREE.Mesh(sailGeo, sailMat);
+  sail.name = 'ship_sail_main';
   sail.position.set(0, 2.65, -0.15);
   addInkOutline(sail, 1.045);
+
+  // Optional extra topsail (unlocked via ship customization / wind_sails upgrade)
+  const extraSail = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1, 6, 6), sailMat.clone());
+  extraSail.name = 'ship_sail_extra';
+  extraSail.position.set(0, 3.85, -0.12);
+  extraSail.visible = false;
+  addInkOutline(extraSail, 1.045);
 
   // Masthead anime pennant
   const flag = new THREE.Mesh(
@@ -123,8 +131,54 @@ export function createPlayerShip(colorHex: string): THREE.Group {
   flag.position.set(0.5, 4.55, 0);
   addInkOutline(flag, 1.05);
 
-  group.add(hull, prow, deck, trim, mast, crowsNest, sail, flag);
+  hull.name = 'ship_hull';
+  prow.name = 'ship_prow';
+  flag.name = 'ship_flag';
+  group.add(hull, prow, deck, trim, mast, crowsNest, sail, extraSail, flag);
   return group;
+}
+
+export function animatePlayerShip(ship: THREE.Group, elapsed: number): void {
+  const mainSail = ship.getObjectByName('ship_sail_main');
+  if (mainSail) {
+    mainSail.scale.z = 1 + Math.sin(elapsed * 2.6) * 0.12;
+    mainSail.rotation.y = Math.sin(elapsed * 1.4) * 0.06;
+  }
+  const extraSail = ship.getObjectByName('ship_sail_extra');
+  if (extraSail && extraSail.visible) {
+    extraSail.scale.z = 1 + Math.cos(elapsed * 3.1) * 0.14;
+    extraSail.rotation.y = Math.sin(elapsed * 1.7 + 0.6) * 0.08;
+  }
+  const flag = ship.getObjectByName('ship_flag');
+  if (flag) {
+    flag.rotation.y = Math.sin(elapsed * 5.2) * 0.22;
+  }
+}
+
+export function customizePlayerShip(
+  ship: THREE.Group,
+  opts: { hullColor?: string; sailColor?: string; addExtraSail?: boolean }
+): void {
+  if (opts.hullColor) {
+    for (const name of ['ship_hull', 'ship_prow']) {
+      const mesh = ship.getObjectByName(name);
+      if (mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshToonMaterial) {
+        mesh.material.color.set(opts.hullColor);
+      }
+    }
+  }
+  if (opts.sailColor) {
+    for (const name of ['ship_sail_main', 'ship_sail_extra']) {
+      const mesh = ship.getObjectByName(name);
+      if (mesh instanceof THREE.Mesh && mesh.material instanceof THREE.MeshToonMaterial) {
+        mesh.material.color.set(opts.sailColor);
+      }
+    }
+  }
+  if (opts.addExtraSail !== undefined) {
+    const extraSail = ship.getObjectByName('ship_sail_extra');
+    if (extraSail) extraSail.visible = opts.addExtraSail;
+  }
 }
 
 export interface AvatarStyle {

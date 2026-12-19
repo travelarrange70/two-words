@@ -14,7 +14,11 @@ const ITEM_COLORS: Record<ItemEntity['itemType'], string> = {
   cannonball: '#94a3b8',
   repair_kit: '#34d399',
   ancient_relic: '#c084fc',
-  rum_cask: '#fb923c'
+  rum_cask: '#fb923c',
+  pirate_sword: '#f43f5e',
+  wooden_leg: '#d97706',
+  captain_hat: '#a855f7',
+  spyglass: '#38bdf8'
 };
 
 /**
@@ -42,7 +46,11 @@ export class EntityManager {
       'cannonball',
       'repair_kit',
       'ancient_relic',
-      'rum_cask'
+      'rum_cask',
+      'pirate_sword',
+      'wooden_leg',
+      'captain_hat',
+      'spyglass'
     ];
 
     for (let i = 0; i < 28; i++) {
@@ -67,9 +75,22 @@ export class EntityManager {
         lastStateChangeTimestamp: now,
         metadata: { source: 'procedural' },
         itemType,
-        rarity: i % 4 === 0 ? 'rare' : 'common',
+        rarity: i % 4 === 0 || itemType === 'pirate_sword' || itemType === 'wooden_leg' ? 'rare' : 'common',
         stackSize: 1,
-        valueDoubloons: itemType === 'doubloons' ? 50 : itemType === 'ancient_relic' ? 60 : 25,
+        valueDoubloons:
+          itemType === 'pirate_sword'
+            ? 85
+            : itemType === 'wooden_leg'
+              ? 75
+              : itemType === 'captain_hat'
+                ? 70
+                : itemType === 'spyglass'
+                  ? 65
+                  : itemType === 'ancient_relic'
+                    ? 60
+                    : itemType === 'doubloons'
+                      ? 50
+                      : 25,
         pickupRadiusMeters: 6.5,
         glowColorHex: ITEM_COLORS[itemType]
       };

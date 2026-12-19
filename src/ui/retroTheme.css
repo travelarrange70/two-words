@@ -84,3 +84,18 @@ button {
 .tw-anime-title {
   text-shadow: 2px 2px 0 rgba(15, 23, 42, 0.85);
 }
+
+/* Nautical Gold Compass Minimap & Parchment Legend */
+#tw-minimap-radar {
+  border: 3px solid var(--tw-gold) !important;
+  box-shadow: 0 0 0 2px var(--tw-ink), 4px 4px 0 var(--tw-ink), 0 10px 26px rgba(0, 0, 0, 0.55) !important;
+  background: radial-gradient(circle at center, rgba(16, 42, 74, 0.92), rgba(7, 17, 34, 0.96)) !important;
+}
+
+#tw-minimap-legend {
+  background: linear-gradient(180deg, var(--tw-parchment), var(--tw-parchment-deep)) !important;
+  color: var(--tw-ink) !important;
+  border: 2px solid var(--tw-ink) !important;
+  box-shadow: var(--tw-shadow-ink-sm) !important;
+  font-weight: 800 !important;
+}
