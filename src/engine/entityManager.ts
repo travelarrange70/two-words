@@ -8,6 +8,7 @@ import type {
 } from '../../types/gameEntities';
 import { getAnimeWaveHeight } from './shaders/animeWater';
 import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
+import { WORLD_RELIC_LORE } from '../data/storyline';
 
 const ITEM_COLORS: Record<ItemEntity['itemType'], string> = {
   doubloons: '#ffd166',
@@ -207,6 +208,97 @@ export class EntityManager {
       };
       this.spatialIndex.insert(islandNode);
     }
+
+    // Seed story relics across surface, submerged city streets, and the seabed abyss
+    const relicOffsets: Array<{ dx: number; dz: number; alt: number; color: string }> = [
+      { dx: 12, dz: -10, alt: 1.0, color: '#fbbf24' },     // Harbor Chronometer (surface)
+      { dx: -18, dz: -14, alt: -6.8, color: '#38bdf8' },   // Sunken Neon Sign (twilight)
+      { dx: 20, dz: -18, alt: -7.5, color: '#f59e0b' },    // Brass Diving Bell Core (twilight)
+      { dx: -28, dz: 14, alt: -10.8, color: '#a855f7' },   // Subway Master Key (submerged street)
+      { dx: 26, dz: 18, alt: -10.6, color: '#22d3ee' },    // Esper Tuning Fork (submerged street)
+      { dx: -12, dz: 28, alt: -10.9, color: '#60a5fa' },   // Armada Sea Seal (submerged street)
+      { dx: 0, dz: -32, alt: -12.6, color: '#f472b6' },    // The Two-Word Codex (abyss plaza)
+    ];
+
+    WORLD_RELIC_LORE.forEach((relic, idx) => {
+      const offset = relicOffsets[idx % relicOffsets.length];
+      const geo: GeoCoordinates = {
+        latitude: origin.latitude + offset.dz / 111320,
+        longitude: origin.longitude + offset.dx / (111320 * cosOriginLat),
+        altitudeMeters: offset.alt,
+      };
+      const world = geoToWorld3D(geo, origin);
+      world.y = offset.alt;
+      const relicEntity: ItemEntity = {
+        id: relic.id,
+        category: 'item',
+        name: relic.name,
+        geoCoordinates: geo,
+        worldCoordinates: world,
+        state: 'active',
+        boundingRadiusMeters: 2.5,
+        createdAtTimestamp: now,
+        lastStateChangeTimestamp: now,
+        metadata: {
+          storyRelic: true,
+          chapterId: relic.chapterId,
+          zone: relic.zone,
+          inscription: relic.inscription,
+        },
+        itemType: 'ancient_relic',
+        rarity: relic.zone === 'abyss' ? 'legendary' : 'epic',
+        stackSize: 1,
+        valueDoubloons: relic.valueDoubloons,
+        pickupRadiusMeters: 8.5,
+        glowColorHex: offset.color,
+      };
+      this.spatialIndex.insert(relicEntity);
+    });
+
+    // Seed submerged city & mid-water collectible items so diving feels rich and rewarding
+    const submergedTypes: ItemEntity['itemType'][] = [
+      'doubloons',
+      'ancient_relic',
+      'repair_kit',
+      'spyglass',
+      'captain_hat',
+      'cannonball',
+    ];
+    for (let i = 0; i < 18; i++) {
+      const angle = (i / 18) * Math.PI * 2 + 0.25;
+      const distMeters = 10 + (i % 5) * 11;
+      const isMidWater = i % 3 === 0;
+      const alt = isMidWater ? -5.0 - (i % 3) * 1.1 : -10.4 - (i % 4) * 0.25;
+      const dx = Math.sin(angle) * distMeters;
+      const dz = Math.cos(angle) * distMeters;
+      const geo: GeoCoordinates = {
+        latitude: origin.latitude + dz / 111320,
+        longitude: origin.longitude + dx / (111320 * cosOriginLat),
+        altitudeMeters: alt,
+      };
+      const world = geoToWorld3D(geo, origin);
+      world.y = alt;
+      const itemType = submergedTypes[i % submergedTypes.length];
+      const submergedItem: ItemEntity = {
+        id: `submerged_item_${i}`,
+        category: 'item',
+        name: `Sunken ${itemType.replace('_', ' ')}`,
+        geoCoordinates: geo,
+        worldCoordinates: world,
+        state: 'active',
+        boundingRadiusMeters: 2,
+        createdAtTimestamp: now,
+        lastStateChangeTimestamp: now,
+        metadata: { source: 'submerged_city', depthZone: isMidWater ? 'twilight' : 'submerged_city' },
+        itemType,
+        rarity: isMidWater ? 'uncommon' : 'rare',
+        stackSize: 1,
+        valueDoubloons: isMidWater ? 45 : 70,
+        pickupRadiusMeters: 7.5,
+        glowColorHex: ITEM_COLORS[itemType],
+      };
+      this.spatialIndex.insert(submergedItem);
+    }
   }
 
   /**
@@ -245,11 +337,12 @@ export class EntityManager {
       }
 
       const waveY = getAnimeWaveHeight(entity.worldCoordinates.x, entity.worldCoordinates.z, elapsedSec);
+      const isUnderwaterItem = entity.category === 'item' && entity.worldCoordinates.y < -1;
       mesh.position.set(
         entity.worldCoordinates.x,
         entity.worldCoordinates.y +
           (entity.category === 'item'
-            ? waveY + Math.sin(elapsedSec * 2.5 + entity.worldCoordinates.x) * 0.25
+            ? (isUnderwaterItem ? 0 : waveY) + Math.sin(elapsedSec * 2.5 + entity.worldCoordinates.x) * 0.25
             : entity.category === 'avatar'
               ? waveY
               : 0),

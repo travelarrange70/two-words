@@ -25,6 +25,8 @@ import {
 } from './shaders/animeWater';
 import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
 import { SubmergedWorldManager } from './submergedWorld';
+import { InteractionScanner } from '../input/interactionScanner';
+import { VerbRegistry } from '../verbs/verbRegistry';
 import { mountControlsLegend, type ControlsLegendController } from '../ui/controlsLegend';
 import { openEncounterModal } from '../ui/encounterModal';
 import { classifyLocationKind, openLocationScreen } from '../ui/locationScreenModal';
@@ -55,6 +57,8 @@ export class GameEngine {
   private readonly playerMesh: THREE.Group;
   private readonly avatarMesh: THREE.Group;
   private readonly playerController = new PlayerController();
+  private readonly interactionScanner = new InteractionScanner();
+  private readonly verbRegistry = new VerbRegistry();
   private readonly combatVfx: CombatVfxManager;
   private readonly minimap: MinimapRadarController;
   private readonly controlsLegend: ControlsLegendController;
@@ -103,6 +107,14 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#070a18');
+    this.verbRegistry.register({
+      id: 'world.touch',
+      verb: 'touch',
+      label: 'Touch / Interact',
+      execute: (ctx) => {
+        this.callbacks.onStatusChanged?.(`✨ Interacted with ${ctx.targetId ?? 'object'}`);
+      },
+    });
     // Fog disabled for clear visibility
 
     const width = container.clientWidth || window.innerWidth;
@@ -311,7 +323,7 @@ export class GameEngine {
     this.scene.add(this.skyDome);
 
     this.animeWater = createAnimeWaterMesh();
-    this.animeWater.uniforms.uOpacity.value = 0.30;
+    this.animeWater.uniforms.uOpacity.value = 0.12;
     this.scene.add(this.animeWater.mesh);
     this.scene.add(this.submergedWorld.group);
     void this.submergedWorld.loadAroundOrigin(this.gps.getOrigin());
@@ -346,6 +358,30 @@ export class GameEngine {
       });
 
       const pw = this.playerController.world;
+      const nearestTarget = this.entityManager.getNearestEncounter(pw, 24);
+      if (nearestTarget) {
+        const dx = nearestTarget.worldCoordinates.x - pw.x;
+        const dy = nearestTarget.worldCoordinates.y - pw.y;
+        const dz = nearestTarget.worldCoordinates.z - pw.z;
+        const dist = Math.hypot(dx, dy, dz);
+        this.interactionScanner.update([
+          {
+            targetId: nearestTarget.id,
+            label: nearestTarget.name,
+            actionKey: 'E',
+            distanceMeters: dist,
+            trigger: () => {
+              this.verbRegistry.execute('world.touch', {
+                actorId: this.player.id,
+                targetId: nearestTarget.id,
+                verb: 'touch',
+              });
+            },
+          },
+        ]);
+      } else {
+        this.interactionScanner.update([]);
+      }
       this.animeWater.mesh.position.set(pw.x, 0, pw.z);
       this.skyDome.position.set(pw.x, 0, pw.z);
       this.animeWater.uniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
@@ -577,6 +613,7 @@ export class GameEngine {
         this.reducedMotion ? '♿ Reduced Motion: ON' : '♿ Reduced Motion: OFF'
       );
     } else if (key === 'e') {
+      this.interactionScanner.triggerCurrent();
       const target = this.entityManager.getNearestEncounter(this.playerController.world, 24);
       if (target) {
         if (target.category === 'map_node' || target.metadata?.partner) {
@@ -659,7 +696,7 @@ export class GameEngine {
     this.scene.background = isCameraAr ? null : new THREE.Color('#070a18');
     this.renderer.setClearColor(0x000000, isCameraAr ? 0 : 1);
 
-    this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.18 : 0.30;
+    this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.06 : 0.12;
 
     const { latitude, longitude } = this.player.geoCoordinates;
     this.viewModeLayers.setMode(mode, latitude, longitude, this.playerController.heading);

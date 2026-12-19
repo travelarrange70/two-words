@@ -29,7 +29,7 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
     uTime: { value: 0 },
     uPlayerPos: { value: new THREE.Vector3(0, 0, 0) },
     uSunDir: { value: new THREE.Vector3(0.45, 0.75, 0.35).normalize() },
-    uOpacity: { value: 0.30 },
+    uOpacity: { value: 0.12 },
     uDeepColor: { value: new THREE.Color('#0c4196') },
     uMidColor: { value: new THREE.Color('#19b5e5') },
     uShallowColor: { value: new THREE.Color('#6ef3ff') },
@@ -142,9 +142,9 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
         float fogFactor = smoothstep(95.0, 185.0, distFromCam);
         waterCol = mix(waterCol, uHorizonColor, fogFactor);
 
-        float foamAlpha = clamp(wakeMask * 0.4 + hullFoam * 0.55, 0.0, 1.0);
-        float baseAlpha = clamp(uOpacity, 0.08, 0.85);
-        float alpha = mix(baseAlpha, 0.58, max(foamAlpha * 0.45, fogFactor * 0.65));
+        float foamAlpha = clamp(wakeMask * 0.35 + hullFoam * 0.45, 0.0, 1.0);
+        float baseAlpha = clamp(uOpacity, 0.04, 0.85);
+        float alpha = mix(baseAlpha, 0.25, max(foamAlpha * 0.35, fogFactor * 0.45));
         gl_FragColor = vec4(waterCol, alpha);
       }
     `,

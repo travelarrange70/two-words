@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import type { World3DCoordinates } from '../../types/gameEntities';
 import { getAnimeWaveHeight } from './shaders/animeWater';
 import { world3DToGeo } from './spatialIndex';
+import { AbilitySystem } from '../abilities/abilitySystem';
+import { StateMachine } from '../state/stateMachine';
+import { PLAYER_STATES, resolveDesiredPlayerState, type PlayerStateContext } from '../state/playerStates';
 
 export type ViewMode = 'chase' | 'map' | 'fps' | '2dmap' | 'streetview' | 'camera';
 export type ControlMode = 'ship' | 'foot';
@@ -24,7 +27,31 @@ export class PlayerController {
 
   private wasUnderwater = false;
   private verticalVelocity = 0;
+  private strafeVelocity = 0;
   public pitch = 0;
+  public roll = 0;
+  public readonly stateMachine = new StateMachine<PlayerStateContext>('SurfaceSailing', PLAYER_STATES);
+  public readonly abilitySystem = new AbilitySystem();
+
+  constructor() {
+    this.abilitySystem.registerAbility({
+      id: 'wind.dash',
+      name: 'Wind Dash',
+      cooldownSec: 1.6,
+      execute: () => {
+        this.dashTimer = 0.45;
+        this.dashCooldown = 1.6;
+      },
+    });
+    this.abilitySystem.registerAbility({
+      id: 'cannon.fire',
+      name: 'Fire Cannon',
+      cooldownSec: this.cannonCooldownDuration,
+      execute: () => {
+        this.cannonCooldown = this.cannonCooldownDuration;
+      },
+    });
+  }
 
   applyLookDelta(dx: number, dy: number): void {
     this.heading -= dx * 0.0045;
@@ -39,13 +66,13 @@ export class PlayerController {
       this.world.x += Math.cos(this.heading) * 3.0;
       this.world.z -= Math.sin(this.heading) * 3.0;
       avatarMesh.visible = true;
-      avatarMesh.position.set(this.world.x, 0.2, this.world.z);
+      avatarMesh.position.set(this.world.x, this.world.y + 0.2, this.world.z);
       return 'foot';
     }
     this.mode = 'ship';
     if (this.dockedShipPos) {
       this.world = { ...this.dockedShipPos };
-      shipMesh.position.set(this.world.x, 0, this.world.z);
+      shipMesh.position.set(this.world.x, this.world.y, this.world.z);
     }
     avatarMesh.visible = false;
     return 'ship';
@@ -53,17 +80,15 @@ export class PlayerController {
 
   triggerDash(): boolean {
     if (this.dashCooldown > 0) return false;
-    this.dashTimer = 0.45;
-    this.dashCooldown = 1.6;
-    return true;
+    return this.abilitySystem.tryActivate('wind.dash', { actorId: 'player' });
   }
 
   canFireCannon(): boolean {
-    return this.cannonCooldown <= 0;
+    return this.cannonCooldown <= 0 && this.abilitySystem.getCooldownRemaining('cannon.fire') <= 0;
   }
 
   consumeCannonCooldown(): void {
-    this.cannonCooldown = this.cannonCooldownDuration;
+    this.abilitySystem.tryActivate('cannon.fire', { actorId: 'player' });
   }
 
   cycleViewMode(): ViewMode {
@@ -85,9 +110,19 @@ export class PlayerController {
     avatarMesh: THREE.Group,
     onGeoUpdated: (geo: ReturnType<typeof world3DToGeo>) => void
   ): void {
+    this.abilitySystem.tick(dt);
     if (this.cannonCooldown > 0) this.cannonCooldown = Math.max(0, this.cannonCooldown - dt);
     if (this.dashCooldown > 0) this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     if (this.dashTimer > 0) this.dashTimer = Math.max(0, this.dashTimer - dt);
+
+    const stateCtx: PlayerStateContext = {
+      depthY: this.world.y,
+      mode: this.mode,
+      speed: this.speed,
+    };
+    const desiredState = resolveDesiredPlayerState(stateCtx);
+    this.stateMachine.transitionTo(desiredState, stateCtx);
+    this.stateMachine.update(stateCtx, dt);
 
     const turnInput =
       (keysPressed.has('a') || keysPressed.has('arrowleft') ? 1 : 0) -
@@ -95,9 +130,26 @@ export class PlayerController {
     const throttleInput =
       (keysPressed.has('w') || keysPressed.has('arrowup') ? 1 : 0) -
       (keysPressed.has('s') || keysPressed.has('arrowdown') ? 0.5 : 0);
+    const strafeInput =
+      (keysPressed.has('x') ? 1 : 0) - (keysPressed.has('z') ? 1 : 0);
+    const pitchInput =
+      (keysPressed.has('i') ? 1 : 0) - (keysPressed.has('k') ? 1 : 0);
+    const rollInput =
+      (keysPressed.has('j') ? 1 : 0) - (keysPressed.has('l') ? 1 : 0);
+    const verticalInput =
+      (keysPressed.has('u') || keysPressed.has('pageup') ? 1 : 0) -
+      (keysPressed.has('c') || keysPressed.has('q') || keysPressed.has('pagedown') ? 1 : 0);
 
     const turnRate = this.mode === 'foot' ? 3.4 : 2.4;
     this.heading += turnInput * turnRate * dt;
+    if (pitchInput !== 0) {
+      this.pitch = THREE.MathUtils.clamp(this.pitch + pitchInput * 1.6 * dt, -1.25, 1.25);
+    }
+    if (rollInput !== 0) {
+      this.roll = THREE.MathUtils.clamp(this.roll + rollInput * 2.2 * dt, -Math.PI, Math.PI);
+    } else {
+      this.roll = THREE.MathUtils.lerp(this.roll, 0, 1 - Math.exp(-3.5 * dt));
+    }
 
     const baseMax = this.mode === 'foot' ? (this.dashTimer > 0 ? 18 : 9) : this.dashTimer > 0 ? 34 : 16;
     const maxSpeed = baseMax * (this.mode === 'ship' ? this.speedMultiplier : 1);
@@ -111,55 +163,71 @@ export class PlayerController {
     }
     this.speed = THREE.MathUtils.clamp(this.speed, -6, maxSpeed);
 
-    if (Math.abs(this.speed) > 0.05) {
-      this.world.x += -Math.sin(this.heading) * this.speed * dt;
-      this.world.z += -Math.cos(this.heading) * this.speed * dt;
-      onGeoUpdated(world3DToGeo(this.world));
-    }
+    const targetStrafe = strafeInput * (this.mode === 'foot' ? 8 : 12);
+    this.strafeVelocity = THREE.MathUtils.lerp(
+      this.strafeVelocity,
+      targetStrafe,
+      1 - Math.exp(-6 * dt)
+    );
 
-    if (this.mode === 'foot') {
-      const walkBob = Math.abs(this.speed) > 0.3 ? Math.abs(Math.sin(elapsed * 11)) * 0.25 : 0;
-      const jumpArc = this.dashTimer > 0 ? Math.sin((this.dashTimer / 0.45) * Math.PI) * 1.4 : 0;
-      avatarMesh.position.set(this.world.x, 0.15 + walkBob + jumpArc, this.world.z);
-      avatarMesh.rotation.y = this.heading;
-      avatarMesh.rotation.z = turnInput * 0.1;
-      return;
-    }
-
-    const waveY = getAnimeWaveHeight(this.world.x, this.world.z, elapsed);
     const WATER_LEVEL = 0;
     const HYSTERESIS = 0.25;
     const isUnderwater =
       this.world.y < (this.wasUnderwater ? WATER_LEVEL + HYSTERESIS : WATER_LEVEL - HYSTERESIS);
     this.wasUnderwater = isUnderwater;
 
-    const verticalInput =
-      (keysPressed.has('e') ? 1 : 0) - (keysPressed.has('c') || keysPressed.has('q') ? 1 : 0);
     const drag = isUnderwater ? 4.5 : 2.5;
-    const targetVy = verticalInput * (isUnderwater ? 10 : 8);
+    const targetVy = verticalInput * (isUnderwater ? 11 : 8);
     this.verticalVelocity = THREE.MathUtils.lerp(
       this.verticalVelocity,
       targetVy,
       1 - Math.exp(-drag * dt)
     );
 
+    const movedHorizontal =
+      Math.abs(this.speed) > 0.05 || Math.abs(this.strafeVelocity) > 0.05;
+    if (movedHorizontal) {
+      const forwardScale = isUnderwater ? Math.cos(this.pitch) : 1;
+      this.world.x +=
+        (-Math.sin(this.heading) * this.speed * forwardScale +
+          Math.cos(this.heading) * this.strafeVelocity) *
+        dt;
+      this.world.z +=
+        (-Math.cos(this.heading) * this.speed * forwardScale -
+          Math.sin(this.heading) * this.strafeVelocity) *
+        dt;
+      onGeoUpdated(world3DToGeo(this.world));
+    }
+
     if (verticalInput !== 0 || Math.abs(this.pitch) > 0.08 || this.world.y < -0.05) {
       const pitchVy = Math.sin(this.pitch) * this.speed;
       this.world.y = THREE.MathUtils.clamp(
         this.world.y + (this.verticalVelocity + pitchVy) * dt,
-        -12,
+        -13.5,
         4.0
       );
     } else {
       this.world.y = 0;
     }
 
+    if (this.mode === 'foot') {
+      const walkBob = Math.abs(this.speed) > 0.3 ? Math.abs(Math.sin(elapsed * 11)) * 0.25 : 0;
+      const jumpArc = this.dashTimer > 0 ? Math.sin((this.dashTimer / 0.45) * Math.PI) * 1.4 : 0;
+      const footBaseY = Math.abs(this.world.y) > 0.05 ? this.world.y : 0.15;
+      avatarMesh.position.set(this.world.x, footBaseY + walkBob + jumpArc, this.world.z);
+      avatarMesh.rotation.y = this.heading;
+      avatarMesh.rotation.x = isUnderwater ? this.pitch * 0.35 : 0;
+      avatarMesh.rotation.z = turnInput * 0.1 + this.roll * 0.4;
+      return;
+    }
+
+    const waveY = getAnimeWaveHeight(this.world.x, this.world.z, elapsed);
     const shipY = Math.abs(this.world.y) > 0.05 ? this.world.y : waveY;
     playerMesh.position.set(this.world.x, shipY, this.world.z);
     playerMesh.rotation.y = this.heading;
     playerMesh.rotation.z = THREE.MathUtils.lerp(
       playerMesh.rotation.z,
-      turnInput * 0.16 + Math.sin(elapsed * 1.4) * 0.04,
+      turnInput * 0.16 + this.roll + Math.sin(elapsed * 1.4) * 0.04,
       0.12
     );
     playerMesh.rotation.x =

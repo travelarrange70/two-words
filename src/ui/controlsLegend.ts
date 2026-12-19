@@ -5,9 +5,14 @@ export interface ControlsLegendController {
 
 const CONTROLS_LIST: Array<[string, string]> = [
   ['W A S D / Arrows', 'Steer ship or walk on foot'],
+  ['Z / X', 'Strafe Left / Right (lateral thrust)'],
+  ['Q / C / PgDn', 'Dive Underwater (to submerged city)'],
+  ['U / PgUp', 'Ascend Underwater'],
+  ['E', 'Interact / Encounter nearby target'],
+  ['I / K', 'Pitch Nose Down / Up (dive angle)'],
+  ['J / L', 'Roll Left / Right (bank & barrel roll)'],
   ['Space', 'Wind Dash (ship) / Jump Roll (on foot)'],
   ['F', 'Fire Cannon'],
-  ['E', 'Interact / Encounter nearby target'],
   ['G', 'Disembark / Board pirate ship'],
   ['V', 'Cycle View (3D / Sea Chart / FPS / 2D / Street / AR)'],
   ['T', 'Shift Time of Day & Ocean Lighting'],
