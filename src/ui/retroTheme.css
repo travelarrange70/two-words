@@ -1,0 +1,86 @@
+/* TwoWords — Global 90s Retro Anime Pirate + Parchment RPG Theme
+ * Inspired by classic 16-bit sea-faring RPG cards, bold cobalt skies,
+ * high-contrast manga ink outlines, and warm washi/parchment surfaces.
+ */
+
+:root {
+  --tw-ink: #0f172a;
+  --tw-parchment: #f5e6c8;
+  --tw-parchment-deep: #e2c799;
+  --tw-cobalt: #1d4ed8;
+  --tw-sky: #38bdf8;
+  --tw-gold: #f59e0b;
+  --tw-gold-bright: #fde047;
+  --tw-crimson: #dc2626;
+  --tw-emerald: #10b981;
+  --tw-shadow-ink: 4px 4px 0 #0f172a;
+  --tw-shadow-ink-sm: 2px 2px 0 #0f172a;
+}
+
+/* Bold ink-outlined character cards & parchment accents */
+#tw-player-setup .tw-anime-shell {
+  border: 3px solid var(--tw-gold) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), 6px 6px 0 var(--tw-ink) !important;
+}
+
+#tw-player-setup .tw-char-card {
+  background: linear-gradient(180deg, rgba(245, 230, 200, 0.96), rgba(226, 199, 153, 0.94)) !important;
+  color: var(--tw-ink) !important;
+  border: 3px solid var(--tw-ink) !important;
+  box-shadow: var(--tw-shadow-ink) !important;
+}
+
+#tw-player-setup .tw-char-card .tw-char-name {
+  color: var(--tw-ink) !important;
+}
+
+#tw-player-setup .tw-char-card .tw-char-title {
+  color: #9a3412 !important;
+}
+
+#tw-player-setup .tw-char-card.is-selected {
+  background: linear-gradient(180deg, #fffbeb, var(--tw-parchment)) !important;
+  border-color: var(--tw-gold) !important;
+  box-shadow: 0 0 0 2px var(--tw-ink), 5px 5px 0 var(--tw-ink) !important;
+}
+
+#tw-player-setup .tw-char-portrait {
+  border: 3px solid var(--tw-ink) !important;
+  box-shadow: var(--tw-shadow-ink-sm) !important;
+}
+
+/* Unified retro arcade ink-bordered buttons */
+button {
+  letter-spacing: 0.02em;
+}
+
+#tw-player-setup button[type="submit"],
+#tw-location-screen button {
+  border: 2px solid var(--tw-ink) !important;
+  box-shadow: var(--tw-shadow-ink-sm) !important;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+#tw-player-setup button[type="submit"]:active,
+#tw-location-screen button:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--tw-ink) !important;
+}
+
+/* Location / Landmark Modal — Parchment Scroll & Gold Frame */
+#tw-location-screen > div {
+  border: 3px solid var(--tw-gold) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 6px 6px 0 var(--tw-ink) !important;
+}
+
+/* Anime HUD Avatar — crisp ink + gold badge framing */
+.tw-hud-avatar {
+  border: 3px solid var(--tw-gold) !important;
+  box-shadow: var(--tw-shadow-ink-sm) !important;
+  overflow: hidden;
+}
+
+/* High-contrast retro headings inside setup and modals */
+.tw-anime-title {
+  text-shadow: 2px 2px 0 rgba(15, 23, 42, 0.85);
+}

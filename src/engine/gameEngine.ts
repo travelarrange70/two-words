@@ -15,6 +15,7 @@ import { InteractiveWorldProps } from './interactiveWorldProps';
 import { SeaMerchantShrine } from './seaMerchantShrine';
 import { HarborLighthouse } from './harborLighthouse';
 import { CelestialSkyLife } from './celestialSkyLife';
+import { ArInteractionManager } from './arInteractionManager';
 import { PlayerController, type ViewMode } from './playerController';
 import { createPlayerAvatar, createPlayerShip, type AvatarStyle } from './shipRenderer';
 import {
@@ -86,6 +87,7 @@ export class GameEngine {
   private seaShrine!: SeaMerchantShrine;
   private lighthouse!: HarborLighthouse;
   private skyLife!: CelestialSkyLife;
+  public readonly arInteraction = new ArInteractionManager();
   private wayfinderChevrons: THREE.Mesh[] = [];
   private activeTargetWorld = new THREE.Vector3(24, 0, -24);
   private activeLocationOpen = false;
@@ -167,7 +169,26 @@ export class GameEngine {
         this.renderer.domElement,
         this.camera
       );
-      if (!hit) return;
+      if (!hit) {
+        const arHit = this.arInteraction.tryInteract(
+          ev.clientX,
+          ev.clientY,
+          this.renderer.domElement,
+          this.camera
+        );
+        if (!arHit) return;
+        if (arHit.doubloons && arHit.doubloons > 0) {
+          this.player.doubloons += arHit.doubloons;
+          this.callbacks.onDoubloonsChanged?.(this.player.doubloons);
+          this.spawnPlayerPopup(`${arHit.label} +${arHit.doubloons}🪙`, '#fde047');
+        } else {
+          this.spawnPlayerPopup(arHit.label, '#7dd3fc');
+        }
+        this.callbacks.onStatusChanged?.(
+          arHit.message ?? `${arHit.label}: ${arHit.actionLabel}`
+        );
+        return;
+      }
       this.player.doubloons += hit.doubloons;
       this.callbacks.onDoubloonsChanged?.(this.player.doubloons);
       const icon = hit.kind === 'fish' ? '🐟' : '🪨';

@@ -15,12 +15,14 @@ export interface AnimeCharacterPreset {
   stats: PlayerProfile['stats'];
   loadout: PlayerProfile['loadout'];
   portraitSvg: string;
+  portraitUrl?: string;
 }
 
 export const ANIME_CHARACTERS: AnimeCharacterPreset[] = [
   {
     id: 'kaelen',
     name: 'Kaelen Vance',
+    portraitUrl: '/assets/portraits/kaelen.jpg',
     title: 'Crimson Tide',
     faction: 'black_flag_corsairs',
     factionLabel: 'Black Flag Corsairs',
@@ -67,6 +69,7 @@ export const ANIME_CHARACTERS: AnimeCharacterPreset[] = [
   {
     id: 'seraphina',
     name: 'Seraphina Lin',
+    portraitUrl: '/assets/portraits/seraphina.jpg',
     title: 'Azure Gale',
     faction: 'royal_armada',
     factionLabel: 'Royal Armada',
@@ -114,6 +117,7 @@ export const ANIME_CHARACTERS: AnimeCharacterPreset[] = [
   {
     id: 'vexia',
     name: 'Vexia Thorne',
+    portraitUrl: '/assets/portraits/vexia.jpg',
     title: 'Abyssal Whisper',
     faction: 'kraken_syndicate',
     factionLabel: 'Kraken Syndicate',
@@ -160,6 +164,7 @@ export const ANIME_CHARACTERS: AnimeCharacterPreset[] = [
   {
     id: 'kuro',
     name: 'Kuro Hayabusa',
+    portraitUrl: '/assets/portraits/kuro.jpg',
     title: 'Ironclad Ronin',
     faction: 'neutral',
     factionLabel: 'Freebooter Guild',

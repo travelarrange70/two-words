@@ -207,8 +207,16 @@ export function openLocationScreen(
           ? renderStoreBody()
           : renderIslandBody();
 
+  const bannerUrl =
+    target.kind === 'island'
+      ? '/assets/landmarks/harbor_lighthouse.jpg'
+      : '/assets/landmarks/sea_merchant_shrine.jpg';
+
   overlay.innerHTML = `
     <div style="width:min(540px,95vw);max-height:90vh;overflow-y:auto;background:#0b172a;border:2px solid ${meta.accent};border-radius:20px;padding:24px;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,0.72);">
+      <div style="margin:-24px -24px 16px -24px;height:140px;border-radius:18px 18px 0 0;overflow:hidden;border-bottom:2px solid ${meta.accent};position:relative;">
+        <img src="${bannerUrl}" alt="${escapeHtml(target.name)}" style="width:100%;height:100%;object-fit:cover;display:block;" />
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <span style="font-size:0.76rem;letter-spacing:0.1em;color:${meta.accent};font-weight:900;">${meta.badge}</span>
         <span id="tw-loc-balance" style="font-size:0.85rem;font-weight:900;color:#fde047;background:rgba(250,204,21,0.14);padding:4px 10px;border-radius:999px;">🪙 ${callbacks.getDoubloons()}</span>

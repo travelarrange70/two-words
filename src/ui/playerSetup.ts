@@ -12,9 +12,9 @@ const ANIME_SETUP_STYLES = `
     justify-content: center;
     padding: 16px;
     background:
-      radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.16), transparent 45%),
-      radial-gradient(circle at 80% 80%, rgba(245, 158, 11, 0.16), transparent 45%),
-      linear-gradient(135deg, #040b14 0%, #09182c 55%, #06101e 100%);
+      linear-gradient(135deg, rgba(4, 11, 20, 0.72) 0%, rgba(9, 24, 44, 0.62) 55%, rgba(6, 16, 30, 0.80) 100%),
+      url('/assets/ui/title_keyart.jpg') center / cover no-repeat,
+      #040b14;
     color: #f8fafc;
     font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
     overflow-y: auto;
@@ -215,7 +215,7 @@ export function mountPlayerSetup(
     rosterEl.innerHTML = ANIME_CHARACTERS.map(
       (char) => `
       <button type="button" class="tw-char-card ${char.id === selected.id ? 'is-selected' : ''}" data-char-id="${char.id}" style="--accent:${char.accentHex}">
-        <div class="tw-char-portrait">${char.portraitSvg}</div>
+        <div class="tw-char-portrait">${char.portraitUrl ? `<img src="${char.portraitUrl}" alt="${char.name}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />` : char.portraitSvg}</div>
         <div class="tw-char-name">${char.name}</div>
         <div class="tw-char-title">${char.title}</div>
       </button>

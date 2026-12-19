@@ -1,3 +1,4 @@
+import './ui/retroTheme.css';
 import { GameEngine } from './engine/gameEngine';
 import { IdlePirateEngine } from './engine/idlePirateEngine';
 import { loadLocalSave, saveLocalState, type UpgradeId } from './services/localSave';

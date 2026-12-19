@@ -143,7 +143,7 @@ export function mountAnimeHud(
   hud.innerHTML = `
     <div class="tw-hud-top">
       <div class="tw-hud-card" style="--accent:${profile.teamColorHex}">
-        <div class="tw-hud-avatar">${preset.portraitSvg}</div>
+        <div class="tw-hud-avatar">${preset.portraitUrl ? `<img src="${preset.portraitUrl}" alt="${preset.name}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />` : preset.portraitSvg}</div>
         <div>
           <div style="font-weight:800;font-size:0.92rem;line-height:1.1;">${profile.displayName}</div>
           <div style="font-size:0.72rem;color:#94a3b8;font-weight:700;">LV.${profile.level} • ${preset.title}</div>
