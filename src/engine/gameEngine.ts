@@ -27,6 +27,10 @@ import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
 import { SubmergedWorldManager } from './submergedWorld';
 import { InteractionScanner } from '../input/interactionScanner';
 import { VerbRegistry } from '../verbs/verbRegistry';
+import { MmoReplicationClient } from '../mmo/mmoClient';
+import { ZoneManager } from '../mmo/zoneManager';
+import { CommunityManager } from '../mmo/communityManager';
+import { EconomyManager } from '../mmo/economyManager';
 import { mountControlsLegend, type ControlsLegendController } from '../ui/controlsLegend';
 import { openEncounterModal } from '../ui/encounterModal';
 import { classifyLocationKind, openLocationScreen } from '../ui/locationScreenModal';
@@ -59,6 +63,10 @@ export class GameEngine {
   private readonly playerController = new PlayerController();
   private readonly interactionScanner = new InteractionScanner();
   private readonly verbRegistry = new VerbRegistry();
+  public readonly mmoClient: MmoReplicationClient;
+  public readonly zoneManager = new ZoneManager();
+  public readonly communityManager = new CommunityManager();
+  public readonly economyManager = new EconomyManager();
   private readonly combatVfx: CombatVfxManager;
   private readonly minimap: MinimapRadarController;
   private readonly controlsLegend: ControlsLegendController;
@@ -107,6 +115,7 @@ export class GameEngine {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#070a18');
+    this.mmoClient = new MmoReplicationClient(this.player.id);
     this.verbRegistry.register({
       id: 'world.touch',
       verb: 'touch',
@@ -358,6 +367,10 @@ export class GameEngine {
       });
 
       const pw = this.playerController.world;
+      const zoneUpdate = this.zoneManager.updateDepth(pw.y);
+      if (zoneUpdate.changed) {
+        this.mmoClient.setZone(zoneUpdate.zoneId);
+      }
       const nearestTarget = this.entityManager.getNearestEncounter(pw, 24);
       if (nearestTarget) {
         const dx = nearestTarget.worldCoordinates.x - pw.x;
