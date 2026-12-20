@@ -31,6 +31,7 @@ import { MmoReplicationClient } from '../mmo/mmoClient';
 import { ZoneManager } from '../mmo/zoneManager';
 import { CommunityManager } from '../mmo/communityManager';
 import { EconomyManager } from '../mmo/economyManager';
+import { MmorpgCoreSystems } from '../mmo/mmorpgCoreSystems';
 import { mountControlsLegend, type ControlsLegendController } from '../ui/controlsLegend';
 import { openEncounterModal } from '../ui/encounterModal';
 import { classifyLocationKind, openLocationScreen } from '../ui/locationScreenModal';
@@ -67,6 +68,7 @@ export class GameEngine {
   public readonly zoneManager = new ZoneManager();
   public readonly communityManager = new CommunityManager();
   public readonly economyManager = new EconomyManager();
+  public readonly mmoSystems = new MmorpgCoreSystems();
   private readonly combatVfx: CombatVfxManager;
   private readonly minimap: MinimapRadarController;
   private readonly controlsLegend: ControlsLegendController;
