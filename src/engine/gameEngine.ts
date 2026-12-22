@@ -666,6 +666,11 @@ export class GameEngine {
       this.toggleDisembark();
     } else if (key === 'v') {
       this.cycleViewMode();
+    } else if (key === 'i') {
+      const submerged = this.playerController.toggleSubmersible();
+      this.callbacks.onStatusChanged?.(
+        submerged ? '🌊 Submersible Mode: Diving to Submerged City (-10.5m)' : '⛵ Surface Mode: Rising to Ocean Surface'
+      );
     }
   };
 
@@ -704,12 +709,13 @@ export class GameEngine {
 
   private applyViewMode(mode: ViewMode): ViewMode {
     const isCameraAr = mode === 'camera';
+    const isTransparentBg = isCameraAr || mode === 'map' || mode === 'chase';
     const isFirstPerson = mode === 'fps' || isCameraAr;
     this.playerMesh.visible = !isFirstPerson;
-    this.skyDome.visible = !isCameraAr;
+    this.skyDome.visible = !isCameraAr && mode !== 'map';
     this.animeWater.mesh.visible = !isCameraAr;
-    this.scene.background = isCameraAr ? null : new THREE.Color('#070a18');
-    this.renderer.setClearColor(0x000000, isCameraAr ? 0 : 1);
+    this.scene.background = isTransparentBg ? null : new THREE.Color('#070a18');
+    this.renderer.setClearColor(0x000000, isTransparentBg ? 0 : 1);
 
     this.animeWater.uniforms.uOpacity.value = mode === 'map' ? 0.06 : 0.12;
 

@@ -236,9 +236,17 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
       stopCamera();
     }
 
-    map2dEl.style.display = mode === '2dmap' ? 'block' : 'none';
-    if (mode === '2dmap') {
+    const show2dOverlay = mode === '2dmap' || mode === 'chase' || mode === 'map';
+    map2dEl.style.display = show2dOverlay ? 'block' : 'none';
+    map2dEl.style.background = mode === '2dmap' ? '#0b1320' : 'transparent';
+    map2dEl.style.opacity = mode === '2dmap' ? '1' : mode === 'map' ? '0.68' : '0.45';
+    map2dEl.style.pointerEvents = mode === '2dmap' ? 'auto' : 'none';
+    mapControlsEl.style.display = mode === '2dmap' ? 'flex' : 'none';
+    mapCoordsBadge.style.display = mode === '2dmap' ? 'block' : 'none';
+    mapMarkerEl.style.display = mode === '2dmap' ? 'block' : 'none';
+    if (show2dOverlay) {
       render2dMap(lat, lng, headingRad);
+      render2dPins(lat, lng);
     }
 
     streetEl.style.display = mode === 'streetview' ? 'block' : 'none';
@@ -251,7 +259,8 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
     lastLat = lat;
     lastLng = lng;
     lastHeadingRad = headingRad;
-    if (activeMode === '2dmap') {
+    const show2dOverlay = activeMode === '2dmap' || activeMode === 'chase' || activeMode === 'map';
+    if (show2dOverlay) {
       render2dMap(lat, lng, headingRad);
       render2dPins(lat, lng);
     } else if (activeMode === 'streetview') {
@@ -264,7 +273,8 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
     updatePosition,
     updateMarkers: (markers) => {
       latestMarkers = markers;
-      if (activeMode === '2dmap') {
+      const show2dOverlay = activeMode === '2dmap' || activeMode === 'chase' || activeMode === 'map';
+      if (show2dOverlay) {
         render2dPins(lastLat, lastLng);
       }
     },

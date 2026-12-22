@@ -41,6 +41,7 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
     uniforms,
     transparent: true,
     depthWrite: false,
+    side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       uniform float uTime;
       varying vec3 vWorldPos;

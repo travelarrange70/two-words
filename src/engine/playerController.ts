@@ -78,6 +78,19 @@ export class PlayerController {
     return 'ship';
   }
 
+  toggleSubmersible(): boolean {
+    this.verticalVelocity = 0;
+    this.pitch = 0;
+    if (this.world.y > -2) {
+      this.world.y = -10.5;
+      this.wasUnderwater = true;
+      return true;
+    }
+    this.world.y = 0;
+    this.wasUnderwater = false;
+    return false;
+  }
+
   triggerDash(): boolean {
     if (this.dashCooldown > 0) return false;
     return this.abilitySystem.tryActivate('wind.dash', { actorId: 'player' });
@@ -133,7 +146,7 @@ export class PlayerController {
     const strafeInput =
       (keysPressed.has('x') ? 1 : 0) - (keysPressed.has('z') ? 1 : 0);
     const pitchInput =
-      (keysPressed.has('i') ? 1 : 0) - (keysPressed.has('k') ? 1 : 0);
+      (keysPressed.has('o') ? 1 : 0) - (keysPressed.has('k') ? 1 : 0);
     const rollInput =
       (keysPressed.has('j') ? 1 : 0) - (keysPressed.has('l') ? 1 : 0);
     const verticalInput =
@@ -238,18 +251,20 @@ export class PlayerController {
     const isFirstPerson = this.viewMode === 'fps' || this.viewMode === 'camera';
     const camDist = this.dashTimer > 0 ? 20 : 18;
     const baseY = this.world.y;
+    const isSubmerged = baseY < -0.5;
+    const chaseCamHeight = isSubmerged ? baseY + 3.5 : baseY + 11.5;
     const targetCamPos =
       this.viewMode === 'map'
         ? new THREE.Vector3(this.world.x, baseY + 46, this.world.z + 12)
         : isFirstPerson
           ? new THREE.Vector3(
               this.world.x - Math.sin(this.heading) * 0.6,
-              baseY + 2.8,
+              baseY + (isSubmerged ? 1.6 : 2.8),
               this.world.z - Math.cos(this.heading) * 0.6
             )
           : new THREE.Vector3(
               this.world.x + Math.sin(this.heading) * camDist * Math.cos(this.pitch * 0.5),
-              baseY + 11.5 - Math.sin(this.pitch) * 8,
+              chaseCamHeight - Math.sin(this.pitch) * 8,
               this.world.z + Math.cos(this.heading) * camDist * Math.cos(this.pitch * 0.5)
             );
 
