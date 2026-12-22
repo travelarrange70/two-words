@@ -432,6 +432,19 @@ export class GameEngine {
       this.hemiLight.intensity = 0.45 + cycle * 0.75;
 
       this.playerController.updateCamera(this.camera);
+
+      // Underwater camera fog/lighting transition below water Y-level (AGENTS.md UNIT 2)
+      const isCameraUnderwater = this.camera.position.y < -0.15;
+      if (isCameraUnderwater) {
+        if (!(this.scene.fog instanceof THREE.FogExp2)) {
+          this.scene.fog = new THREE.FogExp2('#082f49', 0.018);
+        }
+        this.scene.fog.color.set('#082f49');
+        this.hemiLight.intensity = 0.55 + cycle * 0.25;
+      } else if (this.scene.fog !== null) {
+        this.scene.fog = null;
+      }
+
       this.worldProps.update(elapsed);
       this.seaShrine.update(elapsed);
       this.lighthouse.update(elapsed);

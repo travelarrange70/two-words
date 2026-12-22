@@ -1,6 +1,12 @@
 # MIRROR_STATE.md — TwoWords Persistent Reflection
 
-## Last Cycle: 2026-12-19
+## Last Cycle: 2026-12-21
+- **What Changed:**
+  - Added underwater camera fog (`FogExp2('#082f49', 0.018)`) and lighting transition below water Y-level (`camera.position.y < -0.15`) in `src/engine/gameEngine.ts` (`AGENTS.md` UNIT 2), restoring `scene.fog = null` above water.
+  - Committed audit/repair cleanup (`audit/repo-cleanup-2026`), removed orphan gitlink, fixed `Configure-AntigravityMCP.ps1`, added `mirror-loop.ps1`, and committed Submersible Mode + double-sided water + transparent 2D map overlay.
+- **Verification:** `npm run check` (PASS, exit 0), `npm test` (PASS, 4/4).
+
+## Previous Cycle: 2026-12-19
 - **What Changed:**
   - Implemented 16-DoF underwater movement (`playerController.ts`), 4-act real-world storyline & relics (`storyline.ts`, `entityManager.ts`), 6-layer modular architecture (`src/core/`, `src/abilities/`, `src/state/`, `src/input/`, `src/components/`, `src/plugins/`, `src/verbs/`), MMO modules (`src/mmo/`), and Unity 3D AR parity scripts (`GeoLocationAnchor.cs`, `UnitySubmergedWorldParity.cs`).
   - Added `scripts/verify-twowords.ps1` and appended The Mirror Protocol to `CLAUDE.md`.
