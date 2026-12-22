@@ -25,6 +25,8 @@ export class TwoWordsQuestHud {
   private questListEl!: HTMLUListElement;
   private mutationBarEl!: HTMLDivElement;
   private comboBadgeEl!: HTMLSpanElement;
+  private depthBannerEl!: HTMLDivElement;
+  private lastDepthZoneKey = '';
   private comboCount = 0;
   private comboExpiresAt = 0;
   private onWordsChanged?: (wordA: string, wordB: string) => void;
@@ -93,6 +95,7 @@ export class TwoWordsQuestHud {
         <input id="tw-word-b" type="text" value="${wordB}" aria-label="Second word"
           style="flex:1;min-width:0;padding:5px 8px;border-radius:6px;border:1px solid #1D8A99;background:#0a2e38;color:#FFF3E0;font-size:12px;font-weight:600;" />
       </div>
+      <div id="tw-depth-banner" aria-live="polite" style="font-size:11px;font-weight:600;color:#e0f2fe;background:rgba(8,47,73,0.65);border:1px solid rgba(56,189,248,0.4);border-radius:6px;padding:4px 8px;margin-bottom:8px;">⛵ Surface Horizon · Act I</div>
       <ul id="tw-quest-list" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;"></ul>
       <div id="tw-mutation-bar" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;"></div>
     `;
@@ -102,6 +105,7 @@ export class TwoWordsQuestHud {
     this.questListEl = this.root.querySelector('#tw-quest-list') as HTMLUListElement;
     this.mutationBarEl = this.root.querySelector('#tw-mutation-bar') as HTMLDivElement;
     this.comboBadgeEl = this.root.querySelector('#tw-combo-badge') as HTMLSpanElement;
+    this.depthBannerEl = this.root.querySelector('#tw-depth-banner') as HTMLDivElement;
 
     const emit = () => {
       const a = this.wordAInput.value.trim() || 'ocean';
@@ -234,6 +238,30 @@ export class TwoWordsQuestHud {
         void this.fetchAndUpdateQuests(a, b);
       });
     });
+  }
+
+  setDepthZone(depthY: number): void {
+    if (!this.depthBannerEl) return;
+    let key: string;
+    let text: string;
+    let border: string;
+    if (depthY < -8) {
+      key = 'abyss';
+      text = `🌊 Submerged City (${depthY.toFixed(1)}m) · Press I to ascend`;
+      border = 'rgba(34,211,238,0.75)';
+    } else if (depthY < -0.5) {
+      key = 'dive';
+      text = `🤿 Twilight Descent (${depthY.toFixed(1)}m) · U Ascend / Q Dive`;
+      border = 'rgba(56,189,248,0.6)';
+    } else {
+      key = 'surface';
+      text = '⛵ Surface Horizon · Press I to dive';
+      border = 'rgba(56,189,248,0.4)';
+    }
+    if (key === this.lastDepthZoneKey && key === 'surface') return;
+    this.lastDepthZoneKey = key;
+    this.depthBannerEl.textContent = text;
+    this.depthBannerEl.style.borderColor = border;
   }
 
   dispose(): void {

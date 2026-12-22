@@ -255,5 +255,34 @@ export const ANIME_CHARACTERS: AnimeCharacterPreset[] = [
     stats: { hp: 100, maxHp: 100, attackPower: 26, defenseRating: 16, sailingSpeedKnots: 21, stealthBonus: 18 },
     loadout: { primaryWeapon: 'Pulse Carbine', secondaryWeapon: 'Grapple Hook', hullArmor: 'Stealth Carbon', figurehead: 'Amber Beacon', sailEmblem: 'neutral' },
     portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bgKe" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#78350f"/></linearGradient><linearGradient id="jkKe" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f4c95d"/><stop offset="100%" stop-color="#b45309"/></linearGradient></defs><rect width="120" height="120" rx="14" fill="url(#bgKe)"/><path d="M20 120 C24 88, 96 88, 100 120 Z" fill="url(#jkKe)"/><path d="M46 92 L60 105 L74 92" fill="none" stroke="#fef3c7" stroke-width="2"/><rect x="52" y="76" width="16" height="16" rx="4" fill="#fdba74"/><ellipse cx="60" cy="56" rx="21" ry="25" fill="#fed7aa"/><path d="M31 52 Q39 18 60 21 Q81 18 89 52 L85 70 Q60 44 35 70 Z" fill="#451a03"/><path d="M42 30 Q60 24 78 30" fill="none" stroke="#92400e" stroke-width="1.5" opacity="0.6"/><ellipse cx="51" cy="57" rx="3.8" ry="4.4" fill="#0f172a"/><ellipse cx="69" cy="57" rx="3.8" ry="4.4" fill="#0f172a"/><circle cx="52.2" cy="55.5" r="1.3" fill="#ffffff"/><circle cx="70.2" cy="55.5" r="1.3" fill="#ffffff"/><path d="M54 70 Q60 73 66 70" fill="none" stroke="#9a3412" stroke-width="2.2" stroke-linecap="round"/></svg>`
+  },
+  {
+    id: 'sora_mizuki',
+    name: 'Sora Mizuki',
+    title: 'Abyssal Cartographer',
+    faction: 'royal_armada',
+    factionLabel: 'Royal Armada',
+    shipClass: 'corsair_frigate',
+    shipLabel: 'Survey Sub-Frigate',
+    accentHex: '#22d3ee',
+    secondaryHex: '#f97316',
+    signatureAbility: 'Bathymetric Pulse',
+    bio: 'Deep-sea cartographer mapping submerged ruins and ancient harbor beacons beneath the tide.',
+    stats: {
+      hp: 115,
+      maxHp: 115,
+      attackPower: 29,
+      defenseRating: 18,
+      sailingSpeedKnots: 17,
+      stealthBonus: 14
+    },
+    loadout: {
+      primaryWeapon: 'Sonar Harpoons',
+      secondaryWeapon: 'Flare Buoy',
+      hullArmor: 'Pressure-Sealed Brass',
+      figurehead: 'Astrolabe Compass',
+      sailEmblem: 'royal_armada'
+    },
+    portraitSvg: `<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bg-sora" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#082f49"/><stop offset="100%" stop-color="#22d3ee"/></linearGradient></defs><rect width="120" height="120" rx="14" fill="url(#bg-sora)"/><path d="M20 120 C24 86, 96 86, 100 120 Z" fill="#0f172a"/><path d="M40 92 L60 110 L80 92" fill="#f97316" stroke="#22d3ee" stroke-width="2"/><ellipse cx="60" cy="56" rx="21" ry="25" fill="#ffedd5"/><path d="M32 52 Q36 18 60 20 Q84 18 88 52 L90 74 Q74 44 60 40 Q46 44 30 74 Z" fill="#0e7490"/><rect x="38" y="34" width="44" height="10" rx="5" fill="#0f172a" stroke="#facc15" stroke-width="2"/><circle cx="50" cy="39" r="3" fill="#22d3ee"/><circle cx="70" cy="39" r="3" fill="#22d3ee"/><circle cx="51" cy="57" r="4" fill="#0f172a"/><circle cx="69" cy="57" r="4" fill="#0f172a"/><circle cx="52.2" cy="55.5" r="1.4" fill="#fff"/><circle cx="70.2" cy="55.5" r="1.4" fill="#fff"/><path d="M54 70 Q60 74 66 70" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/></svg>`
   }
 ];

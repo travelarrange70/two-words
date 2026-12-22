@@ -15,6 +15,7 @@ export type ActionId =
   | 'ability.cannon'
   | 'world.interact'
   | 'player.disembark'
+  | 'player.toggleSubmersible'
   | 'camera.cycleView'
   | 'audio.toggleAmbient'
   | 'world.shiftTime'
@@ -40,8 +41,9 @@ const DEFAULT_KEY_BINDINGS: Record<string, ActionId[]> = {
   q: ['move.dive'],
   c: ['move.dive'],
   pagedown: ['move.dive'],
-  i: ['move.pitchDown'],
-  k: ['move.pitchUp'],
+  i: ['player.toggleSubmersible'],
+  o: ['move.pitchUp'],
+  k: ['move.pitchDown'],
   j: ['move.rollLeft'],
   l: ['move.rollRight'],
   ' ': ['ability.dash'],
