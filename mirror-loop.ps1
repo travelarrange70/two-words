@@ -1,7 +1,7 @@
-<#
+﻿<#
 .SYNOPSIS
     Bounded Claude critique-and-fix loop + draft-looped mirror runner with SHA256-locked
-    CLAUDE.md and MASTER_MIRROR.md (default), test gates, diff logging, git revert, and hard cap.
+    CLAUDE.md and mirror-rubric.md, test gates, diff logging, git revert, and hard cap.
 #>
 [CmdletBinding()]
 param(
@@ -25,7 +25,7 @@ param(
     [string]$ProtectedFile = "CLAUDE.md",
 
     [Parameter(Mandatory = $false)]
-    [string]$RubricFile = "MASTER_MIRROR.md",
+    [string]$RubricFile = "mirror-rubric.md",
 
     [Parameter(Mandatory = $false)]
     [string]$DraftMirrorFile = "MIRROR_DRAFT.md",
@@ -105,7 +105,6 @@ function Invoke-TestGate {
     }
 }
 
-# Build SHA256 lock map for human-owned files (CLAUDE.md + MASTER_MIRROR.md by default)
 $protectedLocks = @{}
 foreach ($lockTarget in @($ProtectedFile, $RubricFile)) {
     if (-not [string]::IsNullOrWhiteSpace($lockTarget) -and (Test-Path $lockTarget)) {
@@ -177,12 +176,12 @@ Rules:
 
         $draftPrompt = @"
 You are running a bounded DRAFT-LOOPED MIRROR pass ($d of $Loops) for iteration $Iteration.
-Score and tighten the current changes against the locked constitution ($RubricFile) and mirror rules.
+Score and tighten the current changes against the locked rubric and mirror rules.
 Do NOT modify $ProtectedFile or $RubricFile.
 Target scope: $targetHint
 If the draft is already clean and minimal, output EXACTLY: DRAFT_READY
 
-LOCKED CONSTITUTION & RUBRIC ($RubricFile):
+LOCKED RUBRIC ($RubricFile):
 $RubricBody
 
 MIRROR FILE ($MirrorFile):
@@ -214,7 +213,7 @@ $((& git diff 2>&1 | Out-String))
     return $true
 }
 
-Write-Log "Starting mirror-loop (runId=$runId, maxIterations=$MaxIterations, draftLoops=$DraftLoops, rubric=$RubricFile)" "Green"
+Write-Log "Starting mirror-loop (runId=$runId, maxIterations=$MaxIterations, draftLoops=$DraftLoops)" "Green"
 
 $baselineFile = Join-Path $LogDir "run-$runId-baseline-test.log"
 $lastTest = Invoke-TestGate -Command $TestCommand -OutputFile $baselineFile
@@ -224,17 +223,15 @@ for ($i = 1; $i -le $MaxIterations; $i++) {
     Write-Log "===== Iteration $i / $MaxIterations =====" "Magenta"
     $checkpoint = (& git rev-parse HEAD).Trim()
 
-    # --- PASS A: CRITIC (read-only, MASTER_MIRROR.md injected) ---
     $testTail = $lastTest.Output.Substring([Math]::Max(0, $lastTest.Output.Length - 2500))
     $criticPrompt = @"
 You are the CRITIC pass (Iteration $i of $MaxIterations).
 DO NOT modify any files.
-Evaluate the repo, $StateFile, $TasksFile, and the latest test output strictly against the LOCKED CONSTITUTION & RUBRIC ($RubricFile) below.
-Apply the Reference-First Upgrade Rule where relevant.
+Evaluate the repo, $StateFile, $TasksFile, and the latest test output strictly against the LOCKED RUBRIC below.
 Output using the rubric's Critic Output Format (VERDICT, FAILED_GATES, ONE_FIX, TARGET_FILES).
 If all gates pass and no tasks remain, include MIRROR_DONE.
 
-LOCKED CONSTITUTION & RUBRIC ($RubricFile):
+LOCKED RUBRIC ($RubricFile):
 $rubricText
 
 Latest test gate exit code: $($lastTest.ExitCode)
@@ -317,5 +314,3 @@ $criticPlan
         }
     }
 }
-
-Write-Log "mirror-loop finished. Summary log: $summaryLog" "Green"
