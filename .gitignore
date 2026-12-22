@@ -100,3 +100,13 @@ TwoWords/
 
 # Runtime player save state
 server/player_save.json
+
+# Audit/recovery backups, logs & Python caches
+.agent_backups/
+*.log
+.tunnel/*.log
+.pytest_cache/
+__pycache__/
+*.pyc
+UNFINISHED_AUDIT_DUMP.md
+# MIRROR_STATE.md
