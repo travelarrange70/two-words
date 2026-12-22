@@ -81,6 +81,7 @@ export class PlayerController {
   toggleSubmersible(): boolean {
     this.verticalVelocity = 0;
     this.pitch = 0;
+    this.roll = 0;
     if (this.world.y > -2) {
       this.world.y = -10.5;
       this.wasUnderwater = true;
@@ -252,7 +253,7 @@ export class PlayerController {
     const camDist = this.dashTimer > 0 ? 20 : 18;
     const baseY = this.world.y;
     const isSubmerged = baseY < -0.5;
-    const chaseCamHeight = isSubmerged ? baseY + 3.5 : baseY + 11.5;
+    const chaseCamHeight = isSubmerged ? baseY + 4.5 : baseY + 11.5;
     const targetCamPos =
       this.viewMode === 'map'
         ? new THREE.Vector3(this.world.x, baseY + 46, this.world.z + 12)
@@ -268,7 +269,10 @@ export class PlayerController {
               this.world.z + Math.cos(this.heading) * camDist * Math.cos(this.pitch * 0.5)
             );
 
-    camera.position.lerp(targetCamPos, isFirstPerson ? 0.35 : 0.08);
+    camera.position.lerp(targetCamPos, isFirstPerson ? 0.35 : 0.14);
+    if (Math.abs(camera.position.y) < 0.25) {
+      camera.position.y = isSubmerged ? -0.35 : 0.35;
+    }
     if (isFirstPerson) {
       camera.lookAt(
         this.world.x - Math.sin(this.heading) * 20 * Math.cos(this.pitch),

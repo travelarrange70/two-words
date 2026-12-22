@@ -434,10 +434,10 @@ export class GameEngine {
       this.playerController.updateCamera(this.camera);
 
       // Underwater camera fog/lighting transition below water Y-level (AGENTS.md UNIT 2)
-      const isCameraUnderwater = this.camera.position.y < -0.15;
-      if (isCameraUnderwater) {
+      const isCameraUnderwater = this.camera.position.y < -0.5;
+      if (isCameraUnderwater && this.playerController.viewMode !== 'camera') {
         if (!(this.scene.fog instanceof THREE.FogExp2)) {
-          this.scene.fog = new THREE.FogExp2('#082f49', 0.018);
+          this.scene.fog = new THREE.FogExp2('#082f49', 0.015);
         }
         this.scene.fog.color.set('#082f49');
         this.hemiLight.intensity = 0.55 + cycle * 0.25;
@@ -722,7 +722,7 @@ export class GameEngine {
 
   private applyViewMode(mode: ViewMode): ViewMode {
     const isCameraAr = mode === 'camera';
-    const isTransparentBg = isCameraAr || mode === 'map' || mode === 'chase';
+    const isTransparentBg = isCameraAr || mode === 'map';
     const isFirstPerson = mode === 'fps' || isCameraAr;
     this.playerMesh.visible = !isFirstPerson;
     this.skyDome.visible = !isCameraAr && mode !== 'map';
