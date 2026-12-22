@@ -1,4 +1,4 @@
-`1rt# Antigravity IDE Permission & MCP Auto-Configuration Script for PowerShell
+# Antigravity IDE Permission & MCP Auto-Configuration Script for PowerShell
 
 $ErrorActionPreference = "Stop"
 
