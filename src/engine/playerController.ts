@@ -236,16 +236,21 @@ export class PlayerController {
     }
 
     const waveY = getAnimeWaveHeight(this.world.x, this.world.z, elapsed);
-    const shipY = Math.abs(this.world.y) > 0.05 ? this.world.y : waveY;
+    const submersion = THREE.MathUtils.clamp(-this.world.y / 1.5, 0, 1);
+    const surfaceFactor = 1 - submersion;
+    const targetShipY = this.world.y + waveY * surfaceFactor;
+    const shipY = Number.isFinite(targetShipY) ? targetShipY : 0;
     playerMesh.position.set(this.world.x, shipY, this.world.z);
     playerMesh.rotation.y = this.heading;
     playerMesh.rotation.z = THREE.MathUtils.lerp(
       playerMesh.rotation.z,
-      turnInput * 0.16 + this.roll + Math.sin(elapsed * 1.4) * 0.04,
+      turnInput * 0.16 + this.roll + Math.sin(elapsed * 1.4) * 0.04 * surfaceFactor,
       0.12
     );
     playerMesh.rotation.x =
-      this.pitch * 0.45 + Math.cos(elapsed * 1.1) * 0.035 - (this.dashTimer > 0 ? 0.08 : 0);
+      this.pitch * 0.45 +
+      Math.cos(elapsed * 1.1) * 0.035 * surfaceFactor -
+      (this.dashTimer > 0 ? 0.08 : 0);
   }
 
   updateCamera(camera: THREE.PerspectiveCamera): void {
