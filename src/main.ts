@@ -258,6 +258,9 @@ mountPlayerSetup(appRoot, (profile) => {
     },
     onDisembarkChanged: (mode) => {
       activeHud?.setDisembarkMode?.(mode);
+    },
+    onDepthChanged: (depthY) => {
+      activeQuestHud?.setDepthZone(depthY);
     }
   });
   activeEngine.start();

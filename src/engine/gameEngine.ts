@@ -43,6 +43,7 @@ export interface EngineCallbacks {
   onStatusChanged?: (statusText: string) => void;
   onViewModeChanged?: (mode: ViewMode) => void;
   onDisembarkChanged?: (mode: 'ship' | 'foot') => void;
+  onDepthChanged?: (depthY: number) => void;
 }
 
 /**
@@ -432,6 +433,7 @@ export class GameEngine {
       this.hemiLight.intensity = 0.45 + cycle * 0.75;
 
       this.playerController.updateCamera(this.camera);
+      this.callbacks.onDepthChanged?.(pw.y);
 
       // Underwater camera fog/lighting transition below water Y-level (AGENTS.md UNIT 2)
       const isCameraUnderwater = this.camera.position.y < -0.5;
