@@ -31,6 +31,9 @@ public class UnitySubmergedWorldParity : MonoBehaviour
     private Transform _root;
     private readonly List<GameObject> _spawnedObjects = new List<GameObject>();
 
+    /// <summary>Live buildings from SubmergedCityFetcher; null until the first successful re-query.</summary>
+    private SubmergedBuildingTable.Building[] _runtimeBuildings;
+
     private void Start()
     {
         BuildSubmergedParityWorld();
@@ -38,6 +41,28 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         {
             GeoLocationAnchor.Instance.OnOriginShifted += (_, _, _) => BuildSubmergedParityWorld();
         }
+
+        // Re-query the backend around the locked anchor and swap the generated snapshot for
+        // live data. The fetcher keeps the static table as its fallback and never throws.
+        var fetcherObject = new GameObject("SubmergedCityFetcher");
+        fetcherObject.transform.SetParent(transform, false);
+        fetcherObject.AddComponent<SubmergedCityFetcher>();
+        SubmergedCityFetcher.BuildingsUpdated += SetRuntimeBuildings;
+    }
+
+    private void OnDestroy()
+    {
+        SubmergedCityFetcher.BuildingsUpdated -= SetRuntimeBuildings;
+    }
+
+    /// <summary>
+    /// Installs a runtime building list (from SubmergedCityFetcher) and rebuilds the world so
+    /// the submerged city follows live GPS data instead of the generated snapshot.
+    /// </summary>
+    public void SetRuntimeBuildings(SubmergedBuildingTable.Building[] buildings)
+    {
+        _runtimeBuildings = buildings;
+        BuildSubmergedParityWorld();
     }
 
     public void BuildSubmergedParityWorld()
@@ -118,6 +143,17 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         var bldgMat = new Material(Shader.Find("Standard"));
         bldgMat.color = buildingColor;
         bldgMat.enableInstancing = true;
+
+        if (_runtimeBuildings != null && _runtimeBuildings.Length > 0)
+        {
+            // Live data was requested around the current anchor, so it already matches it and
+            // the 600m dataset-distance guard does not apply.
+            foreach (var b in _runtimeBuildings)
+            {
+                CreateSubmergedBuilding(b, bldgMat);
+            }
+            return;
+        }
 
         if (SubmergedBuildingTable.Items.Length > 0)
         {

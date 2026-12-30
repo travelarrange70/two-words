@@ -6,6 +6,12 @@
   commercial/office footprint, GPS-anchored via `GeoCoordinateUtils.GPSToUnityPosition` with a
   centroid fallback when no anchor is locked. The procedural grid is now only a fallback.
   Gate: `node scripts/check-submerged-parity.cjs` (table <-> API data + formula parity).
+  Runtime re-query: `Assets/Scripts/SubmergedCityFetcher.cs` polls
+  `GET /api/buildings?lat&lon&radius=600` around the locked anchor (30 s per-key / 1 s global
+  throttle, 8 s request timeout) and swaps the snapshot for live results; the static table stays
+  the fallback on any failure. Verification so far: stubbed `dotnet build` 0 errors / 0 warnings and
+  the parity gate green. Editor execution of the fetcher is NOT run — there is no Unity Editor binary
+  on this machine (`/c/Users/x/AppData/Local/Unity/bin/unity` is a CLI wrapper, no Editor under hub/Editor).
 - **Fleet event -> POI mapping (2026-12-30):** `BackendNetworkManager` now parses `GET /api/fleet/events`
   (which returns `lat`/`lng`) into `FleetEventDto` and maps it to `POIData` (`latitude`/`longitude`)
   via `MapFleetEventsToPOIs`, skipping untitled events and synthesizing ids. The previous code
