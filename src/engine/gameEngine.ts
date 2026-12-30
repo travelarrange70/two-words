@@ -89,6 +89,7 @@ export class GameEngine {
   private readonly workSkyColor = new THREE.Color();
   private readonly workZenithColor = new THREE.Color();
   private readonly workHorizonColor = new THREE.Color();
+  private readonly deepWaterColor = new THREE.Color('#04243a');
   private hitstopFrames = 0;
   private timeOfDayOffset = 0;
   private reducedMotion =
@@ -366,7 +367,6 @@ export class GameEngine {
           this.renderer.render(this.scene, this.camera);
         } else {
           this.composer.render();
-          this.outlineEffect.renderOutline(this.scene, this.camera);
         }
         return;
       }
@@ -377,7 +377,7 @@ export class GameEngine {
       this.playerController.update(dt, elapsed, this.keysPressed, this.playerMesh, this.avatarMesh, (geo) => {
         this.player.geoCoordinates = geo;
         this.viewModeLayers.updatePosition(geo.latitude, geo.longitude, this.playerController.heading);
-      });
+      }, this.gps.getOrigin());
 
       const pw = this.playerController.world;
       const zoneUpdate = this.zoneManager.updateDepth(pw.y);
@@ -433,6 +433,7 @@ export class GameEngine {
       this.skyDomeHandle.uniforms.uSunDir.value.set(0.45, -0.15 + cycle * 0.9, 0.35).normalize();
       this.skyDomeHandle.uniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
       this.animeWater.uniforms.uSunDir.value.copy(this.skyDomeHandle.uniforms.uSunDir.value);
+      this.animeWater.uniforms.uHorizonColor.value.copy(this.workHorizonColor);
 
       if (this.scene.background instanceof THREE.Color) {
         this.scene.background.copy(this.workSkyColor);
@@ -459,17 +460,19 @@ export class GameEngine {
           submergedCanopyOpacity,
           underwaterBlend
         );
+        this.skyDomeHandle.uniforms.uUnderwaterBlend.value = underwaterBlend;
+      } else {
+        this.skyDomeHandle.uniforms.uUnderwaterBlend.value = 0;
       }
 
       if (underwaterBlend > 0.01 && !isCameraAr) {
-        const deepWaterColor = new THREE.Color('#04243a');
         if (!(this.scene.fog instanceof THREE.FogExp2)) {
           this.scene.fog = new THREE.FogExp2('#04243a', 0.0);
         }
-        this.scene.fog.color.copy(this.workSkyColor).lerp(deepWaterColor, underwaterBlend);
-        this.scene.fog.density = THREE.MathUtils.lerp(0.0, 0.022, underwaterBlend);
+        this.scene.fog.color.copy(this.workSkyColor).lerp(this.deepWaterColor, underwaterBlend);
+        this.scene.fog.density = THREE.MathUtils.lerp(0.0, 0.016, underwaterBlend);
         if (this.scene.background instanceof THREE.Color) {
-          this.scene.background.lerp(deepWaterColor, underwaterBlend);
+          this.scene.background.lerp(this.deepWaterColor, underwaterBlend);
         }
         const surfaceHemi = 0.45 + cycle * 0.75;
         const underwaterHemi = 0.55 + cycle * 0.25;
@@ -540,9 +543,8 @@ export class GameEngine {
         }
         audioSfx.playLoot();
         this.callbacks.onDoubloonsChanged?.(this.player.doubloons, item);
-        if (!this.activeLocationOpen && (item.itemType === 'ancient_relic' || item.rarity === 'rare')) {
-          this.openVenueScreen(item, item.valueDoubloons);
-        }
+        // Item/doubloon pickups stay in-world without opening slots/venue modals
+        this.spawnPlayerPopup(`+${item.valueDoubloons}🪙`, '#fde047');
       }
 
       if (!this.reducedMotion && this.playerController.mode === 'ship' && (this.playerController.dashTimer > 0 || Math.random() < 0.15)) {
@@ -562,7 +564,6 @@ export class GameEngine {
         this.renderer.render(this.scene, this.camera);
       } else {
         this.composer.render();
-        this.outlineEffect.renderOutline(this.scene, this.camera);
       }
     });
   }
@@ -755,11 +756,13 @@ export class GameEngine {
 
   private applyViewMode(mode: ViewMode): ViewMode {
     const isCameraAr = mode === 'camera';
-    const isTransparentBg = isCameraAr || mode === 'map';
+    const isDomOverlayMode = mode === '2dmap' || mode === 'streetview';
+    const isTransparentBg = isCameraAr || mode === 'map' || isDomOverlayMode;
     const isFirstPerson = mode === 'fps' || isCameraAr;
+    this.renderer.domElement.style.visibility = isDomOverlayMode ? 'hidden' : 'visible';
     this.playerMesh.visible = !isFirstPerson;
-    this.skyDome.visible = !isCameraAr && mode !== 'map';
-    this.animeWater.mesh.visible = !isCameraAr;
+    this.skyDome.visible = !isCameraAr && mode !== 'map' && !isDomOverlayMode;
+    this.animeWater.mesh.visible = !isCameraAr && !isDomOverlayMode;
     this.scene.background = isTransparentBg ? null : new THREE.Color('#070a18');
     this.renderer.setClearColor(0x000000, isTransparentBg ? 0 : 1);
 

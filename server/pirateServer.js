@@ -33,7 +33,23 @@ if (!process.env.STRIPE_SECRET_KEY) {
 }
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
-app.use(cors());
+const ALLOWED_ORIGINS = new Set([
+  'http://localhost:3001',
+  'https://localhost:3443',
+  'http://localhost:5173',
+  'https://localhost:5173',
+  'http://127.0.0.1:3001',
+  'http://127.0.0.1:5173',
+]);
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin || ALLOWED_ORIGINS.has(origin) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      return cb(null, true);
+    }
+    return cb(new Error('CORS origin not allowed'));
+  },
+  credentials: true,
+}));
 app.use(express.json());
 
 // In-Memory Leaderboard with Default Pirate Crews
@@ -677,7 +693,7 @@ app.get('/api/payment/charges', async (req, res) => {
 
 // Serve frontend static files (built Vite dist/ first, then projectRoot fallback)
 app.use(express.static(path.join(projectRoot, 'dist')));
-app.use(express.static(projectRoot));
+// Removed express.static(projectRoot) for security (prevents exposing .env, saves, accounts.json)
 
 // ── WebSocket Real-Time Fleet Sync ────────────────────────────────────────
 const server = http.createServer(app);
@@ -838,6 +854,126 @@ wss.on('connection', (ws) => {
           lb.doubloons += (msg.doubloonsStolen || 0);
           lb.wins += 1;
         }
+        break;
+      }
+
+      case 'fleet_chat': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        const text = String(msg.text || '').slice(0, 280).trim();
+        if (!text) break;
+        broadcast({
+          type: 'fleet_chat',
+          fromId: playerId,
+          fromName: sender?.data?.name || 'Sailor',
+          text,
+          timestamp: Date.now()
+        });
+        break;
+      }
+
+      case 'fleet_emote': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        broadcast({
+          type: 'fleet_emote',
+          fromId: playerId,
+          fromName: sender?.data?.name || 'Sailor',
+          emote: String(msg.emote || '').slice(0, 32),
+          timestamp: Date.now()
+        });
+        break;
+      }
+
+      case 'fleet_beacon': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        broadcast({
+          type: 'fleet_beacon',
+          fromId: playerId,
+          fromName: sender?.data?.name || 'Sailor',
+          lat: Number(msg.lat) || 0,
+          lng: Number(msg.lng) || 0,
+          label: String(msg.label || 'Beacon').slice(0, 64),
+          timestamp: Date.now()
+        });
+        break;
+      }
+
+      case 'crew_invite': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        broadcast({
+          type: 'crew_invite',
+          fromId: playerId,
+          fromName: sender?.data?.name || 'Sailor',
+          crewName: String(msg.crewName || 'Crew').slice(0, 64),
+          timestamp: Date.now()
+        });
+        break;
+      }
+
+      case 'territory_capture': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        broadcast({
+          type: 'territory_capture',
+          fromId: playerId,
+          fromName: sender?.data?.name || 'Sailor',
+          nodeId: String(msg.nodeId || ''),
+          nodeName: String(msg.nodeName || '').slice(0, 80),
+          faction: String(msg.faction || sender?.data?.faction || 'Black Flag Corsairs'),
+          progress: Math.max(0, Math.min(100, Number(msg.progress) || 0)),
+          timestamp: Date.now()
+        });
+        break;
+      }
+
+      case 'fleet_whisper': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        const targetName = String(msg.targetName || '').trim().toLowerCase();
+        const text = String(msg.text || '').slice(0, 280).trim();
+        if (!targetName || !text) break;
+        for (const [, p] of connectedPlayers) {
+          if ((p.data?.name || '').toLowerCase() === targetName && p.ws?.readyState === 1) {
+            p.ws.send(JSON.stringify({
+              type: 'fleet_whisper',
+              fromId: playerId,
+              fromName: sender?.data?.name || 'Sailor',
+              targetName: p.data.name,
+              text,
+              timestamp: Date.now()
+            }));
+          }
+        }
+        break;
+      }
+
+      case 'duel_challenge': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        broadcast({
+          type: 'duel_challenge',
+          fromId: playerId,
+          fromName: sender?.data?.name || 'Sailor',
+          targetName: String(msg.targetName || '').slice(0, 64),
+          timestamp: Date.now()
+        });
+        break;
+      }
+
+      case 'raid_damage': {
+        if (!playerId) break;
+        const sender = connectedPlayers.get(playerId);
+        broadcast({
+          type: 'raid_damage',
+          fromId: playerId,
+          fromName: sender?.data?.name || 'Sailor',
+          bossName: String(msg.bossName || 'Sea Monster').slice(0, 80),
+          damage: Math.max(0, Math.min(10000, Number(msg.damage) || 0)),
+          timestamp: Date.now()
+        });
         break;
       }
 

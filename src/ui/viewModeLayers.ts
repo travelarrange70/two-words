@@ -262,7 +262,7 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
       stopCamera();
     }
 
-    const show2dOverlay = mode === '2dmap' || mode === 'chase' || mode === 'map';
+    const show2dOverlay = mode === '2dmap' || mode === 'map';
     map2dEl.style.display = show2dOverlay ? 'block' : 'none';
     map2dEl.style.background = mode === '2dmap' ? '#0b1320' : 'transparent';
     map2dEl.style.opacity = mode === '2dmap' ? '1' : mode === 'map' ? '0.68' : '0.45';
@@ -285,7 +285,7 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
     lastLat = lat;
     lastLng = lng;
     lastHeadingRad = headingRad;
-    const show2dOverlay = activeMode === '2dmap' || activeMode === 'chase' || activeMode === 'map';
+    const show2dOverlay = activeMode === '2dmap' || activeMode === 'map';
     if (show2dOverlay) {
       render2dMap(lat, lng, headingRad);
       render2dPins(lat, lng);
@@ -299,7 +299,7 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
     updatePosition,
     updateMarkers: (markers) => {
       latestMarkers = markers;
-      const show2dOverlay = activeMode === '2dmap' || activeMode === 'chase' || activeMode === 'map';
+      const show2dOverlay = activeMode === '2dmap' || activeMode === 'map';
       if (show2dOverlay) {
         render2dPins(lastLat, lastLng);
       }

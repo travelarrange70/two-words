@@ -1,3 +1,5 @@
+import { escapeHtml } from './htmlUtils';
+
 export interface MiniGamesController {
   open(initialTab?: 'slots' | 'chests' | 'dice'): void;
   grantFreeSpin(count?: number): void;
@@ -113,7 +115,7 @@ export function mountMiniGamesController(
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div>
           <div style="font-weight:800;font-size:15px;color:#fde047;">🎰 Pirate Bonus Games</div>
-          <div style="font-size:11px;color:#94a3b8;">🧭 ${twoWords} · 🪙 ${doubloons} · 🎟️ ${freeSpins} Free Spins</div>
+          <div style="font-size:11px;color:#94a3b8;">🧭 ${escapeHtml(twoWords)} · 🪙 ${doubloons} · 🎟️ ${freeSpins} Free Spins</div>
         </div>
         <button id="mg-close" type="button" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
       </div>

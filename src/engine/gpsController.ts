@@ -161,9 +161,11 @@ export class GPSController {
     this.state.errorMessage = null;
     this.state.lastFixTimestamp = now;
     // Persist first real GPS lock so reloads keep the screen anchored to player data.
-    this.geoLocked = true;
-    this.state.originPosition = { ...next };
-    this.persistOrigin();
+    if (!this.geoLocked) {
+      this.geoLocked = true;
+      this.state.originPosition = { ...next };
+      this.persistOrigin();
+    }
     this.emit();
   }
 

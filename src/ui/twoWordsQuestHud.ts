@@ -90,9 +90,9 @@ export class TwoWordsQuestHud {
         <span id="tw-combo-badge" aria-live="polite" style="font-size:11px;font-weight:700;color:#bae6fd;padding:2px 6px;border-radius:999px;">Live Quests</span>
       </div>
       <div style="display:flex;gap:6px;margin-bottom:10px;">
-        <input id="tw-word-a" type="text" value="${wordA}" aria-label="First word"
+        <input id="tw-word-a" type="text" value="${escapeHtml(wordA)}" aria-label="First word"
           style="flex:1;min-width:0;padding:5px 8px;border-radius:6px;border:1px solid #1D8A99;background:#0a2e38;color:#FFF3E0;font-size:12px;font-weight:600;" />
-        <input id="tw-word-b" type="text" value="${wordB}" aria-label="Second word"
+        <input id="tw-word-b" type="text" value="${escapeHtml(wordB)}" aria-label="Second word"
           style="flex:1;min-width:0;padding:5px 8px;border-radius:6px;border:1px solid #1D8A99;background:#0a2e38;color:#FFF3E0;font-size:12px;font-weight:600;" />
       </div>
       <div id="tw-depth-banner" aria-live="polite" style="font-size:11px;font-weight:600;color:#e0f2fe;background:rgba(8,47,73,0.65);border:1px solid rgba(56,189,248,0.4);border-radius:6px;padding:4px 8px;margin-bottom:8px;">⛵ Surface Horizon · Act I</div>

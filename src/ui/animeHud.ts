@@ -1,6 +1,7 @@
 import type { ItemEntity, PlayerProfile } from '../../types/gameEntities';
 import type { ViewMode } from '../engine/playerController';
 import { ANIME_CHARACTERS } from '../data/characters';
+import { escapeHtml } from './htmlUtils';
 
 export interface AnimeHudController {
   updateDoubloons: (doubloons: number, collected?: ItemEntity) => void;
@@ -179,10 +180,10 @@ export function mountAnimeHud(
   hud.id = 'tw-anime-hud';
   hud.innerHTML = `
     <div class="tw-hud-top">
-      <div class="tw-hud-card" style="--accent:${profile.teamColorHex}">
-        <div class="tw-hud-avatar">${preset.portraitUrl ? `<img src="${preset.portraitUrl}" alt="${preset.name}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />` : preset.portraitSvg}</div>
+      <div class="tw-hud-card" style="--accent:${escapeHtml(profile.teamColorHex)}">
+        <div class="tw-hud-avatar">${preset.portraitUrl ? `<img src="${preset.portraitUrl}" alt="${escapeHtml(preset.name)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block;" />` : preset.portraitSvg}</div>
         <div>
-          <div style="font-weight:800;font-size:0.86rem;line-height:1.1;">${profile.displayName} <span style="font-size:0.68rem;color:#94a3b8;">LV.${profile.level}</span></div>
+          <div style="font-weight:800;font-size:0.86rem;line-height:1.1;">${escapeHtml(profile.displayName)} <span style="font-size:0.68rem;color:#94a3b8;">LV.${profile.level}</span></div>
           <div class="tw-hud-hp-bar"><div class="tw-hud-hp-fill" style="width:${hpPct}%"></div></div>
         </div>
       </div>

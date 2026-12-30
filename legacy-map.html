@@ -6993,28 +6993,52 @@
       const ud = threeScene.userData || {};
 
       if (mode === 'realmap') {
-        // Daylight 3D Map: let MapLibre's bright daylight map & buildings show through!
-        if (threeGroundGroup) threeGroundGroup.visible = false;
-        if (threeBuildingsGroup) threeBuildingsGroup.visible = false;
-        if (typeof playerFlagshipMesh !== 'undefined' && playerFlagshipMesh) playerFlagshipMesh.visible = false;
-        if (skyDome) skyDome.visible = false;
+        // Daylight 3D Map: show bright sky dome, horizon, translucent anime water & real GPS buildings/streets underwater
+        if (threeGroundGroup) threeGroundGroup.visible = true;
+        if (threeBuildingsGroup) threeBuildingsGroup.visible = true;
+        if (typeof playerFlagshipMesh !== 'undefined' && playerFlagshipMesh) playerFlagshipMesh.visible = true;
+        if (skyDome) {
+          skyDome.visible = true;
+          if (skyDome.material && typeof createAtmosphericSkyTexture === 'function') {
+            if (skyDome.material.map) skyDome.material.map.dispose();
+            skyDome.material.map = createAtmosphericSkyTexture(14);
+            skyDome.material.needsUpdate = true;
+          }
+        }
         if (stars) stars.visible = false;
+        if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x0c6fa8); ud.oceanMat.opacity = 0.42; }
+        if (ud.animeWaterUniforms) {
+          ud.animeWaterUniforms.uDeepColor.value.setHex(0x0a3d6b);
+          ud.animeWaterUniforms.uMidColor.value.setHex(0x1e88e5);
+        }
         if (threeScene.fog) {
           threeScene.fog.color.setHex(0xdbeafe);
-          threeScene.fog.density = 0.00025;
+          threeScene.fog.density = 0.00028;
         }
       } else if (mode === 'firstperson') {
-        // First Person AR: transparent 3D overlay over camera/backdrop (no opaque ocean/sky)
-        if (threeGroundGroup) threeGroundGroup.visible = false;
+        // First Person View: show atmospheric sky dome, horizon, underwater ocean ground & real GPS buildings
+        if (threeGroundGroup) threeGroundGroup.visible = true;
         if (threeBuildingsGroup) threeBuildingsGroup.visible = true;
-        if (skyDome) skyDome.visible = false;
+        if (skyDome) {
+          skyDome.visible = true;
+          if (skyDome.material && typeof createAtmosphericSkyTexture === 'function') {
+            if (skyDome.material.map) skyDome.material.map.dispose();
+            skyDome.material.map = createAtmosphericSkyTexture(14);
+            skyDome.material.needsUpdate = true;
+          }
+        }
         if (stars) stars.visible = false;
+        if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x0c6fa8); ud.oceanMat.opacity = 0.42; }
+        if (ud.animeWaterUniforms) {
+          ud.animeWaterUniforms.uDeepColor.value.setHex(0x0a3d6b);
+          ud.animeWaterUniforms.uMidColor.value.setHex(0x1e88e5);
+        }
         if (threeScene.fog) {
-          threeScene.fog.color.setHex(0x101a2d);
-          threeScene.fog.density = 0.0002;
+          threeScene.fog.color.setHex(0xb8dcf5);
+          threeScene.fog.density = 0.00035;
         }
       } else if (mode === 'piratechart') {
-        // Pirate Sea Chart: warm antique parchment & nautical gold palette
+        // Pirate Sea Chart: warm antique parchment & nautical gold palette with translucent underwater GPS buildings/streets
         if (threeGroundGroup) threeGroundGroup.visible = true;
         if (threeBuildingsGroup) threeBuildingsGroup.visible = true;
         if (skyDome) {
@@ -7026,7 +7050,7 @@
           }
         }
         if (stars) stars.visible = false;
-        if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x1f4e5f); ud.oceanMat.opacity = 0.86; }
+        if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x1f4e5f); ud.oceanMat.opacity = 0.42; }
         if (ud.animeWaterUniforms) {
           ud.animeWaterUniforms.uDeepColor.value.setHex(0x144b7a);
           ud.animeWaterUniforms.uMidColor.value.setHex(0x2299cc);
@@ -7051,7 +7075,7 @@
           }
         }
         if (stars) stars.visible = true;
-        if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x021410); ud.oceanMat.opacity = 0.92; }
+        if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x021410); ud.oceanMat.opacity = 0.42; }
         if (ud.animeWaterUniforms) {
           ud.animeWaterUniforms.uDeepColor.value.setHex(0x06363d);
           ud.animeWaterUniforms.uMidColor.value.setHex(0x0d9488);
@@ -7075,7 +7099,7 @@
             skyDome.material.needsUpdate = true;
           }
           if (stars) stars.visible = false;
-          if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x1f4e5f); ud.oceanMat.opacity = 0.86; }
+          if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x1f4e5f); ud.oceanMat.opacity = 0.42; }
           if (ud.animeWaterUniforms) {
             ud.animeWaterUniforms.uDeepColor.value.setHex(0x144b7a);
             ud.animeWaterUniforms.uMidColor.value.setHex(0x2299cc);
@@ -7100,7 +7124,7 @@
             }
           }
           if (stars) stars.visible = true;
-          if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x021410); ud.oceanMat.opacity = 0.92; }
+          if (ud.oceanMat && ud.oceanMat.color) { ud.oceanMat.color.setHex(0x021410); ud.oceanMat.opacity = 0.42; }
           if (ud.animeWaterUniforms) {
             ud.animeWaterUniforms.uDeepColor.value.setHex(0x06363d);
             ud.animeWaterUniforms.uMidColor.value.setHex(0x0d9488);
@@ -7229,7 +7253,8 @@
               float wake = (1.0 - smoothstep(1.5, 6.0, distToBoat)) * step(0.45, sin(distToBoat * 3.0 - uTime * 5.0));
               col = mix(col, uFoamColor, clamp(wake * 0.75, 0.0, 1.0));
 
-              gl_FragColor = vec4(col, 0.94);
+              float alpha = clamp(0.38 + ripple * 0.25 + wake * 0.35, 0.35, 0.85);
+              gl_FragColor = vec4(col, alpha);
             }
           `
       });

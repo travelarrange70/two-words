@@ -1,3 +1,5 @@
+import { escapeHtml } from './htmlUtils';
+
 export interface EncounterTarget {
   id: string;
   name: string;
@@ -20,7 +22,7 @@ export function openEncounterModal(
   overlay.innerHTML = `
     <div style="width:min(360px,90vw);background:#0f172a;border:2px solid #38bdf8;border-radius:18px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
       <div style="font-size:0.8rem;letter-spacing:0.12em;color:#fbbf24;font-weight:900;text-transform:uppercase;">★ Wild Encounter ★</div>
-      <h2 style="margin:6px 0 14px;font-size:1.35rem;text-shadow:2px 2px 0 #121826;">${target.name}</h2>
+      <h2 style="margin:6px 0 14px;font-size:1.35rem;text-shadow:2px 2px 0 #121826;">${escapeHtml(target.name)}</h2>
       <div style="position:relative;width:140px;height:140px;margin:0 auto 18px;display:flex;align-items:center;justify-content:center;">
         <div id="tw-enc-ring" style="position:absolute;inset:0;border-radius:50%;border:4px solid #fbbf24;box-shadow:0 0 18px rgba(251,191,36,0.6);transition:transform 0.05s linear;"></div>
         <div style="width:68px;height:68px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fde047,#f97316);border:3px solid #121826;display:flex;align-items:center;justify-content:center;font-size:1.8rem;">✨</div>
@@ -63,7 +65,7 @@ export function openEncounterModal(
     if (done) return;
     const caught = scale <= 0.68;
     msgEl.innerHTML = caught
-      ? `<span style="color:#34d399;font-weight:900;">BODIES COLLECTED! ${target.name} (+${target.rewardDoubloons} Doubloons)</span>`
+      ? `<span style="color:#34d399;font-weight:900;">BODIES COLLECTED! ${escapeHtml(target.name)} (+${target.rewardDoubloons} Doubloons)</span>`
       : `<span style="color:#f43f5e;font-weight:800;">Oh no! It broke free — aim for the smaller ring!</span>`;
     done = true;
     cancelAnimationFrame(rafId);

@@ -124,7 +124,8 @@ export class PlayerController {
     keysPressed: Set<string>,
     playerMesh: THREE.Group,
     avatarMesh: THREE.Group,
-    onGeoUpdated: (geo: ReturnType<typeof world3DToGeo>) => void
+    onGeoUpdated: (geo: ReturnType<typeof world3DToGeo>) => void,
+    origin?: Parameters<typeof world3DToGeo>[1]
   ): void {
     this.abilitySystem.tick(dt);
     if (this.cannonCooldown > 0) this.cannonCooldown = Math.max(0, this.cannonCooldown - dt);
@@ -212,7 +213,7 @@ export class PlayerController {
         (-Math.cos(this.heading) * this.speed * forwardScale -
           Math.sin(this.heading) * this.strafeVelocity) *
         dt;
-      onGeoUpdated(world3DToGeo(this.world));
+      onGeoUpdated(world3DToGeo(this.world, origin));
     }
 
     if (verticalInput !== 0 || Math.abs(this.pitch) > 0.08) {
