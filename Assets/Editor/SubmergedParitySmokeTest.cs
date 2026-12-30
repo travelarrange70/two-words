@@ -112,8 +112,97 @@ public static class SubmergedParitySmokeTest
                     $"nameplate '{plate.name}' text is in front of the plate (z={label?.localPosition.z:F2})");
             }
 
+            // Web island stack parts (entityManager.ts:569-627), 4 of each.
+            string[] partSuffixes = { "_FoamRing", "_Sand", "_Grass", "_Tower", "_Roof", "_Beacon" };
+            foreach (string suffix in partSuffixes)
+            {
+                var parts = all.Where(o => o.name.EndsWith(suffix)).ToList();
+                Require(failures, parts.Count == islandNames.Length,
+                    $"{suffix} parts={parts.Count} (expected {islandNames.Length})");
+            }
+
+            var sandParts = all.Where(o => o.name.EndsWith("_Sand")).ToList();
+            foreach (var sand in sandParts)
+            {
+                var rend = sand.GetComponent<Renderer>();
+                Require(failures, rend != null && Mathf.Abs(rend.bounds.size.y - 0.95f) < 0.05f,
+                    $"sand {sand.name} height={rend?.bounds.size.y:F2} (expected 0.95)");
+            }
+            var towerParts = all.Where(o => o.name.EndsWith("_Tower")).ToList();
+            foreach (var tower in towerParts)
+            {
+                var rend = tower.GetComponent<Renderer>();
+                Require(failures, rend != null && Mathf.Abs(rend.bounds.size.y - 4.6f) < 0.05f,
+                    $"tower {tower.name} height={rend?.bounds.size.y:F2} (expected 4.6)");
+            }
+
+            var grassParts = all.Where(o => o.name.EndsWith("_Grass")).ToList();
+            foreach (var grass in grassParts)
+            {
+                var rend = grass.GetComponent<Renderer>();
+                Require(failures, rend != null && Mathf.Abs(rend.bounds.size.y - 1.15f) < 0.05f,
+                    $"grass {grass.name} height={rend?.bounds.size.y:F2} (expected 1.15)");
+            }
+            var roofParts = all.Where(o => o.name.EndsWith("_Roof")).ToList();
+            foreach (var roof in roofParts)
+            {
+                var rend = roof.GetComponent<Renderer>();
+                Require(failures, rend != null && Mathf.Abs(rend.bounds.size.y - 1.4f) < 0.05f,
+                    $"roof {roof.name} height={rend?.bounds.size.y:F2} (expected 1.4)");
+            }
+            var beaconParts = all.Where(o => o.name.EndsWith("_Beacon")).ToList();
+            foreach (var beacon in beaconParts)
+            {
+                var rend = beacon.GetComponent<Renderer>();
+                Require(failures, rend != null && Mathf.Abs(rend.bounds.size.x - 1.7f) < 0.05f,
+                    $"beacon {beacon.name} width={rend?.bounds.size.x:F2} (expected 1.7)");
+            }
+            var foamParts = all.Where(o => o.name.EndsWith("_FoamRing")).ToList();
+            foreach (var foam in foamParts)
+            {
+                var rend = foam.GetComponent<Renderer>();
+                Require(failures, rend != null && Mathf.Abs(rend.bounds.size.x - 18.4f) < 0.1f,
+                    $"foam {foam.name} diameter={rend?.bounds.size.x:F2} (expected 18.4)");
+            }
+
+            foreach (var plate in plates)
+            {
+                Require(failures, Mathf.Abs(plate.transform.localPosition.y - 10.4f) < 0.01f,
+                    $"nameplate '{plate.name}' y={plate.transform.localPosition.y:F2} (expected 10.4)");
+                var label = plate.transform.Find("Label");
+                var textMesh = label != null ? label.GetComponent<TextMesh>() : null;
+                Require(failures, textMesh != null && textMesh.text.Length <= 14,
+                    $"nameplate '{plate.name}' text truncated to 14 chars (len={textMesh?.text.Length})");
+                Require(failures, label != null && label.GetComponent<Billboard>() != null,
+                    $"nameplate '{plate.name}' has a Billboard");
+            }
+
+            var items = all.Where(o => o.name.StartsWith("WorldItem_")).ToList();
+            Require(failures, items.Count == 60, $"world items={items.Count} (expected 60)");
+            float minItemY = float.MaxValue;
+            float maxItemY = float.MinValue;
+            foreach (var item in items)
+            {
+                Require(failures, item.GetComponent<Collider>() != null, $"item {item.name} is pickable (has collider)");
+                minItemY = Mathf.Min(minItemY, item.transform.localPosition.y);
+                maxItemY = Mathf.Max(maxItemY, item.transform.localPosition.y);
+            }
+            Require(failures, minItemY >= -13f && maxItemY <= 5f,
+                $"item y range={minItemY:F1}..{maxItemY:F1} outside [-13,5]");
+
+            var starbucks = GameObject.Find("WorldItem_Partner_partner_starbucks_1");
+            Require(failures, starbucks != null
+                    && Mathf.Abs(starbucks.transform.localPosition.x - 18f) < 0.01f
+                    && Mathf.Abs(starbucks.transform.localPosition.z - 22f) < 0.01f,
+                "Starbucks at (18, 4, 22) [dz=-22]");
+            var tetsuo = GameObject.Find("WorldItem_Partner_npc_tetsuo_shrine");
+            Require(failures, tetsuo != null
+                    && Mathf.Abs(tetsuo.transform.localPosition.x + 34f) < 0.01f
+                    && Mathf.Abs(tetsuo.transform.localPosition.z - 26f) < 0.01f,
+                "Tetsuo token at (-34, 2.5, 26) [dz=-26]");
+
             log.AppendLine($"buildings={buildings.Count} roofs={roofs.Count} islands={islandNames.Length} " +
-                           $"docks={docks.Count} nameplates={plates.Count} tokens={tokens.Count}");
+                           $"docks={docks.Count} nameplates={plates.Count} tokens={tokens.Count} items={items.Count}");
             log.AppendLine($"height range={minHeight:F2}..{maxHeight:F2} footprints(18/12)={commercial18}/{standard12}");
             log.AppendLine(failures.Count == 0 ? "PASS" : "FAIL");
         }
