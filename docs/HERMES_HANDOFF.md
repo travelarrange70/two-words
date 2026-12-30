@@ -22,7 +22,10 @@
 - `/api/gps/lock`, `/api/activities/local`, `/api/buildings`: all 200 (80 OSM buildings).
 - `Start-PermanentTunnel.ps1`: PowerShell parse OK (default tailnet-only Serve; `-PublicFunnel` funnels app `443 -> :8000`, API `8443 -> :3001` with `PUBLIC` prompt).
 - Unity 6000.3.24f1 batchmode compile (`Unity.exe -batchmode -quit -executeMethod ...`): **0 errors, 0 warnings**.
-- `SubmergedParitySmokeTest.Run`: **exit 0, PASS** — 80 buildings + 80 roof caps, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m / 76×12m.
+- `SubmergedParitySmokeTest.Run`: **exit 0, PASS** — 80 buildings + 80 roof caps, 4 islands with full web stack
+  (foam ring/sand/grass/tower/roof/beacon), 4 docks, 4 nameplates at y=10.4 with 14-char truncated billboard text,
+  12 island tokens, and 60 world items (28 surface + 18 submerged + 7 partner + 7 relics); water y=0,
+  seabed y=-120, heights 12.00..103.70, footprints 4×18m/76×12m.
 - Local patch (gitignored `Packages/`): added `using System.Linq;` to `Packages/com.cesium.unity/Source/Runtime/CesiumCameraController.cs` to fix CS1061 on `ReadOnlyArray<InputBinding>.Any` under Unity 6 / Cesium 1.25.1. Re-apply after a package update.
 
 ## Key Entrypoints
@@ -32,6 +35,8 @@
 - **Unity AR:** `Assets/Scripts/` (`UnitySubmergedWorldParity.cs`, `Submerged6DOFMode.cs`, `BackendNetworkManager.cs`, `GPSLocationProvider.cs`, `GeospatialLiveViewManager.cs`, `Google3DTilesMapController.cs`, `ViewModeManager.cs`).
 
 ## Next Steps for Hermes
-1. Remaining ROADMAP item: add docks, nameplates, and pickable tokens/relics to Unity islands so the 3D layer matches the web Island Exploration Game View (web: `src/engine/entityManager.ts` islands + 18 submerged items + 7 partner items + 7 relics).
-2. Optional: add a first scene + build settings so the project can produce a real player build; the project currently has empty `EditorBuildSettings` and no scenes/prefabs.
+1. Remaining ROADMAP item: visual/player-build verification — the project still has no scenes/prefabs or build settings,
+   so the smoke test proves geometry/counts in an editor-constructed world, not a rendered player build.
+2. Optional: add a first scene + build settings, then run a real player build and capture a frame to validate the
+   billboard/nameplate and item rendering visually (headless bounds/counts cannot prove shading or culling).
 3. Do not touch `Assets/Resources/TwoWordsApiKeys.asset` or the Cesium package file without re-applying the local `using System.Linq;` patch after package updates.

@@ -1,7 +1,7 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up
-- [x] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers — data, formulas, depth and GPS anchoring all aligned and gated (see Unity Parity below). Unity Editor 6000.3.24f1 runtime verification PASS: headless smoke test reports 80 buildings + 80 roof caps, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m / 76×12m; batchmode compile 0 errors/0 warnings. Docks, nameplates and 3 pickable tokens per island are added and asserted by the smoke test (4 docks / 4 nameplates / 12 tokens).
+- [x] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers — data, formulas, depth and GPS anchoring all aligned and gated (see Unity Parity below). Unity Editor 6000.3.24f1 runtime verification PASS: headless smoke test reports 80 buildings + 80 roof caps, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m / 76×12m; batchmode compile 0 errors/0 warnings. Docks, nameplates and 3 pickable tokens per island are added and asserted by the smoke test (4 docks / 4 nameplates / 12 tokens), plus the full web island mesh stack (foam ring, sand, grass, tower, roof, beacon) and 60 world items (28 surface + 18 submerged + 7 partner + 7 relics), all asserted with counts, part heights, nameplate y=10.4 / 14-char truncation / Billboard, and item colliders.
 
 ## In Progress
 - [x] Enable Tailscale Funnel one-time admin toggle for public HTTPS access (`Start-PermanentTunnel.ps1`)
