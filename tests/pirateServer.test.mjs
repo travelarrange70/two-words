@@ -153,4 +153,16 @@ describe('pirateServer REST & WebSocket', () => {
     const res = await fetch(`${baseUrl}/api/leaderboard`);
     assert.equal(res.status, 200);
   });
+
+  it('HTTP returns structured JSON error on malformed JSON body', async () => {
+    const res = await fetch(`${baseUrl}/api/gps/calibrate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{bad-json'
+    });
+    assert.equal(res.status, 400);
+    const data = await res.json();
+    assert.equal(data.success, false);
+    assert.ok(typeof data.error === 'string' && data.error.length > 0);
+  });
 });

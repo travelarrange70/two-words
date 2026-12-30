@@ -697,7 +697,7 @@ app.use(express.static(path.join(projectRoot, 'dist')));
 
 // ── WebSocket Real-Time Fleet Sync ────────────────────────────────────────
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws/fleet' });
+const wss = new WebSocketServer({ server, path: '/ws/fleet', maxPayload: 16 * 1024 });
 
 // Connected players: Map<playerId, { ws, data }>
 const connectedPlayers = new Map();
@@ -1009,6 +1009,12 @@ app.get('/api/fleet/online', (req, res) => {
     players.push({ id, name: p.data.name, ship: p.data.ship, faction: p.data.faction });
   }
   res.json({ success: true, count: players.length, players });
+});
+
+// Global JSON error handler (malformed JSON, CORS rejections, etc.)
+app.use((err, req, res, _next) => {
+  const status = err?.status || err?.statusCode || (err?.message === 'CORS origin not allowed' ? 403 : 500);
+  res.status(status).json({ success: false, error: err?.message || 'Internal server error' });
 });
 
 server.listen(PORT, () => {

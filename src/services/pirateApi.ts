@@ -45,6 +45,7 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(5000),
   });
   if (!res.ok) {
     throw new Error(`API ${path} failed: ${res.status} ${res.statusText}`);
@@ -53,7 +54,9 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
 }
 
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`);
+  const res = await fetch(`${API_BASE}${path}`, {
+    signal: AbortSignal.timeout(5000),
+  });
   if (!res.ok) {
     throw new Error(`API ${path} failed: ${res.status} ${res.statusText}`);
   }
@@ -167,17 +170,36 @@ export interface FleetSocketCallbacks {
 
 export class FleetSocketClient {
   private ws: WebSocket | null = null;
+  private reconnectTimer: number | null = null;
+  private reconnectAttempts = 0;
+  private intentionalDisconnect = false;
 
   connect(joinPayload: FleetSyncPayload, callbacks: FleetSocketCallbacks): void {
+    this.intentionalDisconnect = false;
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    if (this.ws) {
+      try {
+        this.ws.close();
+      } catch {
+        // ignore close errors on stale socket
+      }
+      this.ws = null;
+    }
+
     const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const url = `${proto}//${window.location.host}/ws/fleet`;
     try {
       this.ws = new WebSocket(url);
     } catch {
+      this.scheduleReconnect(joinPayload, callbacks);
       return;
     }
 
     this.ws.addEventListener('open', () => {
+      this.reconnectAttempts = 0;
       this.send({
         type: 'join',
         playerId: joinPayload.playerId,
@@ -190,6 +212,16 @@ export class FleetSocketClient {
       });
     });
 
+    this.ws.addEventListener('close', () => {
+      if (!this.intentionalDisconnect) {
+        this.scheduleReconnect(joinPayload, callbacks);
+      }
+    });
+
+    this.ws.addEventListener('error', () => {
+      // close event will trigger reconnect
+    });
+
     this.ws.addEventListener('message', (event) => {
       try {
         const msg = JSON.parse(String(event.data));
@@ -197,8 +229,14 @@ export class FleetSocketClient {
           callbacks.onRoster?.(msg.players.filter((p: FleetPeer) => p.id !== joinPayload.playerId));
         } else if (msg.type === 'player_joined' && msg.player && msg.player.id !== joinPayload.playerId) {
           callbacks.onPeerJoined?.(msg.player as FleetPeer);
-        } else if (msg.type === 'player_moved' && msg.playerId && msg.playerId !== joinPayload.playerId) {
-          callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, msg.heading ?? 0);
+        } else if (
+          msg.type === 'player_moved' &&
+          msg.playerId &&
+          msg.playerId !== joinPayload.playerId &&
+          Number.isFinite(msg.lat) &&
+          Number.isFinite(msg.lng)
+        ) {
+          callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, Number.isFinite(msg.heading) ? msg.heading : 0);
         } else if (msg.type === 'player_left' && msg.playerId) {
           callbacks.onPeerLeft?.(msg.playerId);
         } else if (msg.type === 'fleet_chat' && msg.text) {
@@ -309,8 +347,23 @@ export class FleetSocketClient {
   }
 
   disconnect(): void {
+    this.intentionalDisconnect = true;
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
     this.ws?.close();
     this.ws = null;
+  }
+
+  private scheduleReconnect(joinPayload: FleetSyncPayload, callbacks: FleetSocketCallbacks): void {
+    if (this.intentionalDisconnect || this.reconnectTimer !== null) return;
+    const delayMs = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempts));
+    this.reconnectAttempts += 1;
+    this.reconnectTimer = window.setTimeout(() => {
+      this.reconnectTimer = null;
+      this.connect(joinPayload, callbacks);
+    }, delayMs);
   }
 
   private send(data: unknown): void {

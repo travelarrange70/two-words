@@ -1,18 +1,18 @@
-const express     = require('express');
-const http        = require('http');
-const https       = require('https');
-const fs          = require('fs');
-const path        = require('path');
-const os          = require('os');
+const express = require('express');
+const http = require('http');
+const https = require('https');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
 const { WebSocketServer, WebSocket } = require('ws');
 
 // Security & performance middleware
-const cors        = require('cors');
-const helmet      = require('helmet');
+const cors = require('cors');
+const helmet = require('helmet');
 const compression = require('compression');
-const morgan      = require('morgan');
-const rateLimit   = require('express-rate-limit');
-const selfsigned  = require('selfsigned');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const selfsigned = require('selfsigned');
 
 // ── Load .env ─────────────────────────────────────────────────────────────────
 (function loadEnvFiles() {
@@ -30,7 +30,7 @@ const selfsigned  = require('selfsigned');
           process.env[key] = val;
         }
       });
-    } catch (_) {}
+    } catch (_) { }
   };
   loadFile(path.join(__dirname, '.env'));
   // Also load root .env (e.g. STRIPE_SECRET_KEY) without letting legacy PORT=3001 override unified :3001
@@ -57,7 +57,7 @@ const wordEngine = require('./services/wordEngineService');
 async function getOrGenerateCerts() {
   const certPath = path.join(__dirname, '.certs');
   const certFile = path.join(certPath, 'cert.pem');
-  const keyFile  = path.join(certPath, 'key.pem');
+  const keyFile = path.join(certPath, 'key.pem');
 
   try {
     const stat = fs.statSync(certFile);
@@ -66,25 +66,25 @@ async function getOrGenerateCerts() {
       console.log('[TLS] Reusing cached self-signed cert');
       return { cert: fs.readFileSync(certFile, 'utf8'), private: fs.readFileSync(keyFile, 'utf8') };
     }
-  } catch (_) {}
+  } catch (_) { }
 
   const pems = await selfsigned.generate([{ name: 'commonName', value: 'twowords.local' }], { days: 365, keySize: 2048 });
   fs.mkdirSync(certPath, { recursive: true });
   fs.writeFileSync(certFile, pems.cert);
-  fs.writeFileSync(keyFile,  pems.private);
+  fs.writeFileSync(keyFile, pems.private);
   console.log('[TLS] Generated new self-signed cert (valid 365 days)');
   return pems;
 }
 
 // ── App & Servers ─────────────────────────────────────────────────────────────
-const app         = express();
-const httpServer  = http.createServer(app);
-const wss         = new WebSocketServer({ noServer: true });
-const wssFleet    = new WebSocketServer({ noServer: true });
-let httpsServer   = null;
-let wssSSL        = null;
+const app = express();
+const httpServer = http.createServer(app);
+const wss = new WebSocketServer({ noServer: true });
+const wssFleet = new WebSocketServer({ noServer: true });
+let httpsServer = null;
+let wssSSL = null;
 
-const PORT     = Number(process.env.PORT)     || 3001;
+const PORT = Number(process.env.PORT) || 3001;
 const PORT_SSL = Number(process.env.PORT_SSL) || 3443;
 
 // keep legacy alias
@@ -103,17 +103,17 @@ function getLocalIP() {
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
-      defaultSrc:  ["'self'"],
-      scriptSrc:   ["'self'", "'unsafe-inline'", 'unpkg.com', 'cdnjs.cloudflare.com', 'maps.googleapis.com', 'maps.gstatic.com'],
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", "'unsafe-inline'", 'unpkg.com', 'cdnjs.cloudflare.com', 'maps.googleapis.com', 'maps.gstatic.com'],
       scriptSrcAttr: ["'unsafe-inline'"],  // Allow onclick= handlers in HTML
-      styleSrc:    ["'self'", "'unsafe-inline'", 'fonts.googleapis.com', 'unpkg.com'],
-      fontSrc:     ["'self'", 'fonts.gstatic.com'],
-      imgSrc:      ["'self'", 'data:', 'blob:', '*.cartocdn.com', '*.openstreetmap.org', '*.openstreetmap.fr', '*.arcgisonline.com', '*.openfreemap.org', '*.googleapis.com', '*.gstatic.com', 'maps.gstatic.com', 'source.unsplash.com', 'api.qrserver.com'],
-      connectSrc:  ["'self'", 'ws:', 'wss:', '*.cartocdn.com', '*.overpass-api.de', 'nominatim.openstreetmap.org', '*.arcgisonline.com', '*.openfreemap.org', 'maps.googleapis.com', '*.googleapis.com', 'generativelanguage.googleapis.com', 'en.wikipedia.org'],
-      mediaSrc:    ["'self'", 'blob:', 'data:'],
-      workerSrc:   ["'self'", 'blob:'],
-      frameSrc:    ["'self'", 'www.google.com'],
-      objectSrc:   ["'none'"],
+      styleSrc: ["'self'", "'unsafe-inline'", 'fonts.googleapis.com', 'unpkg.com'],
+      fontSrc: ["'self'", 'fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:', 'blob:', '*.cartocdn.com', '*.openstreetmap.org', '*.openstreetmap.fr', '*.arcgisonline.com', '*.openfreemap.org', '*.googleapis.com', '*.gstatic.com', 'maps.gstatic.com', 'source.unsplash.com', 'api.qrserver.com'],
+      connectSrc: ["'self'", 'ws:', 'wss:', '*.cartocdn.com', '*.overpass-api.de', 'nominatim.openstreetmap.org', '*.arcgisonline.com', '*.openfreemap.org', 'maps.googleapis.com', '*.googleapis.com', 'generativelanguage.googleapis.com', 'en.wikipedia.org'],
+      mediaSrc: ["'self'", 'blob:', 'data:'],
+      workerSrc: ["'self'", 'blob:'],
+      frameSrc: ["'self'", 'www.google.com'],
+      objectSrc: ["'none'"],
       upgradeInsecureRequests: null,  // CRITICAL: prevents browser upgrading http://localhost:3001 to https://localhost:3001
     }
   },
@@ -780,7 +780,7 @@ app.get('/api/buildings', (req, res) => {
         const buildings = JSON.parse(fs.readFileSync(bldgsPath, 'utf8'));
         return res.json({ success: true, count: buildings.length, source: 'cached_oakland', buildings });
       }
-    } catch(err) {
+    } catch (err) {
       console.warn('Error reading oakland_buildings.json:', err.message);
     }
   }
@@ -816,14 +816,14 @@ app.get('/api/buildings', (req, res) => {
             };
           }).filter(b => b.lat && b.lon);
           res.json({ success: true, count: buildings.length, source: 'overpass_live', buildings });
-        } catch(e) {
+        } catch (e) {
           res.status(500).json({ success: false, error: 'Failed to parse Overpass response' });
         }
       });
     }).on('error', e => {
       res.status(500).json({ success: false, error: e.message });
     });
-  } catch(e) {
+  } catch (e) {
     res.status(500).json({ success: false, error: e.message });
   }
 });
@@ -885,7 +885,7 @@ app.post('/api/routes', (req, res) => {
         try {
           const json = JSON.parse(data);
           res.json({ success: true, data: json });
-        } catch(e) {
+        } catch (e) {
           res.status(500).json({ success: false, error: 'Failed to parse Routes API response' });
         }
       });
@@ -897,7 +897,7 @@ app.post('/api/routes', (req, res) => {
 
     gReq.write(postData);
     gReq.end();
-  } catch(err) {
+  } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
@@ -941,7 +941,7 @@ app.get('/api/geocode', async (req, res) => {
         try {
           const json = JSON.parse(data);
           res.json({ success: true, data: json });
-        } catch(e) {
+        } catch (e) {
           res.status(500).json({ success: false, error: 'Failed to parse Geocoding response' });
         }
       });
@@ -977,7 +977,7 @@ app.get('/api/reverse-geocode', (req, res) => {
         const country = addr.country || '';
         const formatted = state ? `${city}, ${state}` : `${city}, ${country}`;
         res.json({ success: true, city: formatted, details: addr, displayName: json.display_name });
-      } catch(e) {
+      } catch (e) {
         res.json({ success: true, city: `${lat.toFixed(4)}°, ${lon.toFixed(4)}°` });
       }
     });
@@ -1250,7 +1250,7 @@ app.post('/api/ai/set-key', (req, res) => {
       envContent += '\nGEMINI_API_KEY=' + apiKey.trim() + '\n';
     }
     fs.writeFileSync(envPath, envContent, 'utf8');
-  } catch(e) {}
+  } catch (e) { }
   res.json({ success: true, message: 'Gemini API key configured successfully' });
 });
 
@@ -1305,7 +1305,7 @@ app.post('/api/world/node-action', (req, res) => {
   }
 
   const outcome = wordEngine.handleNodeAction({ nodeId, choiceId, playerId: playerId || 'Player_1' });
-  
+
   // Broadcast node event so visual path and inventory update across all clients
   broadcastToAll({
     type: 'NODE_ACTION_RESOLVED',
@@ -1750,7 +1750,7 @@ function attachUpgradeRouter(srv, mainWss) {
     let pathname = '/';
     try {
       pathname = new URL(request.url, `http://${request.headers.host || 'localhost'}`).pathname;
-    } catch (_) {}
+    } catch (_) { }
 
     if (pathname === '/ws/fleet') {
       wssFleet.handleUpgrade(request, socket, head, (ws) => {

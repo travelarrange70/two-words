@@ -23,7 +23,7 @@ import {
   createAnimeSkyDome,
   createAnimeWaterMesh,
 } from './shaders/animeWater';
-import { DEFAULT_ORIGIN, geoToWorld3D, SpatialIndex } from './spatialIndex';
+import { DEFAULT_ORIGIN, geoToWorld3D, world3DToGeo, SpatialIndex } from './spatialIndex';
 import { SubmergedWorldManager } from './submergedWorld';
 import { InteractionScanner } from '../input/interactionScanner';
 import { VerbRegistry } from '../verbs/verbRegistry';
@@ -312,12 +312,13 @@ export class GameEngine {
 
     this.gps.subscribe((geoState) => {
       if (geoState.currentPosition && geoState.originPosition) {
+        const currentDepthY = this.playerController.world.y;
         const nextWorld = geoToWorld3D(geoState.currentPosition, geoState.originPosition);
         if (Math.hypot(nextWorld.x, nextWorld.z) <= 500) {
-          this.playerController.world = nextWorld;
+          this.playerController.world = { ...nextWorld, y: currentDepthY };
         } else {
           // Real GPS lock is far from the old origin — re-center the origin onto the player's GPS position
-          this.playerController.world = { x: 0, y: 0, z: 0 };
+          this.playerController.world = { x: 0, y: currentDepthY, z: 0 };
           this.entityManager.seedAroundOrigin(geoState.currentPosition);
           this.gps.lockOrigin(geoState.currentPosition);
         }
@@ -410,6 +411,14 @@ export class GameEngine {
       }
       this.animeWater.mesh.position.set(pw.x, 0, pw.z);
       this.skyDome.position.set(pw.x, 0, pw.z);
+      // Keep player GPS & all view-mode map layers continuously anchored to real-world coordinates
+      const liveGeo = world3DToGeo(pw, this.gps.getOrigin());
+      this.player.geoCoordinates = liveGeo;
+      this.viewModeLayers.updatePosition(
+        liveGeo.latitude,
+        liveGeo.longitude,
+        this.playerController.heading
+      );
       this.animeWater.uniforms.uTime.value = this.reducedMotion ? 0 : elapsed;
       this.animeWater.uniforms.uPlayerPos.value.set(pw.x, 0, pw.z);
       if (!this.reducedMotion) {
