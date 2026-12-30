@@ -14,6 +14,7 @@ interface BuildingRecord {
 }
 
 export const WATER_LEVEL_Y = 0;
+export const MID_LEVEL_Y = -60;
 export const SEABED_Y = -120;
 export const BUILDING_BASE_Y = SEABED_Y;
 export const STREET_Y = SEABED_Y + 0.15;
@@ -48,6 +49,7 @@ export class SubmergedWorldManager {
   private streetsGroup = new THREE.Group();
   private buildingsGroup = new THREE.Group();
   private trafficGroup = new THREE.Group();
+  private midLevelGroup = new THREE.Group();
   private streetSegments: StreetSegment[] = [];
   private cars: SubmergedCar[] = [];
   private carMesh: THREE.InstancedMesh | null = null;
@@ -58,6 +60,7 @@ export class SubmergedWorldManager {
     this.group.add(this.streetsGroup);
     this.group.add(this.buildingsGroup);
     this.group.add(this.trafficGroup);
+    this.group.add(this.midLevelGroup);
 
     // Deep seabed plane so underwater streets & buildings have high contrast
     const seabedGeo = new THREE.PlaneGeometry(2400, 2400);
@@ -68,6 +71,98 @@ export class SubmergedWorldManager {
     const seabed = new THREE.Mesh(seabedGeo, seabedMat);
     seabed.position.y = SEABED_Y;
     this.group.add(seabed);
+
+    this.buildMidLevelWorld();
+  }
+
+  /**
+   * Builds the navigable mid-water Twilight Shelf at y = MID_LEVEL_Y (-60),
+   * sitting halfway between the ocean surface (y = 0) and the sunken city floor (y = -120).
+   */
+  private buildMidLevelWorld(): void {
+    this.midLevelGroup.name = 'MidWaterTwilightShelf';
+
+    const deckMat = new THREE.MeshStandardMaterial({
+      color: 0x0c4a6e,
+      emissive: 0x0284c7,
+      emissiveIntensity: 0.35,
+      transparent: true,
+      opacity: 0.42,
+      roughness: 0.35,
+      metalness: 0.25,
+      side: THREE.DoubleSide,
+    });
+    const neonLineMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.85,
+    });
+    const beaconMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.9,
+    });
+
+    // Central mid-water ring plaza
+    const ringGeo = new THREE.RingGeometry(42, 72, 48);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMesh = new THREE.Mesh(ringGeo, deckMat);
+    ringMesh.position.y = MID_LEVEL_Y - 1.2;
+    this.midLevelGroup.add(ringMesh);
+
+    const innerRimGeo = new THREE.TorusGeometry(42, 0.35, 8, 64);
+    innerRimGeo.rotateX(Math.PI / 2);
+    const innerRim = new THREE.Mesh(innerRimGeo, neonLineMat);
+    innerRim.position.y = MID_LEVEL_Y - 1.1;
+    this.midLevelGroup.add(innerRim);
+
+    const outerRimGeo = new THREE.TorusGeometry(72, 0.45, 8, 64);
+    outerRimGeo.rotateX(Math.PI / 2);
+    const outerRim = new THREE.Mesh(outerRimGeo, neonLineMat);
+    outerRim.position.y = MID_LEVEL_Y - 1.1;
+    this.midLevelGroup.add(outerRim);
+
+    // 4 cardinal submerged aqua-highways extending out from the mid-water ring
+    const roadGeo = new THREE.PlaneGeometry(18, 260);
+    roadGeo.rotateX(-Math.PI / 2);
+    const railGeo = new THREE.BoxGeometry(0.4, 0.4, 260);
+    const archGeo = new THREE.TorusGeometry(10, 0.5, 8, 24, Math.PI);
+
+    for (let i = 0; i < 4; i++) {
+      const angle = (i * Math.PI) / 2;
+      const arm = new THREE.Group();
+      arm.rotation.y = angle;
+
+      const road = new THREE.Mesh(roadGeo, deckMat);
+      road.position.set(0, MID_LEVEL_Y - 1.2, -200);
+      arm.add(road);
+
+      const leftRail = new THREE.Mesh(railGeo, neonLineMat);
+      leftRail.position.set(-9, MID_LEVEL_Y - 1.0, -200);
+      arm.add(leftRail);
+
+      const rightRail = new THREE.Mesh(railGeo, neonLineMat);
+      rightRail.position.set(9, MID_LEVEL_Y - 1.0, -200);
+      arm.add(rightRail);
+
+      for (const dist of [100, 180, 260]) {
+        const arch = new THREE.Mesh(archGeo, beaconMat);
+        arch.position.set(0, MID_LEVEL_Y - 1.2, -dist);
+        arm.add(arch);
+      }
+
+      this.midLevelGroup.add(arm);
+    }
+
+    // Floating mid-water navigation buoys/lanterns for depth landmarks
+    const buoyGeo = new THREE.OctahedronGeometry(2.2, 0);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const r = i % 2 === 0 ? 115 : 165;
+      const buoy = new THREE.Mesh(buoyGeo, beaconMat);
+      buoy.position.set(Math.cos(a) * r, MID_LEVEL_Y + 4 + (i % 3) * 5, Math.sin(a) * r);
+      this.midLevelGroup.add(buoy);
+    }
   }
 
   public async loadAroundOrigin(origin: GeoCoordinates): Promise<void> {
@@ -337,6 +432,7 @@ export class SubmergedWorldManager {
     this.clearGroup(this.buildingsGroup);
     this.clearGroup(this.streetsGroup);
     this.clearGroup(this.trafficGroup);
+    this.clearGroup(this.midLevelGroup);
     this.clearGroup(this.group);
     this.group.removeFromParent();
   }
