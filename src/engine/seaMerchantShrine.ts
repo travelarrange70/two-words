@@ -8,6 +8,18 @@ export interface ShrineInteractionResult {
   worldPos: THREE.Vector3;
 }
 
+export const NAMED_ISLANDS = [
+  'Oakland Corsair Harbor',
+  "Tetsuo's Neon Dojo Isle",
+  'Crimson Cove Island',
+  'Shinkai Shrine Atoll',
+] as const;
+
+export function getDailyDemandIsland(date: Date = new Date()): { island: string; multiplier: number } {
+  const dayIndex = Math.floor(date.getTime() / (24 * 60 * 60 * 1000)) % NAMED_ISLANDS.length;
+  return { island: NAMED_ISLANDS[dayIndex], multiplier: 2 };
+}
+
 const MERCHANT_DIALOGUES = [
   'Ahoy, navigator! Pair "Lantern" + "Harbor" to uncover quiet coves.',
   'The submerged streets below remember every voyage. Keep exploring!',

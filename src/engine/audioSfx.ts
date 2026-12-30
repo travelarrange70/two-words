@@ -5,6 +5,7 @@ class AudioSfxManager {
   private ctx: AudioContext | null = null;
   private muted = false;
   private ambientGain: GainNode | null = null;
+  private ambientFilter: BiquadFilterNode | null = null;
   private ambientOsc: OscillatorNode | null = null;
   private ambientOn = false;
 
@@ -75,23 +76,39 @@ class AudioSfxManager {
     if (this.ambientOn) {
       this.ambientOsc?.stop();
       this.ambientOsc?.disconnect();
+      this.ambientFilter?.disconnect();
       this.ambientGain?.disconnect();
       this.ambientOsc = null;
+      this.ambientFilter = null;
       this.ambientGain = null;
       this.ambientOn = false;
       return false;
     }
     const osc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 16000;
     const gain = ctx.createGain();
     osc.type = 'sine';
     osc.frequency.value = 110;
     gain.gain.value = 0.035;
-    osc.connect(gain).connect(ctx.destination);
+    osc.connect(filter).connect(gain).connect(ctx.destination);
     osc.start();
     this.ambientOsc = osc;
+    this.ambientFilter = filter;
     this.ambientGain = gain;
     this.ambientOn = true;
     return true;
+  }
+
+  /**
+   * Muffle ambient audio below -10m to distinguish Surface (0m),
+   * Twilight Shelf (-60m), and Seabed (-120m).
+   */
+  setDepth(depthY: number): void {
+    if (!this.ctx || !this.ambientFilter) return;
+    const targetCutoff = depthY < -10 ? Math.max(240, 620 + depthY * 3.2) : 16000;
+    this.ambientFilter.frequency.setTargetAtTime(targetCutoff, this.ctx.currentTime, 0.25);
   }
 }
 
