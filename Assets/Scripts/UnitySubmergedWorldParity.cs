@@ -120,6 +120,25 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         if (SubmergedBuildingTable.Items.Length > 0)
         {
             // Same buildings, coordinates and height/footprint rules as the web layer.
+            // The table is a snapshot of the Oakland OSM area; when the anchor is far
+            // away the city would land kilometres from the seabed plane, so skip it.
+            bool anchored = GeoLocationAnchor.Instance != null && GeoLocationAnchor.Instance.isLocked;
+            if (anchored)
+            {
+                EnsureCentroid();
+                double anchorDistance = GeoCoordinateUtils.HaversineDistance(
+                    GeoLocationAnchor.Instance.anchorLatitude,
+                    GeoLocationAnchor.Instance.anchorLongitude,
+                    _centroidLat,
+                    _centroidLon);
+                if (anchorDistance > 600d)
+                {
+                    Debug.LogWarning(
+                        $"[UnitySubmergedWorldParity] Anchor is {anchorDistance:F0}m from the submerged-city dataset (600m); skipping buildings. Runtime re-query around the anchor is still to do.");
+                    return;
+                }
+            }
+
             foreach (var b in SubmergedBuildingTable.Items)
             {
                 CreateSubmergedBuilding(b, bldgMat);
@@ -174,7 +193,9 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         {
             originLat = GeoLocationAnchor.Instance.anchorLatitude;
             originLon = GeoLocationAnchor.Instance.anchorLongitude;
-            originAlt = GeoLocationAnchor.Instance.anchorAltitude;
+            // Scene is sea-level: ignore GPS altitude so buildings sit on the same
+            // -120 m seabed as the web layer (which also uses altitude 0).
+            originAlt = 0f;
         }
         else
         {
@@ -254,10 +275,12 @@ public class UnitySubmergedWorldParity : MonoBehaviour
             // Convert the local offset to real-world coordinates, then project to the local
             // Unity frame. Never hardcode a world position — on origin shift this whole
             // method re-runs (Start subscribes to OnOriginShifted) and re-projects.
-            double lat = anchorLat + isl.dz / 111320.0;
+            // Web's geoToWorld3D maps north to -z, so the shared table's dz is
+            // south-positive; mirror it here or islands land on the opposite side.
+            double lat = anchorLat - isl.dz / 111320.0;
             double lon = anchorLon + isl.dx / (111320.0 * cosOriginLat);
             Vector3 pos = anchored
-                ? GeoCoordinateUtils.GPSToUnityPosition(lat, lon, 0.5f, anchorLat, anchorLon, anchorAlt)
+                ? GeoCoordinateUtils.GPSToUnityPosition(lat, lon, 0.5f, anchorLat, anchorLon, 0f)
                 : new Vector3(isl.dx, 0.5f, isl.dz); // Editor fallback: world origin == anchor
 
             var islandObj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);

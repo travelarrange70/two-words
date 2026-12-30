@@ -5,6 +5,11 @@
 > at the start of every session and update it before ending work.
 >
 > **Last updated**: 2026-11-12 by Antigravity (initial memory snapshot)
+>
+> **Snapshot warning:** the Current Status table and file inventory below are a 2026-11-12 view and are
+> **stale in places** (root `index.html` is a 1 KB Vite entry, not a 10,500-line monolith; `src/` is the live
+> 74-module frontend, not a stub; Unity runtime/Editor verification is blocked by the Cesium package error).
+> For current state read `docs/STATE.md` and the 2026-12-30 session log at the bottom of this file.
 
 ---
 
