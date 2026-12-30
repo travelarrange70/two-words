@@ -111,6 +111,38 @@ describe('pirateServer REST & WebSocket', () => {
     assert.equal(typeof data.message, 'string');
   });
 
+  it('engage enforces a per-player cooldown and the event radius', async () => {
+    const spawned = await fetch(`${baseUrl}/api/fleet/events/spawn`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ lat: 37.804456, lng: -122.271356, hp: 500, radiusMeters: 200, reward: 100 })
+    });
+    const spawnedData = await spawned.json();
+    assert.equal(spawnedData.success, true);
+    const eventId = spawnedData.event.id;
+
+    const payload = { eventId, playerId: 'test_engage', damage: 10 };
+    const engage = (body) => fetch(`${baseUrl}/api/fleet/events/engage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    const first = await engage(payload);
+    assert.equal(first.status, 200);
+    assert.equal((await first.json()).success, true);
+
+    const second = await engage(payload);
+    assert.equal(second.status, 429);
+    assert.equal((await second.json()).success, false);
+
+    const far = await engage({ ...payload, playerId: 'test_far', lat: 34.05, lng: -118.24 });
+    assert.equal(far.status, 403);
+    const farData = await far.json();
+    assert.equal(farData.success, false);
+    assert.equal(farData.error, 'Out of range');
+  });
+
   it('POST /api/gps/calibrate updates valid coordinates and ignores invalid ones', async () => {
     const resValid = await fetch(`${baseUrl}/api/gps/calibrate`, {
       method: 'POST',
@@ -164,5 +196,56 @@ describe('pirateServer REST & WebSocket', () => {
     const data = await res.json();
     assert.equal(data.success, false);
     assert.ok(typeof data.error === 'string' && data.error.length > 0);
+  });
+});
+
+describe('WebSocket heartbeat reaper', () => {
+  let port;
+  let baseUrl;
+  let serverProc;
+
+  before(async () => {
+    port = await getFreePort();
+    baseUrl = `http://127.0.0.1:${port}`;
+    serverProc = spawn(process.execPath, [path.join(projectRoot, 'server', 'pirateServer.js')], {
+      cwd: projectRoot,
+      env: { ...process.env, PORT: String(port), WS_HEARTBEAT_MS: '200' },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    await waitForServer(baseUrl);
+  });
+
+  after(() => {
+    if (serverProc && !serverProc.killed) serverProc.kill();
+  });
+
+  it('terminates a socket that stops responding to pings', async () => {
+    // autoPong:false never replies to the server's ping, simulating a dead link
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/fleet`, { autoPong: false });
+    await new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+    ws.send(JSON.stringify({ type: 'join', playerId: 'ghost_1', name: 'Ghost' }));
+
+    const closed = new Promise((resolve) => ws.once('close', (code) => resolve(code)));
+    const code = await Promise.race([
+      closed,
+      new Promise((resolve) => setTimeout(() => resolve(null), 4000))
+    ]);
+    ws.terminate();
+    assert.notEqual(code, null, 'dead socket should be closed by the heartbeat reaper');
+  });
+
+  it('keeps a socket that ponges alive', async () => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws/fleet`);
+    await new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+    ws.send(JSON.stringify({ type: 'join', playerId: 'alive_1', name: 'Alive' }));
+    await new Promise((r) => setTimeout(r, 1200));
+    assert.equal(ws.readyState, WebSocket.OPEN);
+    ws.close();
   });
 });
