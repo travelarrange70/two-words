@@ -15,16 +15,21 @@ index.html.bak
 index.html.bak_mojibake
 index.html.bak_pre_enhancements
 
-# Unity project files (not part of the web game)
-Assets/
+# Unity project files (source IS versioned; caches/build output are not)
+# Assets/ is tracked: the 3D/AR scripts are project code, not web-game assets.
 Library/
 Logs/
-Packages/
 ProjectSettings/
 Temp/
+Packages/*
+!Packages/manifest.json
+!Packages/packages-lock.json
 UserSettings/
 *.unitypackage
 *.slnx
+# Never commit API keys / credentials
+Assets/Resources/TwoWordsApiKeys.asset
+Assets/Resources/TwoWordsApiKeys.asset.meta
 *.sln
 *.csproj
 UnityGPSMapOverlay/
@@ -60,7 +65,7 @@ Run-*.ps1
 Run.ps1
 Run-*.txt
 Setup-*.ps1
-Start-*.ps1
+!Start-PermanentTunnel.ps1
 setup-*.ps1
 setup_*.ps1
 fix_unity.ps1
