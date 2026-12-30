@@ -1,3 +1,18 @@
+import {
+  VERTICAL_QUEST_BY_CLUE,
+  chartBuilding,
+  chartIsland,
+  getCollectionProgress,
+  getVerticalQuestState,
+  loadCollection,
+  salvageBuilding,
+  saveCollection,
+  type CollectionProgress,
+  type CollectionState,
+  type VerticalQuest,
+  type VerticalQuestState,
+} from './verticalClueQuests';
+
 export interface IdleActivityEvent {
   id: string;
   timestamp: number;
@@ -14,6 +29,15 @@ export interface OfflineVoyageSummary {
   doubloonsEarned: number;
   resonanceEarned: number;
   wordPair: string;
+  /**
+   * True while the rewards are held in the engine until the Voyage Log "Claim"
+   * action. When true, doubloonsEarned/resonanceEarned are 0 and the real amounts
+   * are in pendingDoubloons/pendingResonance (the existing economy flow applies
+   * them through onActivity when the claim is accepted).
+   */
+  claimPending?: boolean;
+  pendingDoubloons?: number;
+  pendingResonance?: number;
 }
 
 export interface IdlePirateCallbacks {
@@ -98,6 +122,9 @@ export class IdlePirateEngine {
   private lastDispatchAt = 0;
   private timerId: number | null = null;
   private callbacks: IdlePirateCallbacks;
+  private collection: CollectionState = loadCollection();
+  /** Offline rewards held until the Voyage Log Claim action (default). */
+  private pendingOfflineClaim: OfflineVoyageSummary | null = null;
 
   constructor(
     opts: {
@@ -106,6 +133,11 @@ export class IdlePirateEngine {
       crewRank?: number;
       resonance?: number;
       lastActiveAt?: number;
+      /**
+       * Legacy mode: credit the offline voyage immediately through onOfflineSummary.
+       * Default false — rewards are held for the claimable Voyage Log modal.
+       */
+      autoCreditOffline?: boolean;
     },
     callbacks: IdlePirateCallbacks
   ) {
@@ -114,6 +146,7 @@ export class IdlePirateEngine {
     this.crewRank = Math.max(1, opts.crewRank ?? 1);
     this.resonance = Math.max(0, opts.resonance ?? 0);
     this.callbacks = callbacks;
+    uiEngine = this;
 
     if (opts.lastActiveAt) {
       const elapsedMs = Math.min(MAX_OFFLINE_MS, Math.max(0, Date.now() - opts.lastActiveAt));
@@ -121,13 +154,25 @@ export class IdlePirateEngine {
         const minutes = Math.floor(elapsedMs / 60_000);
         const doubloonsEarned = Math.max(5, Math.round(minutes * (1.2 + this.crewRank * 0.45)));
         const resonanceEarned = Math.max(2, Math.round(minutes * 0.6));
-        this.resonance += resonanceEarned;
-        this.callbacks.onOfflineSummary?.({
-          elapsedMinutes: minutes,
-          doubloonsEarned,
-          resonanceEarned,
-          wordPair: `${this.wordA} + ${this.wordB}`,
-        });
+        if (opts.autoCreditOffline) {
+          this.resonance += resonanceEarned;
+          this.callbacks.onOfflineSummary?.({
+            elapsedMinutes: minutes,
+            doubloonsEarned,
+            resonanceEarned,
+            wordPair: `${this.wordA} + ${this.wordB}`,
+          });
+        } else {
+          this.pendingOfflineClaim = {
+            elapsedMinutes: minutes,
+            doubloonsEarned: 0,
+            resonanceEarned: 0,
+            wordPair: `${this.wordA} + ${this.wordB}`,
+            claimPending: true,
+            pendingDoubloons: doubloonsEarned,
+            pendingResonance: resonanceEarned,
+          };
+        }
       }
     }
   }
@@ -144,6 +189,7 @@ export class IdlePirateEngine {
       window.clearInterval(this.timerId);
       this.timerId = null;
     }
+    if (uiEngine === this) uiEngine = null;
   }
 
   setTwoWords(wordA: string, wordB: string): void {
@@ -203,6 +249,108 @@ export class IdlePirateEngine {
     };
   }
 
+  /** Offline voyage rewards still held for the Voyage Log "Claim" action. */
+  getPendingOfflineClaim(): OfflineVoyageSummary | null {
+    return this.pendingOfflineClaim && this.pendingOfflineClaim.claimPending
+      ? { ...this.pendingOfflineClaim }
+      : null;
+  }
+
+  /**
+   * Apply the held offline voyage through the existing economy flow: credits resonance
+   * here and emits onActivity so the caller applies doubloons and persists the save.
+   */
+  claimOfflineVoyage(): boolean {
+    const claim = this.pendingOfflineClaim;
+    if (!claim || !claim.claimPending) return false;
+    this.pendingOfflineClaim = null;
+    this.resonance += claim.pendingResonance ?? 0;
+    this.callbacks.onActivity(
+      {
+        id: `offline_claim_${Date.now()}`,
+        timestamp: Date.now(),
+        icon: '🌙',
+        title: `Offline Voyage Claimed (${claim.elapsedMinutes}m)`,
+        detail: `Returned to "${claim.wordPair}" and claimed +${claim.pendingDoubloons ?? 0}🪙 / +${claim.pendingResonance ?? 0}✨ from the idle voyage.`,
+        doubloonsEarned: claim.pendingDoubloons ?? 0,
+        resonanceEarned: claim.pendingResonance ?? 0,
+        wordPair: claim.wordPair,
+      },
+      this.getSnapshot()
+    );
+    return true;
+  }
+
+  getCollection(): CollectionState {
+    return this.collection;
+  }
+
+  getCollectionProgress(): CollectionProgress {
+    return getCollectionProgress(this.collection);
+  }
+
+  getVerticalQuests(): VerticalQuestState[] {
+    return getVerticalQuestState(this.collection);
+  }
+
+  /** Claim a Vertical Clue-to-Vault vault: charts + salvages the building and pays out. */
+  claimVerticalQuest(clueId: string): {
+    ok: boolean;
+    reason?: string;
+    quest: VerticalQuest | null;
+    rewardDoubloons: number;
+    rewardResonance: number;
+    buildingId: number;
+  } {
+    const quest = VERTICAL_QUEST_BY_CLUE.get(clueId) ?? null;
+    if (!quest) return { ok: false, reason: 'Unknown clue', quest: null, rewardDoubloons: 0, rewardResonance: 0, buildingId: -1 };
+    if (this.collection.salvaged[quest.buildingId]) {
+      return { ok: false, reason: 'Vault already salvaged', quest, rewardDoubloons: 0, rewardResonance: 0, buildingId: quest.buildingId };
+    }
+    this.collection = salvageBuilding(this.collection, quest.buildingId);
+    saveCollection(this.collection);
+    this.resonance += quest.rewardResonance;
+    this.callbacks.onActivity(
+      {
+        id: `vault_${quest.clueId}_${Date.now()}`,
+        timestamp: Date.now(),
+        icon: '🏰',
+        title: `Vault Claimed: ${quest.buildingName}`,
+        detail: quest.clueText,
+        doubloonsEarned: quest.rewardDoubloons,
+        resonanceEarned: quest.rewardResonance,
+        wordPair: `${this.wordA} + ${this.wordB}`,
+      },
+      this.getSnapshot()
+    );
+    return {
+      ok: true,
+      quest,
+      rewardDoubloons: quest.rewardDoubloons,
+      rewardResonance: quest.rewardResonance,
+      buildingId: quest.buildingId,
+    };
+  }
+
+  /** Survey a building so it appears in the Collection Log (no reward). */
+  chartBuilding(buildingId: number): boolean {
+    if (!this.collection.charted[buildingId] && !this.collection.salvaged[buildingId]) {
+      this.collection = chartBuilding(this.collection, buildingId);
+      saveCollection(this.collection);
+      return true;
+    }
+    return false;
+  }
+
+  chartIsland(islandId: string): boolean {
+    if (!this.collection.islandsCharted[islandId] && !this.collection.islandsSalvaged[islandId]) {
+      this.collection = chartIsland(this.collection, islandId);
+      saveCollection(this.collection);
+      return true;
+    }
+    return false;
+  }
+
   private runTick(): void {
     const event = this.buildEvent(false);
     this.resonance += event.resonanceEarned;
@@ -235,4 +383,15 @@ export class IdlePirateEngine {
       wordPair: `${this.wordA} + ${this.wordB}`,
     };
   }
+}
+
+/**
+ * The idle engine is created by main.ts before the HUD, so the HUD needs a way to
+ * reach claim/reward APIs without changing that call site. This bridge is set by the
+ * most recently constructed engine and cleared when it is stopped.
+ */
+let uiEngine: IdlePirateEngine | null = null;
+
+export function getIdleEngineForUi(): IdlePirateEngine | null {
+  return uiEngine;
 }

@@ -230,14 +230,22 @@ export class FleetSocketClient {
         } else if (msg.type === 'player_joined' && msg.player && msg.player.id !== joinPayload.playerId) {
           callbacks.onPeerJoined?.(msg.player as FleetPeer);
         } else if (
-          msg.type === 'player_moved' &&
-          msg.playerId &&
-          msg.playerId !== joinPayload.playerId &&
-          Number.isFinite(msg.lat) &&
-          Number.isFinite(msg.lng)
-        ) {
-          callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, Number.isFinite(msg.heading) ? msg.heading : 0);
-        } else if (msg.type === 'player_left' && msg.playerId) {
+                  msg.type === 'player_moved' &&
+                  msg.playerId &&
+                  msg.playerId !== joinPayload.playerId &&
+                  Number.isFinite(msg.lat) &&
+                  Number.isFinite(msg.lng)
+                ) {
+                  callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, Number.isFinite(msg.heading) ? msg.heading : 0);
+                } else if (msg.type === 'fleet_snapshot' && Array.isArray(msg.peers)) {
+                  // Server batches position updates through the AOI tick; flatten them
+                  // into the same peer-update callback the client already uses.
+                  for (const peer of msg.peers) {
+                    if (!peer || peer.playerId === joinPayload.playerId) continue;
+                    if (!Number.isFinite(peer.lat) || !Number.isFinite(peer.lng)) continue;
+                    callbacks.onPeerMoved?.(peer.playerId, peer.lat, peer.lng, Number.isFinite(peer.heading) ? peer.heading : 0);
+                  }
+                } else if (msg.type === 'player_left' && msg.playerId) {
           callbacks.onPeerLeft?.(msg.playerId);
         } else if (msg.type === 'fleet_chat' && msg.text) {
           callbacks.onChat?.({
