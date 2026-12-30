@@ -44,7 +44,7 @@ public class UnitySubmergedWorldParity : MonoBehaviour
     {
         if (_root != null)
         {
-            Destroy(_root.gameObject);
+            DestroySafe(_root.gameObject);
         }
         _spawnedObjects.Clear();
 
@@ -66,7 +66,7 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         water.transform.localScale = new Vector3(40f, 1f, 40f);
 
         var col = water.GetComponent<Collider>();
-        if (col != null) Destroy(col);
+        if (col != null) DestroySafe(col);
 
         var renderer = water.GetComponent<Renderer>();
         if (renderer != null)
@@ -297,5 +297,12 @@ public class UnitySubmergedWorldParity : MonoBehaviour
             }
             _spawnedObjects.Add(islandObj);
         }
+    }
+
+    private static void DestroySafe(UnityEngine.Object obj)
+    {
+        if (obj == null) return;
+        if (Application.isPlaying) Destroy(obj);
+        else DestroyImmediate(obj);
     }
 }
