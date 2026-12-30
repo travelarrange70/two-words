@@ -6,6 +6,70 @@ import { AbilitySystem } from '../abilities/abilitySystem';
 import { StateMachine } from '../state/stateMachine';
 import { PLAYER_STATES, resolveDesiredPlayerState, type PlayerStateContext } from '../state/playerStates';
 
+const VENT_DEPTH_M = -40;
+const VENT_BOOST_MPS = 4;
+const VENT_RAMP_M = 80;
+const ATM_PER_METER = 0.1;
+const AIR_RESERVE_DEPTH_M = 120;
+const GAUGE_EMIT_DEPTH_M = 0.25;
+
+export interface DiveGaugeState {
+  depthY: number;
+  submerged: boolean;
+  pressureAtm: number;
+  airRatio: number;
+  ascentBoost: number;
+}
+
+/**
+ * Small depth-derived observable for the dive air/pressure gauge.
+ * pressureAtm rises with depth (1 atm per 10 m); airRatio is the depth-scaled
+ * air reserve (1 at surface, 0 at the -120m seabed), not a consumable timer.
+ */
+export class DiveGauge {
+  private state: DiveGaugeState = {
+    depthY: 0,
+    submerged: false,
+    pressureAtm: 1,
+    airRatio: 1,
+    ascentBoost: 0,
+  };
+  private readonly listeners = new Set<(state: DiveGaugeState) => void>();
+
+  get snapshot(): Readonly<DiveGaugeState> {
+    return this.state;
+  }
+
+  subscribe(handler: (state: DiveGaugeState) => void): () => void {
+    this.listeners.add(handler);
+    handler(this.state);
+    return () => {
+      this.listeners.delete(handler);
+    };
+  }
+
+  update(depthY: number, ascentBoost: number): void {
+    const submerged = depthY < -0.5;
+    const pressureAtm = 1 + Math.max(0, -depthY) * ATM_PER_METER;
+    const airRatio = THREE.MathUtils.clamp(
+      1 - Math.max(0, -depthY) / AIR_RESERVE_DEPTH_M,
+      0,
+      1
+    );
+    const previous = this.state;
+    if (
+      Math.abs(depthY - previous.depthY) < GAUGE_EMIT_DEPTH_M &&
+      Math.abs(pressureAtm - previous.pressureAtm) < 0.002 &&
+      Math.abs(airRatio - previous.airRatio) < 0.002 &&
+      ascentBoost === previous.ascentBoost
+    ) {
+      return;
+    }
+    this.state = { depthY, submerged, pressureAtm, airRatio, ascentBoost };
+    for (const handler of this.listeners) handler(this.state);
+  }
+}
+
 export type ViewMode = 'chase' | 'map' | 'fps' | '2dmap' | 'streetview' | 'camera';
 export type ControlMode = 'ship' | 'foot';
 
@@ -33,6 +97,7 @@ export class PlayerController {
   public roll = 0;
   public readonly stateMachine = new StateMachine<PlayerStateContext>('SurfaceSailing', PLAYER_STATES);
   public readonly abilitySystem = new AbilitySystem();
+  public readonly diveGauge = new DiveGauge();
 
   constructor() {
     this.abilitySystem.registerAbility({
@@ -118,6 +183,29 @@ export class PlayerController {
     return this.viewMode;
   }
 
+  private isVentAscending(
+    ascendInput: boolean,
+    diveInput: boolean,
+    pitchVy: number,
+    verticalVelocity: number
+  ): boolean {
+    if (this.mode !== 'ship') return false;
+    if (diveInput) return false;
+    if (ascendInput) return true;
+    return pitchVy > 0.5 || verticalVelocity > 0.5;
+  }
+
+  /**
+   * Thermal-vent / bubble buoyancy while ascending from below -40m (up input
+   * or upward momentum), ramping from 0 at the threshold to VENT_BOOST_MPS at
+   * the seabed. Never fights a dive or a neutral hold.
+   */
+  private computeVentBoost(depthY: number, ascending: boolean): number {
+    if (!ascending || depthY >= VENT_DEPTH_M) return 0;
+    const ramp = THREE.MathUtils.clamp((VENT_DEPTH_M - depthY) / VENT_RAMP_M, 0, 1);
+    return VENT_BOOST_MPS * ramp;
+  }
+
   update(
     dt: number,
     elapsed: number,
@@ -195,11 +283,20 @@ export class PlayerController {
 
     const drag = isUnderwater ? 4.5 : 2.5;
     const targetVy = verticalInput * (isUnderwater ? 22 : 8);
+    const previousVy = this.verticalVelocity;
     this.verticalVelocity = THREE.MathUtils.lerp(
       this.verticalVelocity,
       targetVy,
       1 - Math.exp(-drag * dt)
     );
+    const pitchVy = Math.sin(this.pitch) * this.speed;
+    const ventAscending = this.isVentAscending(
+      keysPressed.has('u') || keysPressed.has('pageup'),
+      keysPressed.has('c') || keysPressed.has('q') || keysPressed.has('pagedown'),
+      pitchVy,
+      previousVy
+    );
+    let ventBoost = 0;
 
     const movedHorizontal =
       Math.abs(this.speed) > 0.05 || Math.abs(this.strafeVelocity) > 0.05;
@@ -227,15 +324,17 @@ export class PlayerController {
         this.diveTargetY = null;
       }
     } else if (verticalInput !== 0 || Math.abs(this.pitch) > 0.08 || this.world.y < -0.05) {
-      const pitchVy = Math.sin(this.pitch) * this.speed;
+      ventBoost = this.computeVentBoost(this.world.y, ventAscending);
       this.world.y = THREE.MathUtils.clamp(
-        this.world.y + (this.verticalVelocity + pitchVy) * dt,
+        this.world.y + (this.verticalVelocity + pitchVy + ventBoost) * dt,
         -119.0,
         4.0
       );
     } else {
       this.world.y = 0;
     }
+
+    this.diveGauge.update(this.world.y, ventBoost);
 
     if (this.mode === 'foot') {
       const walkBob = Math.abs(this.speed) > 0.3 ? Math.abs(Math.sin(elapsed * 11)) * 0.25 : 0;
