@@ -13,8 +13,10 @@ interface BuildingRecord {
   levels?: number;
 }
 
-const SEABED_Y = -14;
-const STREET_Y = -11.5;
+export const WATER_LEVEL_Y = 0;
+export const SEABED_Y = -120;
+export const BUILDING_BASE_Y = SEABED_Y;
+export const STREET_Y = SEABED_Y + 0.15;
 
 interface StreetSegment {
   ax: number;
@@ -139,19 +141,20 @@ export class SubmergedWorldManager {
         { latitude: b.lat, longitude: b.lon },
         anchorOrigin
       );
-      const rawH = b.height ?? (b.levels ? b.levels * 3.2 : 18);
-      // Keep buildings submerged below y = 0 water surface
-      const h = Math.min(12.2, Math.max(3.2, rawH * 0.16));
-      const footprint = b.type === 'commercial' || b.type === 'office' ? 14 : 10;
+      const rawH = b.height ?? (b.levels ? b.levels * 3.5 : 24);
+      // Scale real-world GPS buildings to impressive full height while staying submerged below y = 0
+      const maxSubmergedH = Math.abs(SEABED_Y) - 10;
+      const h = Math.min(maxSubmergedH, Math.max(12, rawH * 0.85));
+      const footprint = b.type === 'commercial' || b.type === 'office' ? 18 : 12;
 
       const mesh = new THREE.Mesh(boxGeo, wallMat);
       mesh.scale.set(footprint, h, footprint);
-      mesh.position.set(pos.x, SEABED_Y + h / 2, pos.z);
+      mesh.position.set(pos.x, BUILDING_BASE_Y + h / 2, pos.z);
       this.buildingsGroup.add(mesh);
 
       const roofCap = new THREE.Mesh(boxGeo, roofBeaconMat);
       roofCap.scale.set(footprint * 0.65, 0.35, footprint * 0.65);
-      roofCap.position.set(pos.x, SEABED_Y + h + 0.18, pos.z);
+      roofCap.position.set(pos.x, BUILDING_BASE_Y + h + 0.18, pos.z);
       this.buildingsGroup.add(roofCap);
 
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), edgeMat);

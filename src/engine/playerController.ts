@@ -85,7 +85,7 @@ export class PlayerController {
     this.roll = 0;
     const isNearSurface = (this.diveTargetY ?? this.world.y) > -2;
     if (isNearSurface) {
-      this.diveTargetY = -10.5;
+      this.diveTargetY = -60;
       this.wasUnderwater = true;
       return true;
     }
@@ -194,7 +194,7 @@ export class PlayerController {
     this.wasUnderwater = isUnderwater;
 
     const drag = isUnderwater ? 4.5 : 2.5;
-    const targetVy = verticalInput * (isUnderwater ? 11 : 8);
+    const targetVy = verticalInput * (isUnderwater ? 22 : 8);
     this.verticalVelocity = THREE.MathUtils.lerp(
       this.verticalVelocity,
       targetVy,
@@ -230,7 +230,7 @@ export class PlayerController {
       const pitchVy = Math.sin(this.pitch) * this.speed;
       this.world.y = THREE.MathUtils.clamp(
         this.world.y + (this.verticalVelocity + pitchVy) * dt,
-        -13.5,
+        -119.0,
         4.0
       );
     } else {
