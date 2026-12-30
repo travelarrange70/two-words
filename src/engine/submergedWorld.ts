@@ -213,9 +213,9 @@ export class SubmergedWorldManager {
 
     const boxGeo = new THREE.BoxGeometry(1, 1, 1);
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0x164e63,
+      color: 0x0f3b4c,
       emissive: 0x0e7490,
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 0.28,
       roughness: 0.55,
       metalness: 0.2,
     });
@@ -225,7 +225,7 @@ export class SubmergedWorldManager {
     const edgeMat = new THREE.LineBasicMaterial({
       color: 0x67e8f9,
       transparent: true,
-      opacity: 1.0,
+      opacity: 0.55,
     });
 
     // Strict GPS anchoring (AGENTS.md): always project against the true origin.
@@ -253,11 +253,20 @@ export class SubmergedWorldManager {
       dummy.rotation.set(0, 0, 0);
       dummy.updateMatrix();
       bodyInstanced.setMatrixAt(i, dummy.matrix);
+      const isCommercial = b.type === 'commercial' || b.type === 'office';
+      bodyInstanced.setColorAt(
+        i,
+        new THREE.Color(isCommercial ? 0x155e75 : 0x0f3b4c)
+      );
 
       dummy.position.set(pos.x, BUILDING_BASE_Y + h + 0.18, pos.z);
       dummy.scale.set(footprint * 0.65, 0.35, footprint * 0.65);
       dummy.updateMatrix();
       roofInstanced.setMatrixAt(i, dummy.matrix);
+      roofInstanced.setColorAt(
+        i,
+        new THREE.Color(h >= 36 ? 0x38bdf8 : 0x0284c7)
+      );
 
       // Keep crisp outlines only on taller landmark towers, reusing one EdgesGeometry
       if (h >= 36) {
@@ -270,6 +279,8 @@ export class SubmergedWorldManager {
 
     bodyInstanced.instanceMatrix.needsUpdate = true;
     roofInstanced.instanceMatrix.needsUpdate = true;
+    if (bodyInstanced.instanceColor) bodyInstanced.instanceColor.needsUpdate = true;
+    if (roofInstanced.instanceColor) roofInstanced.instanceColor.needsUpdate = true;
     this.buildingsGroup.add(bodyInstanced);
     this.buildingsGroup.add(roofInstanced);
   }

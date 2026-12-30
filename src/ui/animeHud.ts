@@ -146,8 +146,8 @@ const HUD_STYLES = `
     line-height: 1.1;
   }
   @keyframes tw-orb-pulse {
-    0%, 100% { filter: brightness(1); }
-    50% { filter: brightness(1.16); }
+    0%, 100% { transform: scale(1); opacity: 0.94; }
+    50% { transform: scale(1.045); opacity: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     .tw-glow-orb,
