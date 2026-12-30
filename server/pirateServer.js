@@ -73,6 +73,14 @@ const fleetMessageLog = [];
 
 // ── Multiplayer Fleet World Events (Web + Unity 3D AR) ────────────────────
 const activeFleetEvents = new Map();
+const MAX_FLEET_EVENTS = 12;
+const MAX_RECENT_AMBITIONS = 100;
+const clampNumber = (value, fallback, min, max) => {
+  if (value === null || value === undefined || value === '') return fallback;
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+};
+const cleanText = (value, maxLength) => String(value ?? '').slice(0, maxLength).trim();
 const EVENT_TEMPLATES = [
   { kind: 'kraken', title: 'The Abyssal Kraken', hp: 300, reward: 500, altitude: 2.0, radiusMeters: 180 },
   { kind: 'convoy', title: 'Royal Armada Gold Convoy', hp: 200, reward: 350, altitude: 0.0, radiusMeters: 220 },
@@ -112,6 +120,24 @@ function ensureDefaultFleetEvents(centerLat = 37.804456, centerLng = -122.271356
       expiresAt: now + 15 * 60 * 1000
     });
     idx++;
+  }
+  // Purge expired/defeated events and cap the live list (oldest first)
+  for (const [id, ev] of activeFleetEvents) {
+    if (ev.expiresAt <= now || (ev.hp <= 0 && now - ev.updatedAt > 10000)) {
+      activeFleetEvents.delete(id);
+    }
+  }
+  while (activeFleetEvents.size > MAX_FLEET_EVENTS) {
+    let oldestId = null;
+    let oldestTs = Infinity;
+    for (const [id, ev] of activeFleetEvents) {
+      if (ev.createdAt < oldestTs) {
+        oldestTs = ev.createdAt;
+        oldestId = id;
+      }
+    }
+    if (!oldestId) break;
+    activeFleetEvents.delete(oldestId);
   }
 }
 
@@ -199,40 +225,56 @@ app.get('/api/fleet/events', (req, res) => {
 
 // POST /api/fleet/events/spawn - Spawn a custom world event and broadcast to fleet
 app.post('/api/fleet/events/spawn', (req, res) => {
-  const {
-    kind = 'kraken',
-    title = 'The Abyssal Kraken',
-    lat = 37.804456,
-    lng = -122.271356,
-    altitude = 0,
-    hp = 250,
-    reward = 400,
-    radiusMeters = 180
-  } = req.body || {};
+  const body = req.body || {};
+  const KIND_ALLOWLIST = new Set(['kraken', 'convoy', 'sky_galleon', 'ghost_ship']);
+  const kind = KIND_ALLOWLIST.has(body.kind) ? body.kind : 'kraken';
+  const title = cleanText(body.title || 'The Abyssal Kraken', 120) || 'The Abyssal Kraken';
 
-  const numLat = Number(lat);
-  const numLng = Number(lng);
-  if (!Number.isFinite(numLat) || !Number.isFinite(numLng)) {
+  const numLat = Number(body.lat);
+  const numLng = Number(body.lng);
+  if (!Number.isFinite(numLat) || !Number.isFinite(numLng) ||
+      Math.abs(numLat) > 90 || Math.abs(numLng) > 180) {
     return res.status(400).json({ success: false, error: 'Invalid lat/lng coordinates' });
   }
 
   const now = Date.now();
+  const hp = Math.round(clampNumber(body.hp, 250, 1, 10000));
+  const reward = Math.round(clampNumber(body.reward, 400, 0, 100000));
+  const radiusMeters = Math.round(clampNumber(body.radiusMeters, 180, 10, 5000));
+  const altitude = clampNumber(body.altitude, 0, -10000, 10000);
   const ev = {
-    id: `evt_${kind}_${now}`,
+    id: `evt_${kind}_${now}_${Math.random().toString(36).slice(2, 8)}`,
     kind,
     title,
-    lat: numLat,
-    lng: numLng,
-    altitude: Number(altitude) || 0,
-    hp: Number(hp) || 250,
-    maxHp: Number(hp) || 250,
-    reward: Number(reward) || 400,
-    radiusMeters: Number(radiusMeters) || 180,
+    lat: Number(numLat.toFixed(6)),
+    lng: Number(numLng.toFixed(6)),
+    altitude,
+    hp,
+    maxHp: hp,
+    reward,
+    radiusMeters,
     participants: [],
     createdAt: now,
     updatedAt: now,
     expiresAt: now + 15 * 60 * 1000
   };
+
+  // Prune expired/defeated and cap the live list so custom spawns can't grow memory.
+  for (const [id, ev2] of activeFleetEvents) {
+    if (ev2.expiresAt <= now || (ev2.hp <= 0 && now - ev2.updatedAt > 10000)) activeFleetEvents.delete(id);
+  }
+  while (activeFleetEvents.size > MAX_FLEET_EVENTS) {
+    let oldestId = null;
+    let oldestTs = Infinity;
+    for (const [id, ev2] of activeFleetEvents) {
+      if (ev2.createdAt < oldestTs) {
+        oldestTs = ev2.createdAt;
+        oldestId = id;
+      }
+    }
+    if (!oldestId) break;
+    activeFleetEvents.delete(oldestId);
+  }
 
   activeFleetEvents.set(ev.id, ev);
   broadcast({ type: 'fleet_event_spawned', event: ev });
@@ -397,6 +439,7 @@ app.post('/api/fleet/loot', (req, res) => {
     ok: true,
     success: true,
     stolen,
+    lootAmount: stolen,
     doubloons: lb ? lb.doubloons : stolen,
     message: `Heist successful! Plundered ${stolen} doubloons!`
   });
@@ -578,12 +621,30 @@ app.get('/api/ambitions', (req, res) => {
 
 app.post('/api/ambitions', (req, res) => {
   const body = req.body || {};
-  const ambition = body.ambition || [body.word1, body.word2].filter(Boolean).join(' ').trim();
-  if (ambition) {
-    gpsLockState.ambition = ambition;
-    gpsLockState.updatedAt = new Date().toISOString();
-    recentAmbitions.push({ ambition, ...body, createdAt: gpsLockState.updatedAt });
+  if (body.ambition !== undefined && typeof body.ambition !== 'string') {
+    return res.status(400).json({ success: false, error: 'Ambition must be a string' });
   }
+  if (body.word1 !== undefined && typeof body.word1 !== 'string') {
+    return res.status(400).json({ success: false, error: 'word1 must be a string' });
+  }
+  if (body.word2 !== undefined && typeof body.word2 !== 'string') {
+    return res.status(400).json({ success: false, error: 'word2 must be a string' });
+  }
+
+  const word1 = cleanText(body.word1, 60);
+  const word2 = cleanText(body.word2, 60);
+  const ambition = cleanText(
+    body.ambition !== undefined ? body.ambition : `${word1} ${word2}`,
+    120
+  );
+  if (!ambition) {
+    return res.status(400).json({ success: false, error: 'Ambition must be a non-empty string' });
+  }
+
+  gpsLockState.ambition = ambition;
+  gpsLockState.updatedAt = new Date().toISOString();
+  recentAmbitions.push({ word1, word2, ambition, createdAt: gpsLockState.updatedAt });
+  if (recentAmbitions.length > MAX_RECENT_AMBITIONS) recentAmbitions.shift();
   res.json({ success: true, ambition: gpsLockState.ambition, count: recentAmbitions.length });
 });
 
@@ -700,7 +761,13 @@ app.post('/api/payment/create-checkout-session', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Invalid item ID' });
     }
 
-    const origin = req.headers.origin || `http://localhost:${PORT}`;
+    const requestOrigin = req.headers.origin;
+    if (requestOrigin &&
+        !ALLOWED_ORIGINS.has(requestOrigin) &&
+        !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(requestOrigin)) {
+      return res.status(403).json({ success: false, error: 'Origin not allowed' });
+    }
+    const origin = requestOrigin || process.env.APP_URL || `http://localhost:${PORT}`;
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ['card'],
       line_items: [
@@ -793,7 +860,19 @@ app.use(express.static(path.join(projectRoot, 'dist')));
 
 // ── WebSocket Real-Time Fleet Sync ────────────────────────────────────────
 const server = http.createServer(app);
-const wss = new WebSocketServer({ server, path: '/ws/fleet', maxPayload: 16 * 1024 });
+const wss = new WebSocketServer({
+  server,
+  path: '/ws/fleet',
+  maxPayload: 16 * 1024,
+  verifyClient: (info, cb) => {
+    const origin = info.origin;
+    const allowed = !origin ||
+      ALLOWED_ORIGINS.has(origin) ||
+      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+    if (allowed) cb(true);
+    else cb(false, 401, 'Origin not allowed');
+  }
+});
 
 // Connected players: Map<playerId, { ws, data }>
 const connectedPlayers = new Map();
@@ -1036,6 +1115,8 @@ wss.on('connection', (ws) => {
         if (!text) break;
         broadcast({
           type: 'fleet_chat',
+          playerId,
+          name: sender?.data?.name || 'Sailor',
           fromId: playerId,
           fromName: sender?.data?.name || 'Sailor',
           text,
@@ -1049,6 +1130,8 @@ wss.on('connection', (ws) => {
         const sender = connectedPlayers.get(playerId);
         broadcast({
           type: 'fleet_emote',
+          playerId,
+          name: sender?.data?.name || 'Sailor',
           fromId: playerId,
           fromName: sender?.data?.name || 'Sailor',
           emote: String(msg.emote || '').slice(0, 32),
@@ -1060,12 +1143,17 @@ wss.on('connection', (ws) => {
       case 'fleet_beacon': {
         if (!playerId) break;
         const sender = connectedPlayers.get(playerId);
+        const beaconLat = Number(msg.lat);
+        const beaconLng = Number(msg.lng);
+        if (!Number.isFinite(beaconLat) || !Number.isFinite(beaconLng)) break;
         broadcast({
           type: 'fleet_beacon',
+          playerId,
+          name: sender?.data?.name || 'Sailor',
           fromId: playerId,
           fromName: sender?.data?.name || 'Sailor',
-          lat: Number(msg.lat) || 0,
-          lng: Number(msg.lng) || 0,
+          lat: beaconLat,
+          lng: beaconLng,
           label: String(msg.label || 'Beacon').slice(0, 64),
           timestamp: Date.now()
         });
@@ -1077,8 +1165,11 @@ wss.on('connection', (ws) => {
         const sender = connectedPlayers.get(playerId);
         broadcast({
           type: 'crew_invite',
+          playerId,
+          name: sender?.data?.name || 'Sailor',
           fromId: playerId,
           fromName: sender?.data?.name || 'Sailor',
+          fromPlayerId: playerId,
           crewName: String(msg.crewName || 'Crew').slice(0, 64),
           timestamp: Date.now()
         });
@@ -1090,6 +1181,9 @@ wss.on('connection', (ws) => {
         const sender = connectedPlayers.get(playerId);
         broadcast({
           type: 'territory_capture',
+          playerId,
+          name: sender?.data?.name || 'Sailor',
+          playerName: sender?.data?.name || 'Sailor',
           fromId: playerId,
           fromName: sender?.data?.name || 'Sailor',
           nodeId: String(msg.nodeId || ''),
@@ -1111,8 +1205,11 @@ wss.on('connection', (ws) => {
           if ((p.data?.name || '').toLowerCase() === targetName && p.ws?.readyState === 1) {
             p.ws.send(JSON.stringify({
               type: 'fleet_whisper',
+              playerId,
+              name: sender?.data?.name || 'Sailor',
               fromId: playerId,
               fromName: sender?.data?.name || 'Sailor',
+              fromPlayerId: playerId,
               targetName: p.data.name,
               text,
               timestamp: Date.now()
@@ -1127,8 +1224,11 @@ wss.on('connection', (ws) => {
         const sender = connectedPlayers.get(playerId);
         broadcast({
           type: 'duel_challenge',
+          playerId,
+          name: sender?.data?.name || 'Sailor',
           fromId: playerId,
           fromName: sender?.data?.name || 'Sailor',
+          fromPlayerId: playerId,
           targetName: String(msg.targetName || '').slice(0, 64),
           timestamp: Date.now()
         });
@@ -1140,6 +1240,9 @@ wss.on('connection', (ws) => {
         const sender = connectedPlayers.get(playerId);
         broadcast({
           type: 'raid_damage',
+          playerId,
+          name: sender?.data?.name || 'Sailor',
+          playerName: sender?.data?.name || 'Sailor',
           fromId: playerId,
           fromName: sender?.data?.name || 'Sailor',
           bossName: String(msg.bossName || 'Sea Monster').slice(0, 80),
@@ -1183,10 +1286,19 @@ app.get('/api/fleet/online', (req, res) => {
   res.json({ success: true, count: players.length, players });
 });
 
+// JSON 404 fallback for unknown routes
+app.use((req, res) => {
+  res.status(404).json({ success: false, error: 'Not found' });
+});
+
 // Global JSON error handler (malformed JSON, CORS rejections, etc.)
 app.use((err, req, res, _next) => {
   const status = err?.status || err?.statusCode || (err?.message === 'CORS origin not allowed' ? 403 : 500);
-  res.status(status).json({ success: false, error: err?.message || 'Internal server error' });
+  if (status >= 500) console.error('[pirateServer] unhandled error:', err);
+  res.status(status).json({
+    success: false,
+    error: status >= 500 ? 'Internal server error' : (err?.message || 'Request failed')
+  });
 });
 
 server.listen(PORT, () => {

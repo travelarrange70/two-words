@@ -173,6 +173,7 @@ export class FleetSocketClient {
   private reconnectTimer: number | null = null;
   private reconnectAttempts = 0;
   private intentionalDisconnect = false;
+  private wsAbort: AbortController | null = null;
 
   connect(joinPayload: FleetSyncPayload, callbacks: FleetSocketCallbacks): void {
     this.intentionalDisconnect = false;
@@ -181,48 +182,59 @@ export class FleetSocketClient {
       this.reconnectTimer = null;
     }
     if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {
-        // ignore close errors on stale socket
-      }
-      this.ws = null;
-    }
+          try {
+            this.ws.close();
+          } catch {
+            // ignore close errors on stale socket
+          }
+          this.ws = null;
+        }
+        // Detach listeners from the previous socket so a late close/error cannot
+        // schedule a duplicate reconnect against the new connection.
+        this.wsAbort?.abort();
+        this.wsAbort = null;
 
-    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-    const url = `${proto}//${window.location.host}/ws/fleet`;
-    try {
-      this.ws = new WebSocket(url);
-    } catch {
-      this.scheduleReconnect(joinPayload, callbacks);
-      return;
-    }
+        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const url = `${proto}//${window.location.host}/ws/fleet`;
+        const abort = new AbortController();
+        this.wsAbort = abort;
+        const on = <K extends keyof WebSocketEventMap>(
+          type: K,
+          listener: (this: WebSocket, ev: WebSocketEventMap[K]) => void
+        ) => this.ws?.addEventListener(type, listener, { signal: abort.signal });
+        try {
+          this.ws = new WebSocket(url);
+        } catch {
+          this.scheduleReconnect(joinPayload, callbacks);
+          return;
+        }
 
-    this.ws.addEventListener('open', () => {
-      this.reconnectAttempts = 0;
-      this.send({
-        type: 'join',
-        playerId: joinPayload.playerId,
-        name: joinPayload.name,
-        ship: joinPayload.ship,
-        faction: joinPayload.faction,
-        lat: joinPayload.lat,
-        lng: joinPayload.lng,
-        heading: joinPayload.heading,
-      });
-    });
+        on('open', () => {
+          this.reconnectAttempts = 0;
+          this.send({
+            type: 'join',
+            playerId: joinPayload.playerId,
+            name: joinPayload.name,
+            ship: joinPayload.ship,
+            faction: joinPayload.faction,
+            lat: joinPayload.lat,
+            lng: joinPayload.lng,
+            heading: joinPayload.heading,
+          });
+        });
 
-    this.ws.addEventListener('close', () => {
+    on('close', () => {
       if (!this.intentionalDisconnect) {
         this.scheduleReconnect(joinPayload, callbacks);
       }
     });
 
-    this.ws.addEventListener('error', () => {
-      // close event will trigger reconnect
-    });
+    on('error', () => {
+          // An error without a close would otherwise stall the reconnect loop.
+          this.scheduleReconnect(joinPayload, callbacks);
+        });
 
-    this.ws.addEventListener('message', (event) => {
+    on('message', (event) => {
       try {
         const msg = JSON.parse(String(event.data));
         if (msg.type === 'fleet_roster' && Array.isArray(msg.players)) {
@@ -234,8 +246,10 @@ export class FleetSocketClient {
                   msg.playerId &&
                   msg.playerId !== joinPayload.playerId &&
                   Number.isFinite(msg.lat) &&
-                  Number.isFinite(msg.lng)
-                ) {
+                                    Number.isFinite(msg.lng) &&
+                                    Math.abs(msg.lat) <= 90 &&
+                                    Math.abs(msg.lng) <= 180
+                                  ) {
                   callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, Number.isFinite(msg.heading) ? msg.heading : 0);
                 } else if (msg.type === 'fleet_snapshot' && Array.isArray(msg.peers)) {
                   // Server batches position updates through the AOI tick; flatten them
@@ -262,7 +276,11 @@ export class FleetSocketClient {
             emote: String(msg.emote),
             timestamp: msg.timestamp ?? Date.now(),
           });
-        } else if (msg.type === 'fleet_beacon' && typeof msg.lat === 'number' && typeof msg.lng === 'number') {
+        } else if (
+          msg.type === 'fleet_beacon' &&
+          Number.isFinite(msg.lat) &&
+          Number.isFinite(msg.lng)
+        ) {
           callbacks.onBeacon?.({
             id: msg.id ?? `beacon_${Date.now()}`,
             playerId: msg.playerId ?? 'unknown',
@@ -360,9 +378,11 @@ export class FleetSocketClient {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
-    this.ws?.close();
-    this.ws = null;
-  }
+    this.wsAbort?.abort();
+        this.wsAbort = null;
+        this.ws?.close();
+        this.ws = null;
+      }
 
   private scheduleReconnect(joinPayload: FleetSyncPayload, callbacks: FleetSocketCallbacks): void {
     if (this.intentionalDisconnect || this.reconnectTimer !== null) return;

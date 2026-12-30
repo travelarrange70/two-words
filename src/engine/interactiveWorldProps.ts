@@ -162,6 +162,16 @@ export class InteractiveWorldProps {
   }
 
   dispose(): void {
+    this.group.traverse((obj) => {
+      if (obj instanceof THREE.Mesh) {
+        obj.geometry?.dispose();
+        const material = obj.material;
+        if (Array.isArray(material)) material.forEach((m) => m.dispose());
+        else material?.dispose();
+      }
+    });
     this.group.removeFromParent();
+    this.fishes = [];
+    this.rocks = [];
   }
 }

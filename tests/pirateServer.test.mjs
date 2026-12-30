@@ -308,6 +308,278 @@ describe('pirateServer REST & WebSocket', () => {
     assert.ok(msg.peers.some((p) => p.playerId === 'snap_a' && Math.abs(p.lat - 37.8101) < 1e-6),
       'snapshot should carry the peer position');
   });
+
+  function openSocket() {
+    return new WebSocket(`ws://127.0.0.1:${port}/ws/fleet`);
+  }
+
+  function openSocketWs(ws) {
+    return new Promise((resolve, reject) => {
+      ws.once('open', resolve);
+      ws.once('error', reject);
+    });
+  }
+
+  function joinSocket(ws, playerId, name) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`join timeout for ${playerId}`)), 3000);
+      ws.onmessage = (ev) => {
+        const msg = JSON.parse(String(ev.data));
+        if (msg.type === 'fleet_roster') {
+          clearTimeout(timer);
+          resolve(msg);
+        }
+      };
+      ws.once('error', reject);
+      ws.send(JSON.stringify({ type: 'join', playerId, name, lat: 37.8, lng: -122.27 }));
+    });
+  }
+
+  function nextMessage(ws, predicate, timeoutMs = 2000) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        ws.removeEventListener('message', onMessage);
+        reject(new Error('timed out waiting for WS message'));
+      }, timeoutMs);
+      function onMessage(ev) {
+        const msg = JSON.parse(String(ev.data));
+        if (predicate(msg)) {
+          clearTimeout(timer);
+          ws.removeEventListener('message', onMessage);
+          resolve(msg);
+        }
+      }
+      ws.addEventListener('message', onMessage);
+    });
+  }
+
+  it('spawn clamps numeric fields, rejects out-of-range coordinates, and caps live events', async () => {
+    const spawn = (body) => fetch(`${baseUrl}/api/fleet/events/spawn`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    const badCoords = await spawn({ lat: 1e9, lng: 0, hp: 10 });
+    assert.equal(badCoords.status, 400);
+    assert.equal((await badCoords.json()).success, false);
+
+    const clampedRes = await spawn({
+      lat: 37.8, lng: -122.27,
+      hp: -100, reward: -50, radiusMeters: -5, altitude: -99999,
+      title: 'T'.repeat(500)
+    });
+    assert.equal(clampedRes.status, 200);
+    const ev = (await clampedRes.json()).event;
+    assert.equal(ev.hp, 1);
+    assert.equal(ev.maxHp, 1);
+    assert.equal(ev.reward, 0);
+    assert.equal(ev.radiusMeters, 10);
+    assert.equal(ev.altitude, -10000);
+    assert.equal(ev.title.length, 120);
+
+    const zeroRes = await spawn({ lat: 37.8, lng: -122.27, hp: 0, reward: 0, radiusMeters: 0 });
+    assert.equal(zeroRes.status, 200);
+    const zero = (await zeroRes.json()).event;
+    assert.equal(zero.hp, 1, 'zero must clamp to the minimum, not the default');
+    assert.equal(zero.reward, 0);
+    assert.equal(zero.radiusMeters, 10);
+
+    const secondRes = await spawn({ lat: 37.8, lng: -122.27, hp: 300 });
+    const second = (await secondRes.json()).event;
+    assert.notEqual(second.id, ev.id, 'spawn ids must be unique within the same millisecond');
+
+    let count = (await (await fetch(`${baseUrl}/api/fleet/events`)).json()).events.length;
+    for (let i = 0; i < 30 && count < 12; i += 1) {
+      const res = await spawn({ lat: 37.8, lng: -122.27, hp: 100 + i });
+      assert.equal(res.status, 200);
+      count = (await (await fetch(`${baseUrl}/api/fleet/events`)).json()).events.length;
+    }
+    assert.ok(count <= 12, `active events should cap at 12, got ${count}`);
+  });
+
+  it('ambitions caps the ring, rejects non-string types, and drops extra keys', async () => {
+    const postAmbition = async (body) => fetch(`${baseUrl}/api/ambitions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+
+    for (let i = 0; i < 25; i += 1) {
+      const res = await postAmbition({ ambition: `AMB${i}` });
+      assert.equal(res.status, 200);
+    }
+    let list = (await (await fetch(`${baseUrl}/api/ambitions`)).json()).ambitions;
+    assert.equal(list.length, 20);
+    assert.equal(list[0].ambition, 'AMB5');
+    assert.equal(list[19].ambition, 'AMB24');
+
+    let lastCount = 0;
+    for (let i = 0; i < 125; i += 1) {
+      const res = await postAmbition({ ambition: `X${i}` });
+      assert.equal(res.status, 200);
+      lastCount = (await res.json()).count;
+    }
+    assert.equal(lastCount, 100, 'internal ambition ring should cap at 100');
+    list = (await (await fetch(`${baseUrl}/api/ambitions`)).json()).ambitions;
+    assert.equal(list.length, 20);
+    assert.equal(list[19].ambition, 'X124');
+
+    const long = await postAmbition({ ambition: 'y'.repeat(5000) });
+    assert.equal(long.status, 200);
+    assert.equal((await (await fetch(`${baseUrl}/api/gps/lock`)).json()).ambition.length, 120);
+
+    const before = (await (await fetch(`${baseUrl}/api/gps/lock`)).json()).ambition;
+    const invalidType = await postAmbition({ ambition: 42 });
+    assert.equal(invalidType.status, 400);
+    assert.equal((await (await fetch(`${baseUrl}/api/gps/lock`)).json()).ambition, before);
+
+    const invalidWord = await postAmbition({ word1: 5 });
+    assert.equal(invalidWord.status, 400);
+
+    const extra = await postAmbition({ ambition: 'EXTRA', extra: 'should not persist' });
+    assert.equal(extra.status, 200);
+    const afterExtra = (await (await fetch(`${baseUrl}/api/ambitions`)).json()).ambitions.at(-1);
+    assert.equal(afterExtra.extra, undefined);
+    assert.equal(afterExtra.ambition, 'EXTRA');
+  });
+
+  it('HTTP POST routes return structured JSON on malformed bodies without side effects', async () => {
+    const routes = [
+      '/api/gps/calibrate',
+      '/api/ambitions',
+      '/api/fleet/sync',
+      '/api/fleet/loot',
+      '/api/fleet/events/spawn',
+      '/api/fleet/events/engage'
+    ];
+    const boardBefore = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+
+    for (const route of routes) {
+      const res = await fetch(`${baseUrl}${route}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{bad-json'
+      });
+      assert.equal(res.status, 400, `${route} should return 400`);
+      assert.match(res.headers.get('content-type') || '', /application\/json/);
+      const data = await res.json();
+      assert.equal(data.success, false);
+      assert.ok(typeof data.error === 'string' && data.error.length > 0);
+    }
+
+    const boardAfter = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    assert.deepEqual(boardAfter, boardBefore, 'malformed loot must not mutate the leaderboard');
+
+    const missing = await fetch(`${baseUrl}/api/does-not-exist`);
+    assert.equal(missing.status, 404);
+    assert.match(missing.headers.get('content-type') || '', /application\/json/);
+    assert.equal((await missing.json()).success, false);
+  });
+
+  it('WS fleet_chat broadcasts dual attribution keys and enforces the 280-char limit', async () => {
+    const a = openSocket();
+    const b = openSocket();
+    await Promise.all([openSocketWs(a), openSocketWs(b)]);
+    await joinSocket(a, 'chat_a', 'Chat A');
+    await joinSocket(b, 'chat_b', 'Chat B');
+
+    const incoming = nextMessage(b, (m) => m.type === 'fleet_chat' && m.text === 'hello');
+    a.send(JSON.stringify({ type: 'fleet_chat', text: 'hello' }));
+    const chat = await incoming;
+    assert.equal(chat.playerId, 'chat_a');
+    assert.equal(chat.name, 'Chat A');
+    assert.equal(chat.fromId, 'chat_a');
+    assert.equal(chat.fromName, 'Chat A');
+
+    const long = nextMessage(b, (m) => m.type === 'fleet_chat' && m.text.length === 280);
+    a.send(JSON.stringify({ type: 'fleet_chat', text: 'x'.repeat(400) }));
+    assert.equal((await long).text.length, 280);
+
+    let whitespaceMessage = false;
+    const waiter = new Promise((resolve) => {
+      const onMsg = (ev) => {
+        const msg = JSON.parse(String(ev.data));
+        if (msg.type === 'fleet_chat') {
+          whitespaceMessage = true;
+          b.removeEventListener('message', onMsg);
+          resolve();
+        }
+      };
+      b.addEventListener('message', onMsg);
+      setTimeout(() => {
+        b.removeEventListener('message', onMsg);
+        resolve();
+      }, 500);
+    });
+    a.send(JSON.stringify({ type: 'fleet_chat', text: '   ' }));
+    await waiter;
+    assert.equal(whitespaceMessage, false, 'whitespace-only chat must be dropped');
+
+    const raid = nextMessage(b, (m) => m.type === 'raid_damage');
+    a.send(JSON.stringify({ type: 'raid_damage', bossName: 'Kraken', damage: 50 }));
+    const raidMsg = await raid;
+    assert.equal(raidMsg.playerId, 'chat_a');
+    assert.equal(raidMsg.playerName, 'Chat A');
+    assert.equal(raidMsg.fromId, 'chat_a');
+    assert.equal(raidMsg.fromName, 'Chat A');
+
+    a.close();
+    b.close();
+  });
+
+  it('WS crew/whisper/duel/territory payloads include client-compatible keys', async () => {
+    const a = openSocket();
+    const b = openSocket();
+    await Promise.all([openSocketWs(a), openSocketWs(b)]);
+    await joinSocket(a, 'chat_a', 'Chat A');
+    await joinSocket(b, 'chat_b', 'Chat B');
+
+    const crew = nextMessage(b, (m) => m.type === 'crew_invite');
+    a.send(JSON.stringify({ type: 'crew_invite', crewName: 'Crew' }));
+    const crewMsg = await crew;
+    assert.equal(crewMsg.fromPlayerId, 'chat_a');
+    assert.equal(crewMsg.fromName, 'Chat A');
+
+    const whisper = nextMessage(b, (m) => m.type === 'fleet_whisper');
+    a.send(JSON.stringify({ type: 'fleet_whisper', targetName: 'Chat B', text: 'secret' }));
+    const whisperMsg = await whisper;
+    assert.equal(whisperMsg.fromPlayerId, 'chat_a');
+    assert.equal(whisperMsg.fromName, 'Chat A');
+    assert.equal(whisperMsg.text, 'secret');
+
+    const duel = nextMessage(b, (m) => m.type === 'duel_challenge');
+    a.send(JSON.stringify({ type: 'duel_challenge', targetName: 'Chat B' }));
+    const duelMsg = await duel;
+    assert.equal(duelMsg.fromPlayerId, 'chat_a');
+    assert.equal(duelMsg.fromName, 'Chat A');
+
+    const territory = nextMessage(b, (m) => m.type === 'territory_capture');
+    a.send(JSON.stringify({ type: 'territory_capture', nodeId: 'n1', nodeName: 'Harbor', progress: 40 }));
+    const territoryMsg = await territory;
+    assert.equal(territoryMsg.playerId, 'chat_a');
+    assert.equal(territoryMsg.playerName, 'Chat A');
+
+    a.close();
+    b.close();
+  });
+
+  it('WS rejects foreign origins but allows localhost origins', async () => {
+    const url = `ws://127.0.0.1:${port}/ws/fleet`;
+
+    const bad = new WebSocket(url, { origin: 'https://evil.example' });
+    const rejected = await new Promise((resolve) => {
+      bad.once('open', () => resolve(false));
+      bad.once('error', () => resolve(true));
+      setTimeout(() => resolve(false), 2000);
+    });
+    assert.equal(rejected, true, 'foreign origin should be rejected');
+    bad.terminate();
+
+    const good = new WebSocket(url, { origin: 'http://localhost:5173' });
+    await openSocketWs(good);
+    good.close();
+  });
 });
 
 describe('WebSocket heartbeat reaper', () => {

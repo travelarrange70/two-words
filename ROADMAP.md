@@ -42,3 +42,6 @@
 - [x] Improve UI responsiveness, HUD feedback, and visual polish
 - [x] Add automated sanity checks / console error verification
 - [x] Initial project setup and CLAUDE.md rules
+- [x] Execute the 8-item `docs/MASTERPLAN.md` improvement plan: server spawn/ambition/event caps and type checks,
+  WS origin verification + dual attribution keys, loot `lootAmount`, Stripe origin guard, JSON 404/logging/generic 5xx,
+  client per-socket reconnect cleanup and complete disposal (wired to player-setup re-init), and 6 new integration tests

@@ -22,6 +22,14 @@
   (headless `Assets/Editor/SubmergedParitySmokeTest.cs`, PASS). The web island stack (foam/sand/grass/tower/roof/
   beacon/dock/nameplate) and 60 world items are ported to Unity; web/Unity data and formula parity is also
   gated by `scripts/check-submerged-parity.cjs`.
+- **Improvement Plan (2026-12-30, docs/MASTERPLAN.md):** Executed all 8 items. Server: spawn clamping + unique ids +
+  12-event cap, 100-entry ambition ring with type/length validation and no key spreading, `verifyClient` origin
+  check, dual `playerId`/`name` + `fromId`/`fromName`/`fromPlayerId` WS attribution, `lootAmount` in loot replies,
+  Stripe origin check, JSON 404 + server logging/generic 5xx. Client: per-socket AbortController cleanup,
+  error-triggered reconnect, finite/range validation for positions/beacons, and a complete `dispose()` covering
+  world props, anime water/sky dome, player/avatar meshes, MMO client, and pointer listeners, wired into the
+  player-setup re-init path. Tests: 21 pass
+  (15 prior + 6 new integration tests). `npm run check` (tsc + vite build) passes.
 - **Known Issues:**
   - `pytest -v`: 1 `DeprecationWarning` in external `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
   - Unity project has no scenes/prefabs (empty `EditorBuildSettings`), so verification is headless editor scripts, not a player build.
@@ -29,8 +37,11 @@
     `using System.Linq;` for Cesium 1.25.1 under Unity 6 (CS1061 on `ReadOnlyArray<InputBinding>.Any`).
     `Packages/*` is gitignored, so this is local only — re-apply after a package update.
   - `Start-Tandembus.ps1` and `Start-TwoWordsEnvironment.ps1` are tracked (added in `24cbd3d`); `.gitignore` has no `Start-*.ps1` rule, only the `!Start-PermanentTunnel.ps1` negation.
-- **Verification (2026-12-30):** `npm run check` (tsc + vite build) exit 0; `npm test` 10 pass (engage
-  cooldown/range 429/403 and WS heartbeat reaper included); `pytest -q` 13 passed; `/api/gps/lock`,
+- **Verification (2026-12-30):** `npm run check` (tsc + vite build) exit 0; `npm test` 21 pass (15 prior + 6 new:
+  spawn clamping/cap, ambition ring/type validation, malformed JSON across all POST routes, WS chat dual keys/
+  280-char limit, WS private/territory keys, and WS origin rejection; engage cooldown/range 429/403 and WS
+  heartbeat reaper included);
+  `pytest -q` 13 passed; `/api/gps/lock`,
   `/api/activities/local`, `/api/buildings` all 200 (80 OSM buildings); `node scripts/check-submerged-parity.cjs`
   PARITY OK; Unity batchmode compile 0 errors/0 warnings (after the local Cesium
   `ReadOnlyArray` patch); `SubmergedParitySmokeTest.Run` exit 0 PASS (80 buildings + 80 roofs, 4 islands,

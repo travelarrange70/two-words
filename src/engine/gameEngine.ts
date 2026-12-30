@@ -115,7 +115,24 @@ export class GameEngine {
   private readonly recentlyExitedLocations = new Set<string>();
   private readonly keysPressed = new Set<string>();
   private clock = new THREE.Clock();
-  private running = false;
+    private running = false;
+    private looking = false;
+    private lastLookX = 0;
+    private lastLookY = 0;
+    private readonly onPointerDown = (e: PointerEvent): void => {
+      this.looking = true;
+      this.lastLookX = e.clientX;
+      this.lastLookY = e.clientY;
+    };
+    private readonly onPointerMove = (e: PointerEvent): void => {
+      if (!this.looking) return;
+      this.playerController.applyLookDelta(e.clientX - this.lastLookX, e.clientY - this.lastLookY);
+      this.lastLookX = e.clientX;
+      this.lastLookY = e.clientY;
+    };
+    private readonly onPointerUp = (): void => {
+      this.looking = false;
+    };
 
   constructor(container: HTMLElement, player: PlayerProfile, callbacks: EngineCallbacks = {}) {
     this.container = container;
@@ -275,23 +292,9 @@ export class GameEngine {
     }
     container.appendChild(this.renderer.domElement);
 
-    let isLooking = false;
-    let lastLookX = 0;
-    let lastLookY = 0;
-    this.renderer.domElement.addEventListener('pointerdown', (e) => {
-      isLooking = true;
-      lastLookX = e.clientX;
-      lastLookY = e.clientY;
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (!isLooking) return;
-      this.playerController.applyLookDelta(e.clientX - lastLookX, e.clientY - lastLookY);
-      lastLookX = e.clientX;
-      lastLookY = e.clientY;
-    });
-    window.addEventListener('pointerup', () => {
-      isLooking = false;
-    });
+    this.renderer.domElement.addEventListener('pointerdown', this.onPointerDown);
+        window.addEventListener('pointermove', this.onPointerMove);
+        window.addEventListener('pointerup', this.onPointerUp);
 
     this.setupEnvironment();
     this.playerMesh = createPlayerShip(player.teamColorHex);
@@ -853,14 +856,35 @@ export class GameEngine {
     }
   }
 
-  dispose(): void {
-    this.running = false;
-    this.gps.stop();
-    this.renderer.setAnimationLoop(null);
-    window.removeEventListener('resize', this.handleResize);
-    window.removeEventListener('keydown', this.handleKeyDown);
-    window.removeEventListener('keyup', this.handleKeyUp);
-    for (const chevron of this.wayfinderChevrons) {
+  private disposeObject3D(root: THREE.Object3D): void {
+      root.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry?.dispose();
+          const material = obj.material;
+          if (Array.isArray(material)) material.forEach((m) => m.dispose());
+          else material?.dispose();
+        }
+      });
+      root.removeFromParent();
+    }
+
+    dispose(): void {
+      this.running = false;
+      this.gps.stop();
+      this.renderer.setAnimationLoop(null);
+      window.removeEventListener('resize', this.handleResize);
+      window.removeEventListener('keydown', this.handleKeyDown);
+      window.removeEventListener('keyup', this.handleKeyUp);
+      window.removeEventListener('pointermove', this.onPointerMove);
+      window.removeEventListener('pointerup', this.onPointerUp);
+      this.renderer.domElement.removeEventListener('pointerdown', this.onPointerDown);
+      this.mmoClient.disconnect();
+          this.worldProps.dispose();
+          this.disposeObject3D(this.animeWater.mesh);
+          this.disposeObject3D(this.skyDome);
+          this.disposeObject3D(this.playerMesh);
+          this.disposeObject3D(this.avatarMesh);
+          for (const chevron of this.wayfinderChevrons) {
       this.scene.remove(chevron);
       chevron.geometry.dispose();
       if (chevron.material instanceof THREE.Material) {

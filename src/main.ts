@@ -233,6 +233,7 @@ mountPlayerSetup(appRoot, (profile) => {
 
   const unlockedPartners = new Set<string>();
 
+  activeEngine?.dispose();
   activeEngine = new GameEngine(appRoot, profile, {
     onDoubloonsChanged: (doubloons, collected) => {
       saveLocalState({ doubloons, upgrades: ownedUpgrades });
