@@ -24,7 +24,7 @@ import {
   createAnimeWaterMesh,
 } from './shaders/animeWater';
 import { DEFAULT_ORIGIN, geoToWorld3D, world3DToGeo, SpatialIndex } from './spatialIndex';
-import { SubmergedWorldManager } from './submergedWorld';
+import { SubmergedWorldManager, sampleDepthAtmosphere, type DepthAtmosphere } from './submergedWorld';
 import { InteractionScanner } from '../input/interactionScanner';
 import { VerbRegistry } from '../verbs/verbRegistry';
 import { MmoReplicationClient } from '../mmo/mmoClient';
@@ -90,6 +90,11 @@ export class GameEngine {
   private readonly workZenithColor = new THREE.Color();
   private readonly workHorizonColor = new THREE.Color();
   private readonly deepWaterColor = new THREE.Color('#04243a');
+  private readonly depthAtmosphere: DepthAtmosphere = {
+    fogColor: new THREE.Color(),
+    fogDensity: 0,
+    hemiIntensity: 0,
+  };
   private hitstopFrames = 0;
   private timeOfDayOffset = 0;
   private reducedMotion =
@@ -350,6 +355,7 @@ export class GameEngine {
     this.animeWater.uniforms.uOpacity.value = 0.12;
     this.scene.add(this.animeWater.mesh);
     this.scene.add(this.submergedWorld.group);
+    this.submergedWorld.setCamera(this.camera);
     void this.submergedWorld.loadAroundOrigin(this.gps.getOrigin());
   }
 
@@ -474,18 +480,23 @@ export class GameEngine {
         this.skyDomeHandle.uniforms.uUnderwaterBlend.value = 0;
       }
 
-      if (underwaterBlend > 0.01 && !isCameraAr) {
+      const depthAtmo = sampleDepthAtmosphere(camY, this.depthAtmosphere);
+      const depthBlend = THREE.MathUtils.clamp(-camY / 120, 0, 1);
+      if (depthAtmo.fogDensity > 0.0001 && !isCameraAr) {
         if (!(this.scene.fog instanceof THREE.FogExp2)) {
           this.scene.fog = new THREE.FogExp2('#04243a', 0.0);
         }
-        this.scene.fog.color.copy(this.workSkyColor).lerp(this.deepWaterColor, underwaterBlend);
-        this.scene.fog.density = THREE.MathUtils.lerp(0.0, 0.016, underwaterBlend);
+        this.scene.fog.color.copy(depthAtmo.fogColor);
+        this.scene.fog.density = depthAtmo.fogDensity;
         if (this.scene.background instanceof THREE.Color) {
-          this.scene.background.lerp(this.deepWaterColor, underwaterBlend);
+          this.scene.background.copy(depthAtmo.fogColor);
         }
         const surfaceHemi = 0.45 + cycle * 0.75;
-        const underwaterHemi = 0.55 + cycle * 0.25;
-        this.hemiLight.intensity = THREE.MathUtils.lerp(surfaceHemi, underwaterHemi, underwaterBlend);
+        this.hemiLight.intensity = THREE.MathUtils.lerp(
+          surfaceHemi,
+          depthAtmo.hemiIntensity,
+          depthBlend
+        );
       } else if (this.scene.fog !== null) {
         this.scene.fog = null;
       }

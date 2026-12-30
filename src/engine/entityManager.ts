@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyAnimeRimLighting, createToonGradientMap } from './shipRenderer';
 import type {
   BaseGameEntity,
   GeoCoordinates,
@@ -495,15 +496,6 @@ export class EntityManager {
     return sprite;
   }
 
-  private createToonGradientMap(): THREE.DataTexture {
-    const colors = new Uint8Array([95, 175, 255]);
-    const texture = new THREE.DataTexture(colors, colors.length, 1, THREE.RedFormat);
-    texture.minFilter = THREE.NearestFilter;
-    texture.magFilter = THREE.NearestFilter;
-    texture.needsUpdate = true;
-    return texture;
-  }
-
   private addInkOutline(mesh: THREE.Mesh, thickness = 1.06): void {
     const outline = new THREE.Mesh(
       mesh.geometry,
@@ -514,7 +506,7 @@ export class EntityManager {
   }
 
   private createMesh(entity: BaseGameEntity): THREE.Object3D {
-    const gradientMap = this.createToonGradientMap();
+    const gradientMap = createToonGradientMap();
 
     if (entity.category === 'avatar') {
       const group = new THREE.Group();
@@ -569,6 +561,8 @@ export class EntityManager {
     // Stylized anime island & harbor beacon with wooden dock and floating nameplate
     const group = new THREE.Group();
     const accentHex = String(entity.metadata?.accent ?? '#38bdf8');
+    const islandToon = (color: string) =>
+      applyAnimeRimLighting(new THREE.MeshToonMaterial({ color, gradientMap }), '#bae6fd', 0.5);
 
     const foamRing = new THREE.Mesh(
       new THREE.RingGeometry(8.2, 9.2, 32),
@@ -579,35 +573,35 @@ export class EntityManager {
 
     const sand = new THREE.Mesh(
       new THREE.CylinderGeometry(6.8, 8.2, 0.95, 16),
-      new THREE.MeshToonMaterial({ color: '#fde68a', gradientMap })
+      islandToon('#fde68a')
     );
     sand.position.y = 0.35;
     this.addInkOutline(sand, 1.03);
 
     const grass = new THREE.Mesh(
       new THREE.CylinderGeometry(4.8, 5.8, 1.15, 16),
-      new THREE.MeshToonMaterial({ color: '#4ade80', gradientMap })
+      islandToon('#4ade80')
     );
     grass.position.y = 1.18;
     this.addInkOutline(grass, 1.035);
 
     const dock = new THREE.Mesh(
       new THREE.BoxGeometry(2.2, 0.3, 4.4),
-      new THREE.MeshToonMaterial({ color: '#92400e', gradientMap })
+      islandToon('#92400e')
     );
     dock.position.set(0, 0.45, 7.6);
     this.addInkOutline(dock, 1.04);
 
     const tower = new THREE.Mesh(
       new THREE.CylinderGeometry(1.1, 1.6, 4.6, 8),
-      new THREE.MeshToonMaterial({ color: '#f8fafc', gradientMap })
+      islandToon('#f8fafc')
     );
     tower.position.y = 3.8;
     this.addInkOutline(tower, 1.05);
 
     const roof = new THREE.Mesh(
       new THREE.ConeGeometry(1.5, 1.4, 8),
-      new THREE.MeshToonMaterial({ color: accentHex, gradientMap })
+      islandToon(accentHex)
     );
     roof.position.y = 6.7;
     this.addInkOutline(roof, 1.06);

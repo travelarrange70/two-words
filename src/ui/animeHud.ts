@@ -121,6 +121,19 @@ const HUD_STYLES = `
   .tw-glow-orb:active {
     transform: scale(0.94);
   }
+  .tw-glow-orb::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(186, 230, 253, 0.6);
+    pointer-events: none;
+    animation: tw-orb-ring 2.8s ease-in-out infinite;
+  }
+  .tw-glow-orb--ship::after {
+    animation: none;
+    opacity: 0.55;
+  }
   .tw-glow-orb--ship {
     width: 42px;
     height: 42px;
@@ -149,11 +162,18 @@ const HUD_STYLES = `
     0%, 100% { transform: scale(1); opacity: 0.94; }
     50% { transform: scale(1.045); opacity: 1; }
   }
+  @keyframes tw-orb-ring {
+    0%, 100% { transform: scale(0.94); opacity: 0.4; }
+    50% { transform: scale(1.08); opacity: 0.95; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .tw-glow-orb,
     .tw-hud-hp-fill {
       transition: none !important;
       animation: none !important;
+    }
+    .tw-glow-orb::after {
+      opacity: 0.6 !important;
     }
   }
 `;
