@@ -1,7 +1,7 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up
-- [x] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers — data, formulas, depth and GPS anchoring all aligned and gated (see Unity Parity below). Remaining is Unity Editor runtime verification only; the Editor is not installed on this machine and the full-project build is blocked by the pre-existing Cesium package error (`CS1061` in `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs`).
+- [x] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers — data, formulas, depth and GPS anchoring all aligned and gated (see Unity Parity below). Unity Editor 6000.3.24f1 runtime verification PASS: headless smoke test reports 80 buildings + 80 roof caps, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m / 76×12m; batchmode compile 0 errors/0 warnings. Remaining: add docks, nameplates, and pickable tokens/relics to Unity islands to match the web Island Exploration Game View.
 
 ## In Progress
 - [x] Enable Tailscale Funnel one-time admin toggle for public HTTPS access (`Start-PermanentTunnel.ps1`)
@@ -16,7 +16,7 @@
 - [x] Submerged city is data-driven: `scripts/gen-submerged-buildings.cjs` exports the 80-building `/api/buildings` payload to `Assets/Scripts/Generated/SubmergedBuildingTable.g.cs`, and `UnitySubmergedWorldParity` spawns those buildings with the web height clamp (`min(110, max(12, rawH*0.85))`) and 18/12 footprint rule, anchored through `GeoCoordinateUtils.GPSToUnityPosition` (centroid fallback when no GPS anchor is locked). Procedural grid kept as fallback.
 - [x] Parity gate: `node scripts/check-submerged-parity.cjs` asserts table == API (ids, coords, heights, levels) and that the C# formulas mirror the web layer. Latest run: **PARITY OK** (80 buildings, 12.0..103.7, footprint 18:4 / 12:76).
 - [x] Unity .meta tracking for the generated table (`Assets/Scripts/Generated.meta`, `SubmergedBuildingTable.g.cs.meta`) so Unity sees the new asset.
-- [ ] Verify in Unity Editor (not installed here): full-project build is blocked by a pre-existing error in `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs` (CS1061 `ReadOnlyArray<InputBinding>.Any`).
+- [x] Verify in Unity Editor 6000.3.24f1: `Unity.exe -batchmode -quit` compiles with 0 errors/0 warnings, and `SubmergedParitySmokeTest.Run` exits 0 with PASS (80/80 buildings and roofs, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m/76×12m). The project still has no scenes/prefabs, so this is headless editor verification, not a player build.
 
 ## Completed
 - [x] Fix crystal-clear see-through anime water (`uOpacity` uniform) & opaque illuminated submerged city (`submergedWorld.ts`)

@@ -6,13 +6,17 @@
   commercial/office footprint, GPS-anchored via `GeoCoordinateUtils.GPSToUnityPosition` with a
   centroid fallback when no anchor is locked. The procedural grid is now only a fallback.
   Gate: `node scripts/check-submerged-parity.cjs` (table <-> API data + formula parity).
-- **Current Focus:** Unity Editor runtime verification of the data-driven submerged city (Editor not installed); web/Unity data and formula parity is implemented, gated by `scripts/check-submerged-parity.cjs`, and covered by the unexecuted headless `Assets/Editor/SubmergedParitySmokeTest.cs`.
+- **Current Focus:** Unity Editor runtime verification of the data-driven submerged city in Unity Editor 6000.3.24f1
+  (headless `Assets/Editor/SubmergedParitySmokeTest.cs`, PASS). Web/Unity data and formula parity is also gated
+  by `scripts/check-submerged-parity.cjs`.
 - **Known Issues:**
   - `pytest -v`: 1 `DeprecationWarning` in external `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
-  - Full Unity C# build blocked by a pre-existing package error: `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs` CS1061 (`ReadOnlyArray<InputBinding>` has no `Any`). Unrelated to TwoWords scripts; needs Unity 6000.3 / package upgrade to resolve.
-  - `SubmergedParitySmokeTest.cs` is committed but unexecuted (no Unity Editor on this machine); it must be run once Unity 6000.3 is available.
+  - Unity project has no scenes/prefabs (empty `EditorBuildSettings`), so verification is headless editor scripts, not a player build.
+  - Local Cesium patch: `Packages/com.cesium.unity/Source/Runtime/CesiumCameraController.cs` needs
+    `using System.Linq;` for Cesium 1.25.1 under Unity 6 (CS1061 on `ReadOnlyArray<InputBinding>.Any`).
+    `Packages/*` is gitignored, so this is local only — re-apply after a package update.
   - `Start-Tandembus.ps1` and `Start-TwoWordsEnvironment.ps1` are tracked (added in `24cbd3d`); `.gitignore` has no `Start-*.ps1` rule, only the `!Start-PermanentTunnel.ps1` negation.
-- **Verification (2026-12-30):** `npm run check` (tsc + vite build) exit 0; `pytest -q` 13 passed; `/api/gps/lock`, `/api/activities/local`, `/api/buildings` all 200 (80 OSM buildings); `node scripts/check-submerged-parity.cjs` PARITY OK; both edited Unity scripts compile clean against stubbed Unity APIs (dotnet build, 0 errors); PS1 parse OK. `SubmergedParitySmokeTest` added (`42a90e1`) but not executed — Unity Editor unavailable.
+- **Verification (2026-12-30):** `npm run check` (tsc + vite build) exit 0; `pytest -q` 13 passed; `/api/gps/lock`, `/api/activities/local`, `/api/buildings` all 200 (80 OSM buildings); `node scripts/check-submerged-parity.cjs` PARITY OK; Unity batchmode compile 0 errors/0 warnings; `SubmergedParitySmokeTest.Run` exit 0 PASS (80 buildings + 80 roofs, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m/76×12m); PS1 parse OK.
 - **Architectural Decisions:**
   - **Web Frontend:** `index.html` -> `src/main.ts` (Vite 8 + TypeScript + Three.js + WebXR), `legacy-map.html` (secondary Vite entry). Engine in `src/engine/`, UI in `src/ui/`, API/save in `src/services/`.
   - **Backend / Server:** `server/pirateServer.js` (ESM, `:3001`, REST + `/ws/fleet` WebSocket, used by root `package.json` and `Start-PermanentTunnel.ps1`); `server/server.js` (CJS, `:3001`/`:3443` HTTPS, GIS/AI/VERA services).

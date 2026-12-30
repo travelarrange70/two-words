@@ -1,8 +1,8 @@
 # Hermes Handoff — TwoWords
 
-- **Updated:** 2026-12-30 10:00 -08:00
+- **Updated:** 2026-12-30 10:10 -08:00
 - **Project Path:** `C:\Users\x\Desktop\TwoWords`
-- **Branch / HEAD:** `main` (`origin/main`) at `42a90e1` (`test(unity): add headless submerged parity smoke test`)
+- **Branch / HEAD:** `main` (`origin/main`) at `eeeb56b` (`fix(unity): destroy parity objects safely outside play mode`)
 - **Primary Docs:** [ROADMAP.md](../ROADMAP.md), [docs/STATE.md](./STATE.md)
 
 ## Working Tree Status
@@ -21,7 +21,9 @@
 - `pytest -q`: 13 passed (1 `DeprecationWarning` in `starlette/testclient.py:53`).
 - `/api/gps/lock`, `/api/activities/local`, `/api/buildings`: all 200 (80 OSM buildings).
 - `Start-PermanentTunnel.ps1`: PowerShell parse OK (default tailnet-only Serve; `-PublicFunnel` funnels app `443 -> :8000`, API `8443 -> :3001` with `PUBLIC` prompt).
-- **Not run:** `SubmergedParitySmokeTest` — Unity Editor is not installed on this machine, so the C# smoke test is added and reviewed but unexecuted. Full-project build remains blocked by the pre-existing `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs` (`CS1061` `ReadOnlyArray<InputBinding>.Any`); needs Unity 6000.3 / package upgrade to resolve.
+- Unity 6000.3.24f1 batchmode compile (`Unity.exe -batchmode -quit -executeMethod ...`): **0 errors, 0 warnings**.
+- `SubmergedParitySmokeTest.Run`: **exit 0, PASS** — 80 buildings + 80 roof caps, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m / 76×12m.
+- Local patch (gitignored `Packages/`): added `using System.Linq;` to `Packages/com.cesium.unity/Source/Runtime/CesiumCameraController.cs` to fix CS1061 on `ReadOnlyArray<InputBinding>.Any` under Unity 6 / Cesium 1.25.1. Re-apply after a package update.
 
 ## Key Entrypoints
 - **Web Frontend:** `index.html` -> `src/main.ts` (Vite 8 + TypeScript + Three.js + WebXR); engine in `src/engine/`, UI in `src/ui/`.
@@ -30,5 +32,6 @@
 - **Unity AR:** `Assets/Scripts/` (`UnitySubmergedWorldParity.cs`, `Submerged6DOFMode.cs`, `BackendNetworkManager.cs`, `GPSLocationProvider.cs`, `GeospatialLiveViewManager.cs`, `Google3DTilesMapController.cs`, `ViewModeManager.cs`).
 
 ## Next Steps for Hermes
-1. Continue remaining ROADMAP work only if a concrete new task is assigned; the Unity parity item is complete at the data/formula level and the only open step is Editor runtime verification (blocked: Unity Editor not installed, pre-existing Cesium package error).
-2. Do not touch `Assets/Resources/TwoWordsApiKeys.asset` or the pre-existing Cesium package CS1061 error.
+1. Remaining ROADMAP item: add docks, nameplates, and pickable tokens/relics to Unity islands so the 3D layer matches the web Island Exploration Game View (web: `src/engine/entityManager.ts` islands + 18 submerged items + 7 partner items + 7 relics).
+2. Optional: add a first scene + build settings so the project can produce a real player build; the project currently has empty `EditorBuildSettings` and no scenes/prefabs.
+3. Do not touch `Assets/Resources/TwoWordsApiKeys.asset` or the Cesium package file without re-applying the local `using System.Linq;` patch after package updates.
