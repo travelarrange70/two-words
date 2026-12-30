@@ -120,14 +120,14 @@ app.post('/api/fleet/sync', (req, res) => {
   const {
     playerId = 'p3',
     name = 'Captain Dread',
-    lat,
-    lng,
     altitude = 0,
     heading = 0,
     ship = 'The Sea Sparrow',
     faction = 'Black Flag Corsairs',
     platform = 'web'
   } = req.body || {};
+  const lat = req.body?.lat ?? req.body?.latitude;
+  const lng = req.body?.lng ?? req.body?.longitude;
 
   if (Number.isFinite(lat) && Number.isFinite(lng)) {
     activeFleetRegistry.set(playerId, {
@@ -317,10 +317,20 @@ app.post('/api/fleet/message', (req, res) => {
   res.json({ success: true, message: msg });
 });
 
-// POST /api/fleet/loot - Attempt to rob / plunder cargo from another ship
+// POST /api/fleet/loot - Attempt to rob / plunder cargo or report collected loot
 app.post('/api/fleet/loot', (req, res) => {
-  const { thiefId = 'p3', victimName = 'Merchant Vessel' } = req.body || {};
-  const stolen = Math.floor(Math.random() * 45) + 15; // 15 - 60 doubloons
+  const body = req.body || {};
+  const actorId = String(body.playerId || body.thiefId || 'p3').slice(0, 64);
+  const victimName = String(body.victimName || body.itemId || 'Merchant Vessel').slice(0, 64);
+  const reportedValue = Number(body.valueDoubloons);
+  const stolen = Number.isFinite(reportedValue) && reportedValue > 0
+    ? Math.min(500, Math.round(reportedValue))
+    : Math.floor(Math.random() * 45) + 15; // 15 - 60 doubloons
+
+  const lb = leaderboard.find(p => p.id === actorId);
+  if (lb) {
+    lb.doubloons += stolen;
+  }
 
   // Register public event log
   fleetMessageLog.push({
@@ -329,13 +339,19 @@ app.post('/api/fleet/loot', (req, res) => {
     senderName: '🏴‍☠️ Sea Watch',
     targetId: null,
     targetName: 'High Seas',
-    text: `Captain Dread successfully raided ${victimName} and plundered ${stolen} Doubloons!`,
+    text: `${lb ? lb.name : actorId} plundered ${victimName} for ${stolen} Doubloons!`,
     type: 'heist_alert',
     timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   });
   if (fleetMessageLog.length > 100) fleetMessageLog.shift();
 
-  res.json({ success: true, stolen, message: `Heist successful! Plundered ${stolen} doubloons!` });
+  res.json({
+    ok: true,
+    success: true,
+    stolen,
+    doubloons: lb ? lb.doubloons : stolen,
+    message: `Heist successful! Plundered ${stolen} doubloons!`
+  });
 });
 
 // GET /api/leaderboard - Top Pirate Captains
@@ -344,27 +360,59 @@ app.get('/api/leaderboard', (req, res) => {
   res.json({ success: true, leaderboard: leaderboard.slice(0, 10) });
 });
 
-// POST /api/save - Save Player Progress
+const savesDir = path.join(__dirname, 'saves');
+
+function getPlayerSavePath(playerId) {
+  const safeId = String(playerId || 'p3').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  return path.join(savesDir, `${safeId}.json`);
+}
+
+// POST /api/save - Atomic per-player progress save
 app.post('/api/save', (req, res) => {
   const playerData = req.body;
-  if (!playerData) {
+  if (!playerData || typeof playerData !== 'object') {
     return res.status(400).json({ error: 'No player data provided' });
   }
 
-  // Update in leaderboard if present
-  const existing = leaderboard.find(p => p.id === 'p3');
+  const playerId = String(playerData.playerId || 'p3').slice(0, 64);
+  const existing = leaderboard.find(p => p.id === playerId);
   if (existing) {
-    existing.doubloons = playerData.doubloons || existing.doubloons;
-    if (playerData.activeShip) existing.ship = playerData.activeShip.name;
+    if (Number.isFinite(Number(playerData.doubloons))) {
+      existing.doubloons = Math.max(0, Number(playerData.doubloons));
+    }
+    if (playerData.activeShip && playerData.activeShip.name) {
+      existing.ship = String(playerData.activeShip.name).slice(0, 64);
+    }
   }
 
-  fs.writeFile(saveFilePath, JSON.stringify(playerData, null, 2), (err) => {
-    if (err) {
-      console.error('[PirateServer] Error saving file:', err);
-      return res.status(500).json({ error: 'Failed to write save' });
-    }
-    res.json({ success: true, message: 'Game progress saved' });
-  });
+  try {
+    fs.mkdirSync(savesDir, { recursive: true });
+    const targetPath = getPlayerSavePath(playerId);
+    const tmpPath = `${targetPath}.tmp`;
+    fs.writeFileSync(tmpPath, JSON.stringify({ ...playerData, playerId, savedAt: Date.now() }, null, 2));
+    fs.renameSync(tmpPath, targetPath);
+    res.json({ ok: true, success: true, playerId, message: 'Game progress saved' });
+  } catch (err) {
+    console.error('[PirateServer] Error saving file:', err);
+    res.status(500).json({ error: 'Failed to write save' });
+  }
+});
+
+// GET /api/load - Load per-player progress save (falls back to legacy player_save.json)
+app.get('/api/load', (req, res) => {
+  const playerId = String(req.query.playerId || 'p3').slice(0, 64);
+  const targetPath = getPlayerSavePath(playerId);
+  const fallbackPath = fs.existsSync(targetPath) ? targetPath : saveFilePath;
+  if (!fs.existsSync(fallbackPath)) {
+    return res.status(404).json({ ok: false, error: 'Save not found' });
+  }
+  try {
+    const data = JSON.parse(fs.readFileSync(fallbackPath, 'utf8'));
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    console.error('[PirateServer] Error reading save:', err);
+    res.status(500).json({ error: 'Failed to read save' });
+  }
 });
 
 // GET /api/buildings - Dynamic Geographic Building Stream (Real OSM Overpass API + spatial cache)

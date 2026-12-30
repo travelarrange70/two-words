@@ -12,8 +12,8 @@ namespace TwoWords.Network
     public class PlayerUpdatePayload
     {
         public string playerId;
-        public double latitude;
-        public double longitude;
+        public double lat;
+        public double lng;
         public float altitude;
         public float heading;
         public int score;
@@ -36,7 +36,7 @@ namespace TwoWords.Network
     {
         public bool success;
         public int count;
-        public List<POIData> pois;
+        public List<POIData> events;
     }
 
     /// <summary>
@@ -149,11 +149,11 @@ namespace TwoWords.Network
                     try
                     {
                         POIListResponse response = JsonUtility.FromJson<POIListResponse>(json);
-                        if (response != null && response.pois != null && MapPOIController.Instance != null)
+                        if (response != null && response.events != null && MapPOIController.Instance != null)
                         {
-                            MapPOIController.Instance.predefinedPOIs = response.pois;
+                            MapPOIController.Instance.predefinedPOIs = response.events;
                             MapPOIController.Instance.SpawnAllPOIsInWorld();
-                            Debug.Log($"[BackendNetworkManager] Synced {response.pois.Count} POIs from backend.");
+                            Debug.Log($"[BackendNetworkManager] Synced {response.events.Count} POIs from backend.");
                         }
                     }
                     catch (Exception ex)
@@ -179,8 +179,8 @@ namespace TwoWords.Network
             PlayerUpdatePayload payload = new PlayerUpdatePayload
             {
                 playerId = playerId,
-                latitude = GPSLocationProvider.Instance.currentLatitude,
-                longitude = GPSLocationProvider.Instance.currentLongitude,
+                lat = GPSLocationProvider.Instance.currentLatitude,
+                lng = GPSLocationProvider.Instance.currentLongitude,
                 altitude = GPSLocationProvider.Instance.currentAltitude,
                 heading = GPSLocationProvider.Instance.currentHeading,
                 score = currentScore,

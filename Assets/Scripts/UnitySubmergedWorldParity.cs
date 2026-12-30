@@ -117,6 +117,7 @@ public class UnitySubmergedWorldParity : MonoBehaviour
     {
         var bldgMat = new Material(Shader.Find("Standard"));
         bldgMat.color = buildingColor;
+        bldgMat.enableInstancing = true;
 
         if (SubmergedBuildingTable.Items.Length > 0)
         {
@@ -220,6 +221,8 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         bldg.transform.SetParent(_root, false);
         bldg.transform.position = new Vector3(basePos.x, seabedLevelY + height * 0.5f, basePos.z);
         bldg.transform.localScale = new Vector3(footprint, height, footprint);
+        var bldgCol = bldg.GetComponent<Collider>();
+        if (bldgCol != null) DestroySafe(bldgCol);
         var renderer = bldg.GetComponent<Renderer>();
         if (renderer != null) renderer.material = mat;
         _spawnedObjects.Add(bldg);
@@ -230,6 +233,8 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         roof.transform.SetParent(_root, false);
         roof.transform.position = new Vector3(basePos.x, seabedLevelY + height + 0.18f, basePos.z);
         roof.transform.localScale = new Vector3(footprint * 0.65f, 0.35f, footprint * 0.65f);
+        var roofCol = roof.GetComponent<Collider>();
+        if (roofCol != null) DestroySafe(roofCol);
         var roofRenderer = roof.GetComponent<Renderer>();
         if (roofRenderer != null) roofRenderer.material = mat;
         _spawnedObjects.Add(roof);

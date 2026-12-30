@@ -230,8 +230,14 @@ export class SubmergedWorldManager {
 
     // Strict GPS anchoring (AGENTS.md): always project against the true origin.
     const anchorOrigin = origin;
+    const count = buildings.length;
+    const bodyInstanced = new THREE.InstancedMesh(boxGeo, wallMat, count);
+    const roofInstanced = new THREE.InstancedMesh(boxGeo, roofBeaconMat, count);
+    const sharedEdgesGeo = new THREE.EdgesGeometry(boxGeo);
+    const dummy = new THREE.Object3D();
 
-    for (const b of buildings) {
+    for (let i = 0; i < count; i++) {
+      const b = buildings[i];
       const pos = geoToWorld3D(
         { latitude: b.lat, longitude: b.lon },
         anchorOrigin
@@ -242,21 +248,30 @@ export class SubmergedWorldManager {
       const h = Math.min(maxSubmergedH, Math.max(12, rawH * 0.85));
       const footprint = b.type === 'commercial' || b.type === 'office' ? 18 : 12;
 
-      const mesh = new THREE.Mesh(boxGeo, wallMat);
-      mesh.scale.set(footprint, h, footprint);
-      mesh.position.set(pos.x, BUILDING_BASE_Y + h / 2, pos.z);
-      this.buildingsGroup.add(mesh);
+      dummy.position.set(pos.x, BUILDING_BASE_Y + h / 2, pos.z);
+      dummy.scale.set(footprint, h, footprint);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      bodyInstanced.setMatrixAt(i, dummy.matrix);
 
-      const roofCap = new THREE.Mesh(boxGeo, roofBeaconMat);
-      roofCap.scale.set(footprint * 0.65, 0.35, footprint * 0.65);
-      roofCap.position.set(pos.x, BUILDING_BASE_Y + h + 0.18, pos.z);
-      this.buildingsGroup.add(roofCap);
+      dummy.position.set(pos.x, BUILDING_BASE_Y + h + 0.18, pos.z);
+      dummy.scale.set(footprint * 0.65, 0.35, footprint * 0.65);
+      dummy.updateMatrix();
+      roofInstanced.setMatrixAt(i, dummy.matrix);
 
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), edgeMat);
-      edges.scale.copy(mesh.scale);
-      edges.position.copy(mesh.position);
-      this.buildingsGroup.add(edges);
+      // Keep crisp outlines only on taller landmark towers, reusing one EdgesGeometry
+      if (h >= 36) {
+        const edges = new THREE.LineSegments(sharedEdgesGeo, edgeMat);
+        edges.scale.set(footprint, h, footprint);
+        edges.position.set(pos.x, BUILDING_BASE_Y + h / 2, pos.z);
+        this.buildingsGroup.add(edges);
+      }
     }
+
+    bodyInstanced.instanceMatrix.needsUpdate = true;
+    roofInstanced.instanceMatrix.needsUpdate = true;
+    this.buildingsGroup.add(bodyInstanced);
+    this.buildingsGroup.add(roofInstanced);
   }
 
   private async loadSubmergedStreets(origin: GeoCoordinates): Promise<void> {
