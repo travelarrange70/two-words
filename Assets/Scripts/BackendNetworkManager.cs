@@ -19,10 +19,6 @@ namespace TwoWords.Network
         public int score;
         public int level;
         public int doubloons;
-        public int habitStreakDays;
-        public int shipFuel;
-        public int legoBricks;
-        public double idleNauticalMiles;
         public string mode;
     }
 
@@ -176,11 +172,10 @@ namespace TwoWords.Network
 
             int currentScore = GameManager.Instance != null ? GameManager.Instance.playerScore : 0;
             int currentLevel = GameManager.Instance != null ? GameManager.Instance.playerLevel : 1;
-            int currentHabitStreakDays = GameManager.Instance != null ? GameManager.Instance.habitStreakDays : 0;
-            int currentShipFuel = GameManager.Instance != null ? GameManager.Instance.shipFuel : 100;
-            int currentLegoBricks = GameManager.Instance != null ? GameManager.Instance.legoBricks : 50;
-            double currentIdleNauticalMiles = GameManager.Instance != null ? GameManager.Instance.idleNauticalMiles : 0.0;
 
+            // NOTE: habitStreakDays / shipFuel / legoBricks / idleNauticalMiles are not
+            // tracked by GameManager and are not read by the server, so they are omitted
+            // from the Unity->server update payload instead of sending zero placeholders.
             PlayerUpdatePayload payload = new PlayerUpdatePayload
             {
                 playerId = playerId,
@@ -191,10 +186,6 @@ namespace TwoWords.Network
                 score = currentScore,
                 level = currentLevel,
                 doubloons = currentScore,
-                habitStreakDays = currentHabitStreakDays,
-                shipFuel = currentShipFuel,
-                legoBricks = currentLegoBricks,
-                idleNauticalMiles = currentIdleNauticalMiles,
                 mode = modeStr
             };
 
