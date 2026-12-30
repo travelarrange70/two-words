@@ -1,8 +1,19 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up (Pick highest priority unchecked item)
-- [ ] Enable Tailscale Funnel one-time admin toggle for public HTTPS access (`Start-PermanentTunnel.ps1`)
 - [ ] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers
+
+## In Progress
+- [x] Enable Tailscale Funnel one-time admin toggle for public HTTPS access (`Start-PermanentTunnel.ps1`)
+  - Implemented + verified: `-PublicFunnel` now funnels the **app** on 443 -> :8000 and the **API** on 8443 -> :3001 (previously inverted: 443 served the API), prompts for an explicit `PUBLIC` confirmation, resets stale funnel/serve mappings, and prints `tailscale funnel status`/`serve status`.
+  - File was untracked + gitignored (`Start-*.ps1`); un-ignored via `!Start-PermanentTunnel.ps1` so it can ship. PowerShell parse check: OK.
+  - Default path stays private tailnet Serve. Live Funnel is NOT enabled — run `.\Start-PermanentTunnel.ps1 -PublicFunnel` interactively (requires Funnel enabled once in the Tailscale admin console).
+  - Live state currently: tailnet-only Serve (443 -> :3001, 8443 -> :8000).
+
+## Unity Parity (Lane 3) — progress
+- [x] `UnitySubmergedWorldParity`: islands no longer hardcode `Vector3`; they use the same (dx, dz) table as web `entityManager.ts`, convert to real lat/lon, and project via `GeoCoordinateUtils.GPSToUnityPosition` against the locked anchor. Depth layout aligned to web (-120 seabed / -119.85 street). Missing `using TwoWords.Location;` added.
+- [x] `Submerged6DOFMode`: dive target -60 and floor -119.5 aligned to web `playerController.ts` (were -4.5 / -13.5).
+- [ ] Verify in Unity Editor (not installed here): full-project build is blocked by a pre-existing error in `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs` (CS1061 `ReadOnlyArray<InputBinding>.Any`).
 
 ## Completed
 - [x] Fix crystal-clear see-through anime water (`uOpacity` uniform) & opaque illuminated submerged city (`submergedWorld.ts`)

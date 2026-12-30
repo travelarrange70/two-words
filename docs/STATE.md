@@ -1,8 +1,11 @@
 # Working Memory / Current State
-- **Last Completed:** Added `CelestialSkyLife` (7 cel-shaded seabirds + 9 floating sky lanterns) in `src/engine/celestialSkyLife.ts` and `tests/pirateServer.test.mjs` (`npm test` -> 4/4 passed).
-- **Current Focus:** Ready for next world-building / engineering cycle.
+- **Last Completed:** 2026-12-30 — (1) verified the underwater `SEABED_Y = -120` fix in `src/engine/submergedWorld.ts` + `src/engine/playerController.ts` (dive target -60, clamp floor -119.0, underwater vspeed 22) and the `:3001` BackendNetworkManager alignment; (2) fixed `Start-PermanentTunnel.ps1` Funnel routing (app 443 -> :8000, API 8443 -> :3001), added an explicit `PUBLIC` confirmation, and un-ignored the file so it is version-controllable; (3) made `UnitySubmergedWorldParity` islands GPS-anchored (same dx/dz table as web `entityManager.ts`, projected through `GeoCoordinateUtils.GPSToUnityPosition`) and aligned depth to -120/-119.85, plus `Submerged6DOFMode` dive target -60 / floor -119.5.
+- **Current Focus:** Unity 3D AR parity verification in the Unity Editor (not installed) and the remaining ROADMAP item.
 - **Known Issues:**
   - `pytest -v`: 1 `DeprecationWarning` in external `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
+  - Full Unity C# build blocked by a pre-existing package error: `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs` CS1061 (`ReadOnlyArray<InputBinding>` has no `Any`). Unrelated to TwoWords scripts; needs Unity 6000.3 / package upgrade to resolve.
+  - `Start-Tandembus.ps1` and `Start-TwoWordsEnvironment.ps1` remain untracked (still matched by gitignore `Start-*.ps1`); only `Start-PermanentTunnel.ps1` was un-ignored.
+- **Verification (2026-12-30):** `npm run check` (tsc + vite build) exit 0; `pytest` 13 passed; `/api/gps/lock`, `/api/activities/local`, `/api/buildings` all 200 (80 OSM buildings); both edited Unity scripts compile clean against stubbed Unity APIs (dotnet build, 0 errors); PS1 parse OK.
 - **Architectural Decisions:**
   - **Web Frontend:** `index.html` -> `src/main.ts` (Vite 8 + TypeScript + Three.js + WebXR), `legacy-map.html` (secondary Vite entry). Engine in `src/engine/`, UI in `src/ui/`, API/save in `src/services/`.
   - **Backend / Server:** `server/pirateServer.js` (ESM, `:3001`, REST + `/ws/fleet` WebSocket, used by root `package.json` and `Start-PermanentTunnel.ps1`); `server/server.js` (CJS, `:3001`/`:3443` HTTPS, GIS/AI/VERA services).
