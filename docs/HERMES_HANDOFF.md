@@ -1,9 +1,9 @@
 # Hermes Handoff — TwoWords
 
-- **Updated:** 2026-12-30 10:10 -08:00
+- **Updated:** 2026-12-30 11:16 -08:00
 - **Project Path:** `C:\Users\x\Desktop\TwoWords`
-- **Branch / HEAD:** `main` (`origin/main`) at `eeeb56b` (`fix(unity): destroy parity objects safely outside play mode`)
-- **Primary Docs:** [ROADMAP.md](../ROADMAP.md), [docs/STATE.md](./STATE.md)
+- **Branch / HEAD:** `main` (`origin/main`) — Phase 1 (`52a864a`) + Phase 2 AOI/snapshot ticks committed
+- **Primary Docs:** [ROADMAP.md](../ROADMAP.md), [docs/STATE.md](./STATE.md), [docs/MMORPG_RESEARCH_MASTERPLAN.md](./MMORPG_RESEARCH_MASTERPLAN.md)
 
 ## Working Tree Status
 - Clean on `main`. Parity, cleanup, research, and the smoke test are all committed.

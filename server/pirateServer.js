@@ -240,6 +240,19 @@ app.post('/api/fleet/events/spawn', (req, res) => {
 });
 
 // POST /api/fleet/events/engage - Deal damage to an active fleet event (Web or Unity AR)
+const lastEngageAt = new Map();
+const ENGAGE_COOLDOWN_MS = Number(process.env.ENGAGE_COOLDOWN_MS) || 250;
+
+function haversineMeters(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lon2 - lon1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
 app.post('/api/fleet/events/engage', (req, res) => {
   const { eventId, playerId = 'p3', playerName = 'Captain Dread', damage = 35 } = req.body || {};
   const ev = activeFleetEvents.get(eventId);
@@ -249,6 +262,41 @@ app.post('/api/fleet/events/engage', (req, res) => {
   if (ev.hp <= 0) {
     return res.json({ success: false, error: 'Fleet event already defeated', event: ev });
   }
+
+  const now = Date.now();
+
+  // Rate-limit per player+event so one client can't burn an event in a single frame.
+  if (lastEngageAt.size > 5000) {
+    for (const [key, ts] of lastEngageAt) {
+      if (now - ts > 300000) lastEngageAt.delete(key);
+    }
+  }
+  const cooldownKey = `${playerId}:${eventId}`;
+  const lastHit = lastEngageAt.get(cooldownKey) || 0;
+  if (now - lastHit < ENGAGE_COOLDOWN_MS) {
+    return res.status(429).json({
+      success: false,
+      error: 'Engage too fast',
+      retryAfterMs: ENGAGE_COOLDOWN_MS - (now - lastHit)
+    });
+  }
+
+  // Proximity is enforced when the caller sends its position; callers without
+  // coordinates (older Unity builds) keep the previous behaviour.
+  const lat = Number(req.body?.lat);
+  const lng = Number(req.body?.lng);
+  if (Number.isFinite(lat) && Number.isFinite(lng) && ev.radiusMeters > 0) {
+    const meters = haversineMeters(lat, lng, ev.lat, ev.lng);
+    if (meters > ev.radiusMeters) {
+      return res.status(403).json({
+        success: false,
+        error: 'Out of range',
+        distanceMeters: Math.round(meters),
+        radiusMeters: ev.radiusMeters
+      });
+    }
+  }
+  lastEngageAt.set(cooldownKey, now);
 
   const dmg = Math.max(1, Math.min(200, Number(damage) || 35));
   ev.hp = Math.max(0, ev.hp - dmg);
@@ -749,6 +797,65 @@ const wss = new WebSocketServer({ server, path: '/ws/fleet', maxPayload: 16 * 10
 
 // Connected players: Map<playerId, { ws, data }>
 const connectedPlayers = new Map();
+const liveSockets = new Set();
+const dirtyPositions = new Set();
+
+// 3x3 Spatial Grid AOI (~0.003 deg ~= 330m cells) + 5 Hz batched snapshot tick
+const AOI_CELL_DEG = 0.003;
+const SNAPSHOT_TICK_MS = Number(process.env.WS_SNAPSHOT_TICK_MS) || 200;
+let serverTick = 0;
+
+function cellKey(lat, lng) {
+  const cx = Math.floor((Number(lat) || 0) / AOI_CELL_DEG);
+  const cy = Math.floor((Number(lng) || 0) / AOI_CELL_DEG);
+  return `${cx},${cy}`;
+}
+
+function isWithinAoi(a, b) {
+  const ax = Math.floor((Number(a.lat) || 0) / AOI_CELL_DEG);
+  const ay = Math.floor((Number(a.lng) || 0) / AOI_CELL_DEG);
+  const bx = Math.floor((Number(b.lat) || 0) / AOI_CELL_DEG);
+  const by = Math.floor((Number(b.lng) || 0) / AOI_CELL_DEG);
+  return Math.abs(ax - bx) <= 1 && Math.abs(ay - by) <= 1;
+}
+
+const snapshotTimer = setInterval(() => {
+  if (dirtyPositions.size === 0) return;
+  serverTick += 1;
+  const dirtyIds = Array.from(dirtyPositions);
+  dirtyPositions.clear();
+
+  for (const [viewerId, viewer] of connectedPlayers) {
+    if (viewer.ws.readyState !== 1) continue;
+    const updates = [];
+    for (const movedId of dirtyIds) {
+      if (movedId === viewerId) continue;
+      const moved = connectedPlayers.get(movedId);
+      if (!moved || !moved.data) continue;
+      if (isWithinAoi(viewer.data, moved.data)) {
+        updates.push({
+          playerId: movedId,
+          lat: Number(moved.data.lat.toFixed(6)),
+          lng: Number(moved.data.lng.toFixed(6)),
+          heading: Math.round(moved.data.heading || 0),
+          speed: Number((moved.data.speed || 0).toFixed(2)),
+        });
+      }
+    }
+    if (updates.length > 0) {
+      viewer.ws.send(JSON.stringify({
+        type: 'fleet_snapshot',
+        tick: serverTick,
+        ts: Date.now(),
+        peers: updates,
+      }));
+    }
+  }
+}, SNAPSHOT_TICK_MS);
+
+// WS heartbeat: ping every HEARTBEAT_MS and drop sockets that stop ponging,
+// so half-open connections don't linger in the roster or hold sockets open.
+const HEARTBEAT_MS = Number(process.env.WS_HEARTBEAT_MS) || 30000;
 
 function broadcast(message, excludeId = null) {
   const payload = JSON.stringify(message);
@@ -759,8 +866,32 @@ function broadcast(message, excludeId = null) {
   }
 }
 
+const heartbeat = setInterval(() => {
+  for (const ws of liveSockets) {
+    if (ws.readyState !== 1) { liveSockets.delete(ws); continue; }
+    if (ws.isAlive === false) {
+      ws.terminate();
+      liveSockets.delete(ws);
+      continue;
+    }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, HEARTBEAT_MS);
+wss.on('close', () => {
+  clearInterval(heartbeat);
+  clearInterval(snapshotTimer);
+});
+
 wss.on('connection', (ws) => {
   let playerId = null;
+  ws.isAlive = true;
+  liveSockets.add(ws);
+  ws.on('pong', () => { ws.isAlive = true; });
+  ws.on('close', () => {
+    liveSockets.delete(ws);
+    if (playerId) connectedPlayers.delete(playerId);
+  });
 
   ws.on('message', (raw) => {
     let msg;
@@ -811,25 +942,17 @@ wss.on('connection', (ws) => {
         break;
       }
 
-      // GPS position update (high frequency)
+      // GPS position update (high frequency — batched via 5 Hz AOI snapshot tick)
       case 'position': {
         if (!playerId || !connectedPlayers.has(playerId)) break;
         if (!Number.isFinite(msg.lat) || !Number.isFinite(msg.lng)) break;
         const entry = connectedPlayers.get(playerId);
         entry.data.lat = msg.lat;
         entry.data.lng = msg.lng;
-        entry.data.heading = msg.heading || entry.data.heading;
-        entry.data.speed = msg.speed || 0;
-
-        // Relay to all other players
-        broadcast({
-          type: 'player_moved',
-          playerId,
-          lat: msg.lat,
-          lng: msg.lng,
-          heading: msg.heading || 0,
-          speed: msg.speed || 0
-        }, playerId);
+        entry.data.heading = Number.isFinite(msg.heading) ? msg.heading : entry.data.heading;
+        entry.data.speed = Number.isFinite(msg.speed) ? msg.speed : 0;
+        entry.data.cell = cellKey(entry.data.lat, entry.data.lng);
+        dirtyPositions.add(playerId);
         break;
       }
 
@@ -883,23 +1006,24 @@ wss.on('connection', (ws) => {
         break;
       }
 
-      // Battle result
+      // Battle result (server-clamped reward)
       case 'battle_result': {
         if (!playerId) break;
         const winner = connectedPlayers.get(playerId);
+        const clampedLoot = Math.max(0, Math.min(250, Math.round(Number(msg.doubloonsStolen) || 0)));
         broadcast({
           type: 'battle_result',
           winnerId: playerId,
           winnerName: winner?.data?.name || 'Unknown',
           loserId: msg.loserId,
           loserName: msg.loserName || 'Unknown',
-          doubloonsStolen: msg.doubloonsStolen || 0
+          doubloonsStolen: clampedLoot
         });
 
         // Update leaderboard
         const lb = leaderboard.find(p => p.id === playerId);
         if (lb) {
-          lb.doubloons += (msg.doubloonsStolen || 0);
+          lb.doubloons += clampedLoot;
           lb.wins += 1;
         }
         break;
