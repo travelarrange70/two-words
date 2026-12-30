@@ -317,6 +317,8 @@ public class UnitySubmergedWorldParity : MonoBehaviour
 
             var label = new GameObject("Label");
             label.transform.SetParent(plate.transform, false);
+            // Lift the text off the plate's front face (plate is 0.1 thick, so z=0 is inside it).
+            label.transform.localPosition = new Vector3(0f, 0f, 0.11f);
             var text = label.AddComponent<TextMesh>();
             text.text = isl.name;
             text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

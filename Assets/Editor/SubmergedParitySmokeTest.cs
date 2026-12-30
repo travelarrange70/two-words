@@ -101,6 +101,17 @@ public static class SubmergedParitySmokeTest
                 Require(failures, token.GetComponent<Collider>() != null,
                     $"token {token.name} is pickable (has collider)");
 
+            foreach (var plate in plates)
+            {
+                var label = plate.transform.Find("Label");
+                var textMesh = label != null ? label.GetComponent<TextMesh>() : null;
+                Require(failures, label != null, $"nameplate '{plate.name}' has a Label child");
+                Require(failures, textMesh != null && !string.IsNullOrEmpty(textMesh.text),
+                    $"nameplate '{plate.name}' has visible text");
+                Require(failures, label != null && label.localPosition.z > 0.1f,
+                    $"nameplate '{plate.name}' text is in front of the plate (z={label?.localPosition.z:F2})");
+            }
+
             log.AppendLine($"buildings={buildings.Count} roofs={roofs.Count} islands={islandNames.Length} " +
                            $"docks={docks.Count} nameplates={plates.Count} tokens={tokens.Count}");
             log.AppendLine($"height range={minHeight:F2}..{maxHeight:F2} footprints(18/12)={commercial18}/{standard12}");
