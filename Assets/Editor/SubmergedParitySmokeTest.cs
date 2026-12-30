@@ -9,8 +9,9 @@ using UnityEngine;
 /// Builds UnitySubmergedWorldParity in an empty scene (no GPS anchor, so the
 /// centroid fallback path is exercised) and asserts the same geometry contract
 /// that scripts/check-submerged-parity.cjs enforces on the data side:
-///   80 buildings + 80 roof caps, 4 named islands, water at y=0, seabed at y=-120,
-///   heights clamped to [12, 110], footprints 18 (commercial/office) / 12 (else).
+///   80 buildings + 80 roof caps, 4 named islands with dock/nameplate/3 tokens each,
+///   water at y=0, seabed at y=-120, heights clamped to [12, 110],
+///   footprints 18 (commercial/office) / 12 (else).
 /// Run with:
 ///   Unity.exe -batchmode -executeMethod SubmergedParitySmokeTest.Run -projectPath &lt;project&gt;
 /// </summary>
@@ -86,7 +87,22 @@ public static class SubmergedParitySmokeTest
             foreach (string name in islandNames)
                 Require(failures, GameObject.Find(name) != null, $"island '{name}' exists");
 
-            log.AppendLine($"buildings={buildings.Count} roofs={roofs.Count} islands={islandNames.Length}");
+            var docks = all.Where(o => o.name.EndsWith("_Dock")).ToList();
+            var plates = all.Where(o => o.name.EndsWith("_Nameplate")).ToList();
+            var tokens = all.Where(o => o.name.Contains("_Token_")).ToList();
+
+            Require(failures, docks.Count == islandNames.Length,
+                $"docks={docks.Count} (expected {islandNames.Length})");
+            Require(failures, plates.Count == islandNames.Length,
+                $"nameplates={plates.Count} (expected {islandNames.Length})");
+            Require(failures, tokens.Count == islandNames.Length * 3,
+                $"tokens={tokens.Count} (expected {islandNames.Length * 3})");
+            foreach (var token in tokens)
+                Require(failures, token.GetComponent<Collider>() != null,
+                    $"token {token.name} is pickable (has collider)");
+
+            log.AppendLine($"buildings={buildings.Count} roofs={roofs.Count} islands={islandNames.Length} " +
+                           $"docks={docks.Count} nameplates={plates.Count} tokens={tokens.Count}");
             log.AppendLine($"height range={minHeight:F2}..{maxHeight:F2} footprints(18/12)={commercial18}/{standard12}");
             log.AppendLine(failures.Count == 0 ? "PASS" : "FAIL");
         }

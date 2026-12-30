@@ -296,6 +296,48 @@ public class UnitySubmergedWorldParity : MonoBehaviour
                 renderer.material = mat;
             }
             _spawnedObjects.Add(islandObj);
+
+            // Dock, nameplate and pickable tokens mirror the web Island Exploration
+            // Game View so the Unity scene has the same interactive landmarks. All
+            // children are parented to the island, so an origin shift re-projects
+            // the whole group with it.
+            var dock = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            dock.name = isl.name + "_Dock";
+            dock.transform.SetParent(islandObj.transform, false);
+            dock.transform.localPosition = new Vector3(0f, 1.6f, 12f);
+            dock.transform.localScale = new Vector3(6f, 1f, 0.8f);
+            _spawnedObjects.Add(dock);
+
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plate.name = isl.name + "_Nameplate";
+            plate.transform.SetParent(islandObj.transform, false);
+            plate.transform.localPosition = new Vector3(0f, 5f, 0f);
+            plate.transform.localScale = new Vector3(10f, 2.5f, 0.1f);
+            _spawnedObjects.Add(plate);
+
+            var label = new GameObject("Label");
+            label.transform.SetParent(plate.transform, false);
+            var text = label.AddComponent<TextMesh>();
+            text.text = isl.name;
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.characterSize = 0.18f;
+            text.anchor = TextAnchor.MiddleCenter;
+            text.color = Color.white;
+            _spawnedObjects.Add(label);
+
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 offset = i == 0
+                    ? new Vector3(6f, 0f, 6f)
+                    : i == 1 ? new Vector3(-6f, 0f, 6f) : new Vector3(0f, 0f, -8f);
+
+                var token = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                token.name = isl.name + $"_Token_{i}";
+                token.transform.SetParent(islandObj.transform, false);
+                token.transform.localPosition = offset + new Vector3(0f, 1f, 0f);
+                token.transform.localScale = Vector3.one * 0.8f;
+                _spawnedObjects.Add(token);
+            }
         }
     }
 
