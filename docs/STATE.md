@@ -1,6 +1,13 @@
 # Working Memory / Current State
 - **Last Completed:** 2026-12-30 — (1) verified the underwater `SEABED_Y = -120` fix in `src/engine/submergedWorld.ts` + `src/engine/playerController.ts` (dive target -60, clamp floor -119.0, underwater vspeed 22) and the `:3001` BackendNetworkManager alignment; (2) fixed `Start-PermanentTunnel.ps1` Funnel routing (app 443 -> :8000, API 8443 -> :3001), added an explicit `PUBLIC` confirmation, and un-ignored the file so it is version-controllable; (3) made `UnitySubmergedWorldParity` islands GPS-anchored (same dx/dz table as web `entityManager.ts`, projected through `GeoCoordinateUtils.GPSToUnityPosition`) and aligned depth to -120/-119.85, plus `Submerged6DOFMode` dive target -60 / floor -119.5.
-- **Current Focus:** Unity 3D AR parity verification in the Unity Editor (not installed) and the remaining ROADMAP item.
+- **Submerged city parity (2026-12-30):** Unity now spawns the same 80 OSM buildings as the web layer from
+  `Assets/Scripts/Generated/SubmergedBuildingTable.g.cs` (exported by `scripts/gen-submerged-buildings.cjs`
+  from `GET /api/buildings`), using the web formulas `min(110, max(12, rawH*0.85))` and the 18/12
+  commercial/office footprint, GPS-anchored via `GeoCoordinateUtils.GPSToUnityPosition` with a
+  centroid fallback when no anchor is locked. The procedural grid is now only a fallback.
+  Gate: `node scripts/check-submerged-parity.cjs` (table <-> API data + formula parity).
+- **Current Focus:** Runtime verification of the data-driven submerged city in the Unity Editor (not installed);
+  web/Unity data and formula parity is implemented and gated by `scripts/check-submerged-parity.cjs`.
 - **Known Issues:**
   - `pytest -v`: 1 `DeprecationWarning` in external `starlette/testclient.py:53` (`anyio.abc.BlockingPortal` alias deprecated).
   - Full Unity C# build blocked by a pre-existing package error: `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs` CS1061 (`ReadOnlyArray<InputBinding>` has no `Any`). Unrelated to TwoWords scripts; needs Unity 6000.3 / package upgrade to resolve.

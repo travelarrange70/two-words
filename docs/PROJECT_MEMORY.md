@@ -149,6 +149,11 @@
 
 > Agents: append a brief entry here after each work session.
 
+### 2026-12-30 — Hermes (solo takeover: data-driven Unity submerged city)
+- **Action:** Replaced the procedural 24-building grid in `UnitySubmergedWorldParity.cs` with the same 80 OSM buildings the web layer renders. Added `scripts/gen-submerged-buildings.cjs` (fetches `GET /api/buildings`, emits `Assets/Scripts/Generated/SubmergedBuildingTable.g.cs`) and `scripts/check-submerged-parity.cjs` (table<->API and formula parity gate). The Unity side applies the web formulas (`min(110, max(12, rawH*0.85))`, 18/12 footprint) with GPS anchoring via `GeoCoordinateUtils.GPSToUnityPosition` and a centroid fallback when no anchor is locked. Procedural grid retained only as a fallback.
+- **Verified:** generator -> 80 buildings, height 12.0..103.7, footprint 18: 4 / 12: 76; parity gate -> PARITY OK (ids, coords, heights, levels match the API; formulas mirrored); stubbed `dotnet build` of the edited script + real `GeoCoordinateUtils.cs` + generated table -> 0 errors; `npm run check` (tsc + vite build) -> exit 0.
+- **Blockers:** Unity Editor not installed, so runtime/editor verification and the full-project build remain blocked by the pre-existing `CesiumCameraController.cs` CS1061 error.
+
 ### 2026-12-08 (Antigravity)
 - Fixed `vite.config.js` proxy targets from `:3000` to `:3001` to match `server/pirateServer.js`.
 - Added `src/services/pirateApi.ts` with typed REST endpoints (`/fleet/sync`, `/fleet/loot`, `/save`, `/load`, `/leaderboard`) and `FleetSocketClient` (`/ws/fleet`).

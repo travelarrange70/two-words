@@ -13,6 +13,8 @@
 ## Unity Parity (Lane 3) — progress
 - [x] `UnitySubmergedWorldParity`: islands no longer hardcode `Vector3`; they use the same (dx, dz) table as web `entityManager.ts`, convert to real lat/lon, and project via `GeoCoordinateUtils.GPSToUnityPosition` against the locked anchor. Depth layout aligned to web (-120 seabed / -119.85 street). Missing `using TwoWords.Location;` added.
 - [x] `Submerged6DOFMode`: dive target -60 and floor -119.5 aligned to web `playerController.ts` (were -4.5 / -13.5).
+- [x] Submerged city is data-driven: `scripts/gen-submerged-buildings.cjs` exports the 80-building `/api/buildings` payload to `Assets/Scripts/Generated/SubmergedBuildingTable.g.cs`, and `UnitySubmergedWorldParity` spawns those buildings with the web height clamp (`min(110, max(12, rawH*0.85))`) and 18/12 footprint rule, anchored through `GeoCoordinateUtils.GPSToUnityPosition` (centroid fallback when no GPS anchor is locked). Procedural grid kept as fallback.
+- [x] Parity gate: `node scripts/check-submerged-parity.cjs` asserts table == API (ids, coords, heights, levels) and that the C# formulas mirror the web layer.
 - [ ] Verify in Unity Editor (not installed here): full-project build is blocked by a pre-existing error in `Packages/com.cesium.unity/Source/Editor/CesiumCameraController.cs` (CS1061 `ReadOnlyArray<InputBinding>.Any`).
 
 ## Completed

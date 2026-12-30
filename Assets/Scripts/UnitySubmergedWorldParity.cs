@@ -10,6 +10,11 @@ using UnityEngine;
 /// Islands are defined by the SAME local (dx, dz) offsets as src/engine/entityManager.ts,
 /// converted to real-world lat/lon and re-projected through GeoCoordinateUtils, so they
 /// follow the locked GPS origin instead of hardcoded Vector3 world positions (CLAUDE.md rule 5).
+/// The submerged city is built from Assets/Scripts/Generated/SubmergedBuildingTable.g.cs
+/// (exported by scripts/gen-submerged-buildings.cjs from GET /api/buildings), so Unity
+/// renders the same 80 OSM buildings with the same height/footprint rules as the web
+/// layer (src/engine/submergedWorld.ts). The procedural grid is only a fallback when the
+/// generated table is missing.
 /// </summary>
 public class UnitySubmergedWorldParity : MonoBehaviour
 {
@@ -112,6 +117,17 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         var bldgMat = new Material(Shader.Find("Standard"));
         bldgMat.color = buildingColor;
 
+        if (SubmergedBuildingTable.Items.Length > 0)
+        {
+            // Same buildings, coordinates and height/footprint rules as the web layer.
+            foreach (var b in SubmergedBuildingTable.Items)
+            {
+                CreateSubmergedBuilding(b, bldgMat);
+            }
+            return;
+        }
+
+        // Fallback: procedural grid (only when the generated table is missing).
         int idx = 0;
         for (int gx = -2; gx <= 2; gx++)
         {
@@ -130,6 +146,89 @@ public class UnitySubmergedWorldParity : MonoBehaviour
                 _spawnedObjects.Add(bldg);
             }
         }
+    }
+
+    private static float ComputeBuildingHeight(float height, int levels)
+    {
+        // Mirrors src/engine/submergedWorld.ts:
+        //   rawH = height ?? (levels ? levels * 3.5 : 24)
+        //   h    = min(110, max(12, rawH * 0.85))
+        float rawH = height > 0f ? height : (levels > 0 ? levels * 3.5f : 24f);
+        return Mathf.Min(110f, Mathf.Max(12f, rawH * 0.85f));
+    }
+
+    private static float FootprintForType(string type)
+    {
+        // Mirrors the web layer's commercial/office widening (18 vs 12).
+        return (type == "commercial" || type == "office") ? 18f : 12f;
+    }
+
+    private void CreateSubmergedBuilding(SubmergedBuildingTable.Building b, Material mat)
+    {
+        bool anchored = GeoLocationAnchor.Instance != null && GeoLocationAnchor.Instance.isLocked;
+        double originLat;
+        double originLon;
+        float originAlt;
+
+        if (anchored)
+        {
+            originLat = GeoLocationAnchor.Instance.anchorLatitude;
+            originLon = GeoLocationAnchor.Instance.anchorLongitude;
+            originAlt = GeoLocationAnchor.Instance.anchorAltitude;
+        }
+        else
+        {
+            // Editor fallback: sit the city around its own centroid so it is still
+            // visible when no GPS anchor is locked (same intent as the islands' fallback).
+            EnsureCentroid();
+            originLat = _centroidLat;
+            originLon = _centroidLon;
+            originAlt = 0f;
+        }
+
+        // GPSToUnityPosition returns (X=east meters, Y=altitude delta, Z=north meters).
+        Vector3 basePos = GeoCoordinateUtils.GPSToUnityPosition(
+            b.Lat, b.Lon, seabedLevelY, originLat, originLon, originAlt);
+
+        float height = ComputeBuildingHeight(b.Height, b.Levels);
+        float footprint = FootprintForType(b.Type);
+
+        var bldg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        bldg.name = $"SubmergedBuilding_{b.Id}";
+        bldg.transform.SetParent(_root, false);
+        bldg.transform.position = new Vector3(basePos.x, seabedLevelY + height * 0.5f, basePos.z);
+        bldg.transform.localScale = new Vector3(footprint, height, footprint);
+        var renderer = bldg.GetComponent<Renderer>();
+        if (renderer != null) renderer.material = mat;
+        _spawnedObjects.Add(bldg);
+
+        // Roof cap, matching the web layer's roof beacon (footprint * 0.65, 0.35, footprint * 0.65).
+        var roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        roof.name = $"SubmergedBuildingRoof_{b.Id}";
+        roof.transform.SetParent(_root, false);
+        roof.transform.position = new Vector3(basePos.x, seabedLevelY + height + 0.18f, basePos.z);
+        roof.transform.localScale = new Vector3(footprint * 0.65f, 0.35f, footprint * 0.65f);
+        var roofRenderer = roof.GetComponent<Renderer>();
+        if (roofRenderer != null) roofRenderer.material = mat;
+        _spawnedObjects.Add(roof);
+    }
+
+    private bool _centroidReady;
+    private double _centroidLat;
+    private double _centroidLon;
+
+    private void EnsureCentroid()
+    {
+        if (_centroidReady || SubmergedBuildingTable.Items.Length == 0) return;
+        double lat = 0, lon = 0;
+        foreach (var b in SubmergedBuildingTable.Items)
+        {
+            lat += b.Lat;
+            lon += b.Lon;
+        }
+        _centroidLat = lat / SubmergedBuildingTable.Count;
+        _centroidLon = lon / SubmergedBuildingTable.Count;
+        _centroidReady = true;
     }
 
     private void CreateNamedIslands()
