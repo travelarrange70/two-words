@@ -28,6 +28,7 @@ export class PlayerController {
   private wasUnderwater = false;
   private verticalVelocity = 0;
   private strafeVelocity = 0;
+  private diveTargetY: number | null = null;
   public pitch = 0;
   public roll = 0;
   public readonly stateMachine = new StateMachine<PlayerStateContext>('SurfaceSailing', PLAYER_STATES);
@@ -82,12 +83,13 @@ export class PlayerController {
     this.verticalVelocity = 0;
     this.pitch = 0;
     this.roll = 0;
-    if (this.world.y > -2) {
-      this.world.y = -10.5;
+    const isNearSurface = (this.diveTargetY ?? this.world.y) > -2;
+    if (isNearSurface) {
+      this.diveTargetY = -10.5;
       this.wasUnderwater = true;
       return true;
     }
-    this.world.y = 0;
+    this.diveTargetY = 0;
     this.wasUnderwater = false;
     return false;
   }
@@ -213,7 +215,17 @@ export class PlayerController {
       onGeoUpdated(world3DToGeo(this.world));
     }
 
-    if (verticalInput !== 0 || Math.abs(this.pitch) > 0.08 || this.world.y < -0.05) {
+    if (verticalInput !== 0 || Math.abs(this.pitch) > 0.08) {
+      this.diveTargetY = null;
+    }
+
+    if (this.diveTargetY !== null) {
+      this.world.y = THREE.MathUtils.lerp(this.world.y, this.diveTargetY, 1 - Math.exp(-3.8 * dt));
+      if (Math.abs(this.world.y - this.diveTargetY) < 0.05) {
+        this.world.y = this.diveTargetY;
+        this.diveTargetY = null;
+      }
+    } else if (verticalInput !== 0 || Math.abs(this.pitch) > 0.08 || this.world.y < -0.05) {
       const pitchVy = Math.sin(this.pitch) * this.speed;
       this.world.y = THREE.MathUtils.clamp(
         this.world.y + (this.verticalVelocity + pitchVy) * dt,

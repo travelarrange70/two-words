@@ -135,9 +135,9 @@ export class GPSController {
       accuracyMeters: pos.coords.accuracy
     };
 
-    // If the player's origin is persistently geo-locked, keep the screen anchored to it.
-    if (this.geoLocked && this.state.originPosition) {
-      return;
+    // Keep origin anchored when geoLocked, but always continue updating live currentPosition.
+    if (!this.geoLocked && !this.state.originPosition) {
+      this.state.originPosition = { ...next };
     }
 
     if (this.state.currentPosition && this.state.trackingStatus === 'tracking') {

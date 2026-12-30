@@ -72,6 +72,7 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
   mapControlsEl.style.cssText =
     'position:absolute;right:18px;bottom:64px;display:flex;flex-direction:column;gap:6px;z-index:4;';
   mapControlsEl.innerHTML = `
+    <button type="button" data-recenter="1" title="Lock to GPS position" style="width:34px;height:34px;border-radius:8px;border:1px solid #38bdf8;background:rgba(15,23,42,0.9);color:#38bdf8;font-weight:800;cursor:pointer;">◎</button>
     <button type="button" data-zoom="1" style="width:34px;height:34px;border-radius:8px;border:1px solid #38bdf8;background:rgba(15,23,42,0.9);color:#f8fafc;font-weight:800;cursor:pointer;">+</button>
     <button type="button" data-zoom="-1" style="width:34px;height:34px;border-radius:8px;border:1px solid #38bdf8;background:rgba(15,23,42,0.9);color:#f8fafc;font-weight:800;cursor:pointer;">−</button>
   `;
@@ -126,6 +127,31 @@ export function mountViewModeLayers(container: HTMLElement): ViewModeLayersContr
       render2dMap(lastLat, lastLng, lastHeadingRad);
     });
   });
+
+  const recenterBtn = mapControlsEl.querySelector<HTMLButtonElement>('[data-recenter]');
+  if (recenterBtn) {
+    recenterBtn.addEventListener('click', () => {
+      if (typeof navigator !== 'undefined' && 'geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            lastLat = pos.coords.latitude;
+            lastLng = pos.coords.longitude;
+            lastTileKey = '';
+            render2dMap(lastLat, lastLng, lastHeadingRad);
+            render2dPins(lastLat, lastLng);
+          },
+          () => {
+            lastTileKey = '';
+            render2dMap(lastLat, lastLng, lastHeadingRad);
+          },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      } else {
+        lastTileKey = '';
+        render2dMap(lastLat, lastLng, lastHeadingRad);
+      }
+    });
+  }
 
   function stopCamera(): void {
     if (activeStream) {

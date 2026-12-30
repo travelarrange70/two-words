@@ -312,10 +312,20 @@ export class GameEngine {
     this.gps.subscribe((geoState) => {
       if (geoState.currentPosition && geoState.originPosition) {
         const nextWorld = geoToWorld3D(geoState.currentPosition, geoState.originPosition);
-        // Prevent distant real-world GPS locks from teleporting the player away from the seeded 3D arena
         if (Math.hypot(nextWorld.x, nextWorld.z) <= 500) {
           this.playerController.world = nextWorld;
+        } else {
+          // Real GPS lock is far from the old origin — re-center the origin onto the player's GPS position
+          this.playerController.world = { x: 0, y: 0, z: 0 };
+          this.entityManager.seedAroundOrigin(geoState.currentPosition);
+          this.gps.lockOrigin(geoState.currentPosition);
         }
+        this.player.geoCoordinates = { ...geoState.currentPosition };
+        this.viewModeLayers.updatePosition(
+          geoState.currentPosition.latitude,
+          geoState.currentPosition.longitude,
+          this.playerController.heading
+        );
         void this.submergedWorld.loadAroundOrigin(geoState.currentPosition);
       }
       this.callbacks.onStatusChanged?.(
@@ -435,14 +445,35 @@ export class GameEngine {
       this.playerController.updateCamera(this.camera);
       this.callbacks.onDepthChanged?.(pw.y);
 
-      // Underwater camera fog/lighting transition below water Y-level (AGENTS.md UNIT 2)
-      const isCameraUnderwater = this.camera.position.y < -0.5;
-      if (isCameraUnderwater && this.playerController.viewMode !== 'camera') {
+      // Smooth underwater camera fog, background & translucent water transition (AGENTS.md UNIT 2)
+      const camY = this.camera.position.y;
+      const underwaterBlend = THREE.MathUtils.clamp((0.2 - camY) / 3.2, 0, 1);
+      const isCameraAr = this.playerController.viewMode === 'camera';
+      const isMapMode = this.playerController.viewMode === 'map';
+
+      if (!isCameraAr) {
+        const baseOpacity = isMapMode ? 0.06 : 0.14;
+        const submergedCanopyOpacity = isMapMode ? 0.10 : 0.24;
+        this.animeWater.uniforms.uOpacity.value = THREE.MathUtils.lerp(
+          baseOpacity,
+          submergedCanopyOpacity,
+          underwaterBlend
+        );
+      }
+
+      if (underwaterBlend > 0.01 && !isCameraAr) {
+        const deepWaterColor = new THREE.Color('#04243a');
         if (!(this.scene.fog instanceof THREE.FogExp2)) {
-          this.scene.fog = new THREE.FogExp2('#082f49', 0.015);
+          this.scene.fog = new THREE.FogExp2('#04243a', 0.0);
         }
-        this.scene.fog.color.set('#082f49');
-        this.hemiLight.intensity = 0.55 + cycle * 0.25;
+        this.scene.fog.color.copy(this.workSkyColor).lerp(deepWaterColor, underwaterBlend);
+        this.scene.fog.density = THREE.MathUtils.lerp(0.0, 0.022, underwaterBlend);
+        if (this.scene.background instanceof THREE.Color) {
+          this.scene.background.lerp(deepWaterColor, underwaterBlend);
+        }
+        const surfaceHemi = 0.45 + cycle * 0.75;
+        const underwaterHemi = 0.55 + cycle * 0.25;
+        this.hemiLight.intensity = THREE.MathUtils.lerp(surfaceHemi, underwaterHemi, underwaterBlend);
       } else if (this.scene.fog !== null) {
         this.scene.fog = null;
       }
