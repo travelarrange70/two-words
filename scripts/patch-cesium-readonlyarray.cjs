@@ -17,8 +17,8 @@ const fs = require('fs');
 const path = require('path');
 
 const target = path.join(__dirname, '..', 'Packages', 'com.cesium.unity', 'Source', 'Runtime', 'CesiumCameraController.cs');
-const broken = 'property.action.bindings.Length > 0';
-const fixed = 'property.action.bindings.Any()';
+const broken = 'property.action.bindings.Any()';
+const fixed = 'property.action.bindings.Count > 0';
 
 if (!fs.existsSync(target)) {
     console.error(`Cesium package not found at ${target}`);
