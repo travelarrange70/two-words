@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -203,6 +204,31 @@ public static class SubmergedParitySmokeTest
 
             log.AppendLine($"buildings={buildings.Count} roofs={roofs.Count} islands={islandNames.Length} " +
                            $"docks={docks.Count} nameplates={plates.Count} tokens={tokens.Count} items={items.Count}");
+
+            // Contract: GET /api/fleet/events returns lat/lng, POIData wants
+            // latitude/longitude. The mapper must not silently zero them out.
+            var mapped = TwoWords.Network.BackendNetworkManager.MapFleetEventsToPOIs(
+                new List<TwoWords.Network.FleetEventDto>
+                {
+                    new TwoWords.Network.FleetEventDto
+                    {
+                        id = "evt_test",
+                        kind = "raid",
+                        title = "Test Raid",
+                        lat = 37.804456,
+                        lng = -122.271356,
+                        altitude = 0f
+                    }
+                });
+            Require(failures, mapped.Count == 1, "mapped 1 fleet event to 1 POI");
+            if (mapped.Count == 1)
+            {
+                Require(failures, Math.Abs(mapped[0].latitude - 37.804456) < 1e-9, "event lat -> POI latitude");
+                Require(failures, Math.Abs(mapped[0].longitude - -122.271356) < 1e-9, "event lng -> POI longitude");
+                Require(failures, mapped[0].category == "raid", "event kind -> POI category");
+                Require(failures, mapped[0].title == "Test Raid", "event title preserved");
+            }
+
             log.AppendLine($"height range={minHeight:F2}..{maxHeight:F2} footprints(18/12)={commercial18}/{standard12}");
             log.AppendLine(failures.Count == 0 ? "PASS" : "FAIL");
         }
@@ -213,7 +239,7 @@ public static class SubmergedParitySmokeTest
         }
         finally
         {
-            if (root != null) Object.DestroyImmediate(root);
+            if (root != null) UnityEngine.Object.DestroyImmediate(root);
         }
 
         foreach (string line in log.ToString().Split('\n'))

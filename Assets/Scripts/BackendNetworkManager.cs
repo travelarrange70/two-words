@@ -32,11 +32,26 @@ namespace TwoWords.Network
     }
 
     [System.Serializable]
-    public class POIListResponse
+    public class FleetEventDto
+    {
+        public string id;
+        public string kind;
+        public string title;
+        public double lat;
+        public double lng;
+        public float altitude;
+        public int hp;
+        public int maxHp;
+        public int reward;
+        public float radiusMeters;
+    }
+
+    [System.Serializable]
+    public class FleetEventListResponse
     {
         public bool success;
         public int count;
-        public List<POIData> events;
+        public List<FleetEventDto> events;
     }
 
     /// <summary>
@@ -81,6 +96,33 @@ namespace TwoWords.Network
             StartCoroutine(CheckServerHealthCoroutine());
             StartCoroutine(FetchGpsLockCoroutine());
             StartCoroutine(FetchServerPOIsCoroutine());
+        }
+
+        /// <summary>
+        /// Maps fleet world events to map POIs. Skips events without a title so the
+        /// map never spawns nameless markers.
+        /// </summary>
+        public static List<POIData> MapFleetEventsToPOIs(List<FleetEventDto> events)
+        {
+            var pois = new List<POIData>();
+            if (events == null) return pois;
+
+            int fallback = 0;
+            foreach (var ev in events)
+            {
+                if (ev == null || string.IsNullOrEmpty(ev.title)) continue;
+                fallback++;
+                pois.Add(new POIData
+                {
+                    id = string.IsNullOrEmpty(ev.id) ? $"evt_{fallback}" : ev.id,
+                    title = ev.title,
+                    category = string.IsNullOrEmpty(ev.kind) ? "World Event" : ev.kind,
+                    latitude = ev.lat,
+                    longitude = ev.lng,
+                    altitude = ev.altitude
+                });
+            }
+            return pois;
         }
 
         private void Update()
@@ -148,12 +190,16 @@ namespace TwoWords.Network
                     string json = req.downloadHandler.text;
                     try
                     {
-                        POIListResponse response = JsonUtility.FromJson<POIListResponse>(json);
-                        if (response != null && response.events != null && MapPOIController.Instance != null)
+                        FleetEventListResponse response = JsonUtility.FromJson<FleetEventListResponse>(json);
+                        if (response != null && MapPOIController.Instance != null)
                         {
-                            MapPOIController.Instance.predefinedPOIs = response.events;
+                            // The events endpoint returns world events with lat/lng; map
+                            // them to POIData (latitude/longitude) instead of assigning
+                            // the raw list, which would place every POI at (0,0).
+                            List<POIData> pois = MapFleetEventsToPOIs(response.events);
+                            MapPOIController.Instance.predefinedPOIs = pois;
                             MapPOIController.Instance.SpawnAllPOIsInWorld();
-                            Debug.Log($"[BackendNetworkManager] Synced {response.events.Count} POIs from backend.");
+                            Debug.Log($"[BackendNetworkManager] Synced {pois.Count} POIs from backend.");
                         }
                     }
                     catch (Exception ex)
