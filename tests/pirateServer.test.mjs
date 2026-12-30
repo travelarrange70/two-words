@@ -111,6 +111,84 @@ describe('pirateServer REST & WebSocket', () => {
     assert.equal(typeof data.message, 'string');
   });
 
+  it('POST /api/fleet/loot credits the reported value, capped at 500', async () => {
+    const boardBefore = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const p3Before = boardBefore.leaderboard.find((p) => p.id === 'p3').doubloons;
+
+    const res = await fetch(`${baseUrl}/api/fleet/loot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId: 'p3', itemId: 'test_crate', valueDoubloons: 1234 })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.success, true);
+    assert.equal(data.stolen, 500, 'reported value should be capped at 500');
+
+    const boardAfter = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const p3After = boardAfter.leaderboard.find((p) => p.id === 'p3').doubloons;
+    assert.equal(p3After - p3Before, 500, 'leaderboard should credit the capped loot');
+  });
+
+  it('legacy thiefId/victimName payload still credits the actor', async () => {
+    const before = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const p3Before = before.leaderboard.find((p) => p.id === 'p3').doubloons;
+
+    const res = await fetch(`${baseUrl}/api/fleet/loot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ thiefId: 'p3', victimName: 'Merchant Brig' })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.success, true);
+    assert.ok(data.stolen >= 15 && data.stolen <= 60, `expected 15..60, got ${data.stolen}`);
+
+    const after = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const p3After = after.leaderboard.find((p) => p.id === 'p3').doubloons;
+    assert.equal(p3After - p3Before, data.stolen, 'legacy loot should credit the amount it returns');
+    assert.equal(data.doubloons, p3After, 'response should report the player balance');
+  });
+
+  it('new schema prefers playerId when both ids are present', async () => {
+    const board = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const p3Before = board.leaderboard.find((p) => p.id === 'p3').doubloons;
+    const other = board.leaderboard.find((p) => p.id !== 'p3');
+    assert.ok(other, 'expected at least one leaderboard entry besides p3');
+
+    const res = await fetch(`${baseUrl}/api/fleet/loot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId: other.id, thiefId: 'p3', itemId: 'test_crate', valueDoubloons: 120 })
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.stolen, 120);
+
+    const after = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const otherAfter = after.leaderboard.find((p) => p.id === other.id);
+    const p3After = after.leaderboard.find((p) => p.id === 'p3').doubloons;
+    assert.equal(otherAfter.doubloons - other.doubloons, 120, 'playerId should win over thiefId');
+    assert.equal(p3After, p3Before, 'thiefId should not be credited when playerId is present');
+  });
+
+  it('non-positive valueDoubloons falls back to the 15..60 range', async () => {
+    const before = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const p3Before = before.leaderboard.find((p) => p.id === 'p3').doubloons;
+
+    const res = await fetch(`${baseUrl}/api/fleet/loot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId: 'p3', itemId: 'test_crate', valueDoubloons: 0 })
+    });
+    const data = await res.json();
+    assert.ok(data.stolen >= 15 && data.stolen <= 60, `expected fallback 15..60, got ${data.stolen}`);
+
+    const after = await (await fetch(`${baseUrl}/api/leaderboard`)).json();
+    const p3After = after.leaderboard.find((p) => p.id === 'p3').doubloons;
+    assert.equal(p3After - p3Before, data.stolen, 'fallback loot should still be credited');
+  });
+
   it('engage enforces a per-player cooldown and the event radius', async () => {
     const spawned = await fetch(`${baseUrl}/api/fleet/events/spawn`, {
       method: 'POST',
@@ -196,6 +274,39 @@ describe('pirateServer REST & WebSocket', () => {
     const data = await res.json();
     assert.equal(data.success, false);
     assert.ok(typeof data.error === 'string' && data.error.length > 0);
+  });
+
+  it('WS clients receive batched fleet_snapshot peers from the AOI tick', async () => {
+    const a = new WebSocket(`ws://127.0.0.1:${port}/ws/fleet`);
+    const b = new WebSocket(`ws://127.0.0.1:${port}/ws/fleet`);
+    await Promise.all([
+      new Promise((resolve, reject) => { a.once('open', resolve); a.once('error', reject); }),
+      new Promise((resolve, reject) => { b.once('open', resolve); b.once('error', reject); })
+    ]);
+
+    a.send(JSON.stringify({ type: 'join', playerId: 'snap_a', name: 'Snap A', lat: 37.81, lng: -122.28 }));
+    b.send(JSON.stringify({ type: 'join', playerId: 'snap_b', name: 'Snap B', lat: 37.81, lng: -122.28 }));
+    await new Promise((r) => setTimeout(r, 200));
+
+    const snapshot = new Promise((resolve) => {
+      b.onmessage = (ev) => {
+        const msg = JSON.parse(String(ev.data));
+        if (msg.type === 'fleet_snapshot' && Array.isArray(msg.peers)) resolve(msg);
+      };
+    });
+
+    a.send(JSON.stringify({ type: 'position', lat: 37.8101, lng: -122.2801, heading: 90 }));
+
+    const msg = await Promise.race([
+      snapshot,
+      new Promise((resolve) => setTimeout(() => resolve(null), 3000))
+    ]);
+    a.close();
+    b.close();
+
+    assert.ok(msg, 'expected a fleet_snapshot within 3s');
+    assert.ok(msg.peers.some((p) => p.playerId === 'snap_a' && Math.abs(p.lat - 37.8101) < 1e-6),
+      'snapshot should carry the peer position');
   });
 });
 
