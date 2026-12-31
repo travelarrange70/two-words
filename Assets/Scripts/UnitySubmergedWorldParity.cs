@@ -21,7 +21,7 @@ public class UnitySubmergedWorldParity : MonoBehaviour
     [Header("Depth Layout (Meters) — matches src/engine/submergedWorld.ts")]
     public float waterLevelY = 0f;
     public float streetLevelY = -119.85f; // STREET_Y in web (SEABED_Y + 0.15)
-    public float seabedLevelY = -120f;    // SEABED_Y in web
+    public float seabedLevelY = -220f;    // SEABED_Y in web
 
     [Header("Water Appearance")]
     public Color waterTint = new Color(0.06f, 0.58f, 0.85f, 0.22f);
