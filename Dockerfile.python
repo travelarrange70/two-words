@@ -1,0 +1,18 @@
+FROM python:3.12-slim
+WORKDIR /app
+RUN pip install --no-cache-dir \
+    fastapi \
+    uvicorn[standard] \
+    pydantic \
+    httpx \
+    grpcio \
+    grpcio-tools \
+    redis \
+    "psycopg[binary]"
+COPY proto ./proto
+COPY activity_engine ./activity_engine
+COPY activity_generator ./activity_generator
+COPY two_words ./two_words
+COPY scripts/ingest_offline_pois.py ./scripts/ingest_offline_pois.py
+EXPOSE 8010 50051
+CMD ["sh", "-c", "python -m activity_engine.grpc_server & uvicorn activity_generator.api:app --host 0.0.0.0 --port 8010"]

@@ -20,7 +20,7 @@ function startProcess(label, command, args) {
   return child;
 }
 
-console.log('Starting TwoWords backend (port 3000) and Vite frontend (port 5173)...');
+console.log('Starting TwoWords unified backend (port 3001 / 3443) and Vite frontend (port 8000)...');
 const backend = startProcess('backend', 'node', ['server/server.js']);
 const frontend = startProcess('frontend', 'npm', ['run', 'dev']);
 

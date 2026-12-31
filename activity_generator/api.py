@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
+import json
+import os
+import time
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
@@ -14,10 +21,11 @@ from activity_engine import (
     match_nearby_players,
 )
 from activity_engine.geo_ranker import build_world_sync_update
+from activity_engine.spatial_db import SpatialPoiDB
 
 app = FastAPI(
     title="Two Words Activity Generator API",
-    version="0.1.0",
+    version="0.2.0",
     description="Generates concrete, doable real-world activities from any two words.",
 )
 
@@ -30,6 +38,12 @@ app.add_middleware(
 )
 
 _generator = ActivityGenerator(GeneratorConfig())
+_spatial_db_path = Path(os.getenv("SPATIAL_DB_PATH", "data/spatial_pois.db"))
+_spatial_db: SpatialPoiDB | None = (
+    SpatialPoiDB(_spatial_db_path) if _spatial_db_path.exists() else None
+)
+_active_ws_clients: dict[str, WebSocket] = {}
+_WS_HEARTBEAT_S = float(os.getenv("PY_WS_HEARTBEAT_S", "25.0"))
 
 
 class ActivityRequest(BaseModel):
@@ -142,13 +156,38 @@ def match_players_endpoint(payload: MatchPlayersRequest) -> dict[str, object]:
 
 @app.websocket("/ws/gameplay")
 async def gameplay_ws(websocket: WebSocket) -> None:
-    """Real-time WebSocket bridge emitting WORLD_SYNC_UPDATE on word or GPS changes."""
+    """Real-time WebSocket bridge emitting WORLD_SYNC_UPDATE with heartbeat & peer tracking."""
     await websocket.accept()
+    client_id: str | None = None
+    last_pong = time.monotonic()
+
+    async def _heartbeat_loop() -> None:
+        while True:
+            await asyncio.sleep(_WS_HEARTBEAT_S)
+            if time.monotonic() - last_pong > (_WS_HEARTBEAT_S * 2.5):
+                await websocket.close(code=1001, reason="Heartbeat timeout")
+                return
+            await websocket.send_json({"type": "ping", "ts": int(time.time() * 1000)})
+
+    hb_task = asyncio.create_task(_heartbeat_loop())
     try:
         while True:
             data = await websocket.receive_json()
+            msg_type = str(data.get("type", "")).lower()
+            if msg_type == "ping":
+                last_pong = time.monotonic()
+                await websocket.send_json({"type": "pong", "ts": int(time.time() * 1000)})
+                continue
+            if msg_type == "pong":
+                last_pong = time.monotonic()
+                continue
+
+            last_pong = time.monotonic()
+            client_id = str(data.get("player_id", "local_player"))
+            _active_ws_clients[client_id] = websocket
+
             player = PlayerState(
-                player_id=str(data.get("player_id", "local_player")),
+                player_id=client_id,
                 word_a=str(data.get("word_a", "coffee")),
                 word_b=str(data.get("word_b", "walk")),
                 lat=float(data.get("lat", 37.8044)),
@@ -171,7 +210,19 @@ async def gameplay_ws(websocket: WebSocket) -> None:
                 nearby_players=nearby,
                 speed_mps=float(data.get("speed_mps", 0.0)),
                 travel_mode=data.get("travel_mode"),
+                spatial_db=_spatial_db,
             )
             await websocket.send_json(payload)
+            if data.get("broadcast_peers"):
+                for peer_id, peer_ws in list(_active_ws_clients.items()):
+                    if peer_id != client_id:
+                        with contextlib.suppress(Exception):
+                            await peer_ws.send_text(json.dumps(payload))
     except WebSocketDisconnect:
         return
+    finally:
+        hb_task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await hb_task
+        if client_id and _active_ws_clients.get(client_id) is websocket:
+            _active_ws_clients.pop(client_id, None)

@@ -1,7 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Net.WebSockets;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using TwoWords.Gameplay;
 using UnityEngine;
 using UnityEngine.Networking;
@@ -69,8 +73,15 @@ namespace TwoWords.Network
 
         [Header("Connection Status")]
         public bool isConnected = false;
+        public bool isWebSocketConnected = false;
 
         private float _lastSyncTime = 0f;
+        private ClientWebSocket _ws;
+        private CancellationTokenSource _wsCts;
+        private readonly ConcurrentQueue<string> _incomingWsMessages = new ConcurrentQueue<string>();
+        private int _wsReconnectAttempts = 0;
+
+        public event Action<string> OnFleetSocketMessage;
 
         private void Awake()
         {
@@ -96,6 +107,142 @@ namespace TwoWords.Network
             StartCoroutine(CheckServerHealthCoroutine());
             StartCoroutine(FetchGpsLockCoroutine());
             StartCoroutine(FetchServerPOIsCoroutine());
+            StartWebSocketLoop();
+        }
+
+        private void OnDestroy()
+        {
+            StopWebSocketLoop();
+        }
+
+        private string GetFleetWebSocketUrl()
+        {
+            string url = serverUrl.TrimEnd('/');
+            if (url.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            {
+                return "wss://" + url.Substring("https://".Length) + "/ws/fleet";
+            }
+            if (url.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+            {
+                return "ws://" + url.Substring("http://".Length) + "/ws/fleet";
+            }
+            return url + "/ws/fleet";
+        }
+
+        private void StartWebSocketLoop()
+        {
+            StopWebSocketLoop();
+            _wsCts = new CancellationTokenSource();
+            _ = RunWebSocketLoopAsync(_wsCts.Token);
+        }
+
+        private void StopWebSocketLoop()
+        {
+            if (_wsCts != null)
+            {
+                _wsCts.Cancel();
+                _wsCts.Dispose();
+                _wsCts = null;
+            }
+            if (_ws != null)
+            {
+                try { _ws.Dispose(); } catch { }
+                _ws = null;
+            }
+            isWebSocketConnected = false;
+        }
+
+        private async Task RunWebSocketLoopAsync(CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                _ws = new ClientWebSocket();
+                try
+                {
+                    var uri = new Uri(GetFleetWebSocketUrl());
+                    await _ws.ConnectAsync(uri, ct);
+                    _wsReconnectAttempts = 0;
+                    isWebSocketConnected = true;
+                    isConnected = true;
+
+                    double lat = GPSLocationProvider.Instance != null ? GPSLocationProvider.Instance.currentLatitude : 37.804456;
+                    double lng = GPSLocationProvider.Instance != null ? GPSLocationProvider.Instance.currentLongitude : -122.271356;
+                    string joinJson = $"{{\"type\":\"join\",\"playerId\":\"{playerId}\",\"name\":\"{playerId}\",\"lat\":{lat},\"lng\":{lng},\"platform\":\"unity\"}}";
+                    await SendWsTextAsync(joinJson, ct);
+
+                    var heartbeatTask = RunWsHeartbeatAsync(_ws, ct);
+                    await ReceiveWsLoopAsync(_ws, ct);
+                    await heartbeatTask;
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[BackendNetworkManager] WS connection error: {ex.Message}");
+                }
+                finally
+                {
+                    isWebSocketConnected = false;
+                    if (_ws != null)
+                    {
+                        try { _ws.Dispose(); } catch { }
+                        _ws = null;
+                    }
+                }
+
+                if (ct.IsCancellationRequested) break;
+                int delayMs = Math.Min(30000, (int)(1000 * Math.Pow(2, _wsReconnectAttempts)));
+                _wsReconnectAttempts++;
+                try { await Task.Delay(delayMs, ct); } catch (OperationCanceledException) { break; }
+            }
+        }
+
+        private async Task RunWsHeartbeatAsync(ClientWebSocket socket, CancellationToken ct)
+        {
+            while (!ct.IsCancellationRequested && socket.State == WebSocketState.Open)
+            {
+                try
+                {
+                    await Task.Delay(15000, ct);
+                    if (socket.State == WebSocketState.Open)
+                    {
+                        await SendWsTextAsync("{\"type\":\"ping\"}", ct);
+                    }
+                }
+                catch (OperationCanceledException) { break; }
+                catch { break; }
+            }
+        }
+
+        private async Task ReceiveWsLoopAsync(ClientWebSocket socket, CancellationToken ct)
+        {
+            byte[] buffer = new byte[16384];
+            var sb = new StringBuilder();
+            while (!ct.IsCancellationRequested && socket.State == WebSocketState.Open)
+            {
+                var segment = new ArraySegment<byte>(buffer);
+                WebSocketReceiveResult result = await socket.ReceiveAsync(segment, ct);
+                if (result.MessageType == WebSocketMessageType.Close)
+                {
+                    await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "closing", ct);
+                    break;
+                }
+                sb.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
+                if (result.EndOfMessage)
+                {
+                    _incomingWsMessages.Enqueue(sb.ToString());
+                    sb.Clear();
+                }
+            }
+        }
+
+        private async Task SendWsTextAsync(string json, CancellationToken ct = default)
+        {
+            if (_ws == null || _ws.State != WebSocketState.Open) return;
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
+            await _ws.SendAsync(new ArraySegment<byte>(bytes), WebSocketMessageType.Text, true, ct);
         }
 
         /// <summary>
@@ -127,12 +274,28 @@ namespace TwoWords.Network
 
         private void Update()
         {
+            while (_incomingWsMessages.TryDequeue(out string rawMsg))
+            {
+                OnFleetSocketMessage?.Invoke(rawMsg);
+            }
+
             if (Time.time - _lastSyncTime > syncIntervalSeconds)
             {
                 _lastSyncTime = Time.time;
                 if (GPSLocationProvider.Instance != null && GPSLocationProvider.Instance.isLocationReady)
                 {
-                    StartCoroutine(SendLocationUpdateCoroutine());
+                    if (isWebSocketConnected && _ws != null && _ws.State == WebSocketState.Open)
+                    {
+                        double lat = GPSLocationProvider.Instance.currentLatitude;
+                        double lng = GPSLocationProvider.Instance.currentLongitude;
+                        float heading = GPSLocationProvider.Instance.currentHeading;
+                        string posJson = $"{{\"type\":\"position\",\"lat\":{lat},\"lng\":{lng},\"heading\":{heading}}}";
+                        _ = SendWsTextAsync(posJson, _wsCts != null ? _wsCts.Token : CancellationToken.None);
+                    }
+                    else
+                    {
+                        StartCoroutine(SendLocationUpdateCoroutine());
+                    }
                 }
             }
         }

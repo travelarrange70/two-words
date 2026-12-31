@@ -76,6 +76,12 @@ mountPlayerSetup(appRoot, (profile) => {
         `🧭 ${wordA} + ${wordB}`,
         'twowords_active_quest'
       );
+      void activeQuestHud?.fetchAndUpdateQuests(
+        wordA,
+        wordB,
+        profile.geoCoordinates.latitude,
+        profile.geoCoordinates.longitude
+      );
     },
     (quest) => {
       profile.doubloons += 25;
@@ -266,6 +272,12 @@ mountPlayerSetup(appRoot, (profile) => {
   });
   activeEngine.start();
   ownedUpgrades.forEach((u) => activeEngine?.applyUpgrade(u));
+  void activeQuestHud.fetchAndUpdateQuests(
+    wordA,
+    wordB,
+    profile.geoCoordinates.latitude,
+    profile.geoCoordinates.longitude
+  );
 
   pirateApi
     .getBuildings()
@@ -290,7 +302,15 @@ mountPlayerSetup(appRoot, (profile) => {
 
   fleetSocket?.disconnect();
   fleetSocket = new FleetSocketClient();
+  activeEngine.mmoClient.connect((packet) => {
+    fleetSocket?.sendMmoPacket(packet);
+  });
   fleetSocket.connect(initialPayload, {
+    onStatusChange: (connected) => {
+      if (connected) {
+        activeHud?.updateStatus(`🔗 Live WebSocket connected (${profile.displayName})`);
+      }
+    },
     onRoster: (peers) => peers.forEach((p) => activeEngine?.upsertPeer(p)),
     onPeerJoined: (peer) => activeEngine?.upsertPeer(peer),
     onPeerMoved: (playerId, lat, lng, heading) =>
@@ -323,13 +343,50 @@ mountPlayerSetup(appRoot, (profile) => {
     onRaidDamage: (evt) => {
       activeSocial?.applyRaidDamage(evt.damage, evt.playerName);
     },
+    onMmoEvent: (evt) => {
+      if (evt.packetType === 'interact' && typeof evt.payload?.name === 'string') {
+        activeSocial?.appendSystemNotice(`✨ ${evt.playerId} [${evt.zoneId}]: ${evt.payload.name}`);
+      }
+    },
+    onWorldSyncUpdate: (syncPayload) => {
+      const acts = syncPayload.activities;
+      if (Array.isArray(acts) && acts.length > 0) {
+        activeQuestHud?.setQuests(
+          acts.slice(0, 3).map((a: Record<string, unknown>) => {
+            const poi = (a.poi as Record<string, unknown> | undefined) ?? {};
+            return {
+              title: String(a.title ?? a.activity ?? 'Explore nearby'),
+              venue: String(poi.name ?? a.venue ?? 'Harbor'),
+              distanceM: Number(poi.distance_m ?? a.distance_m ?? 200),
+              score: Number(a.score ?? 0.85),
+            };
+          })
+        );
+      }
+    },
   });
+
+  // Initial REST snapshot hydration for events/peers; steady-state sync runs over persistent WS.
+  void pirateApi
+    .syncFleet(initialPayload)
+    .then((res) => {
+      res.peers?.forEach((p) => {
+        if (p.id !== profile.id) activeEngine?.upsertPeer(p);
+      });
+    })
+    .catch(() => {
+      // Offline / local-only mode
+    });
 
   if (syncTimer !== null) window.clearInterval(syncTimer);
   syncTimer = window.setInterval(() => {
     const lat = profile.geoCoordinates.latitude;
     const lng = profile.geoCoordinates.longitude;
-    fleetSocket?.sendPosition(lat, lng, 0);
+    if (fleetSocket?.isConnected()) {
+      fleetSocket.sendPosition(lat, lng, 0);
+      return;
+    }
+    // Fallback HTTP sync only while WebSocket is disconnected/reconnecting
     pirateApi
       .syncFleet({
         playerId: profile.id,

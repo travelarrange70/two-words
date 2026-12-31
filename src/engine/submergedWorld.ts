@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { geoToWorld3D, haversineMeters } from './spatialIndex';
 import { applyAnimeRimLighting, createToonGradientMap } from './shipRenderer';
 import { MID_LEVEL_Y, SEABED_Y, STREET_Y } from './depthConstants';
+import { MidWaterLife } from './midWaterLife';
 
 export { MID_LEVEL_Y, SEA_LEVEL_Y, SEABED_Y, STREET_Y } from './depthConstants';
 
@@ -410,6 +411,7 @@ export class SubmergedWorldManager {
   private lastAttemptAt = 0;
   private lastStatus: SubmergedDataStatus = 'idle';
   private midLevelDeck: THREE.Mesh | null = null;
+  private midWaterLife: MidWaterLife | null = null;
   private parkMeshCount = 0;
   private parkMaterials = new Map<string, THREE.MeshStandardMaterial>();
   private causticMaterial: THREE.ShaderMaterial | null = null;
@@ -907,6 +909,8 @@ export class SubmergedWorldManager {
   private buildMidLevelWorld(): void {
     this.midLevelGroup.name = 'MidWaterTwilightShelf';
     this.midLevelGroup.userData.navigable = true;
+    this.midWaterLife = new MidWaterLife();
+    this.midLevelGroup.add(this.midWaterLife.group);
 
     const deckMat = new THREE.MeshStandardMaterial({
       color: 0x0c4a6e,
@@ -1047,6 +1051,7 @@ export class SubmergedWorldManager {
     if (this.causticMaterial) {
       this.causticMaterial.uniforms.uTime.value = this.causticTime;
     }
+    this.midWaterLife?.update(clampedDt);
     this.updateLod();
     if (!this.carMesh || this.cars.length === 0 || this.streetSegments.length === 0) return;
 
@@ -1108,6 +1113,8 @@ export class SubmergedWorldManager {
     this.clearGroup(this.streetsGroup);
     this.clearGroup(this.trafficGroup);
     this.clearGroup(this.parksGroup);
+    this.midWaterLife?.dispose();
+    this.midWaterLife = null;
     this.clearGroup(this.midLevelGroup);
     this.clearGroup(this.group);
     this.group.removeFromParent();

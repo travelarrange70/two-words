@@ -1,0 +1,101 @@
+syntax = "proto3";
+
+package twowords.pipeline.v1;
+
+message Empty {}
+
+message HealthResponse {
+  string status = 1;
+  string service = 2;
+  int32 indexed_pois = 3;
+}
+
+message PlayerStateMsg {
+  string player_id = 1;
+  string word_a = 2;
+  string word_b = 3;
+  double lat = 4;
+  double lng = 5;
+  string display_name = 6;
+}
+
+message PoiInfo {
+  string poi_id = 1;
+  string name = 2;
+  string category = 3;
+  double lat = 4;
+  double lng = 5;
+  double distance_m = 6;
+}
+
+message GeoActivityMsg {
+  string activity_id = 1;
+  string title = 2;
+  string poi_name = 3;
+  string poi_category = 4;
+  double lat = 5;
+  double lng = 6;
+  double distance_m = 7;
+  double score = 8;
+  string source = 9;
+  repeated string bridge_concepts = 10;
+  repeated string next_mutations = 11;
+}
+
+message LocalActivitiesRequest {
+  string word_a = 1;
+  string word_b = 2;
+  double lat = 3;
+  double lng = 4;
+  double radius_m = 5;
+}
+
+message LocalActivitiesResponse {
+  string word_a = 1;
+  string word_b = 2;
+  repeated GeoActivityMsg activities = 3;
+  string source = 4;
+}
+
+message PlayerMatchMsg {
+  string peer_id = 1;
+  string display_name = 2;
+  repeated string peer_words = 3;
+  double resonance_score = 4;
+  double distance_m = 5;
+  string shared_activity = 6;
+  PoiInfo meetup_poi = 7;
+}
+
+message MatchPlayersRequest {
+  PlayerStateMsg player = 1;
+  repeated PlayerStateMsg nearby_players = 2;
+  double encounter_radius_m = 3;
+}
+
+message MatchPlayersResponse {
+  string player_id = 1;
+  repeated PlayerMatchMsg matches = 2;
+}
+
+message WorldSyncRequest {
+  PlayerStateMsg player = 1;
+  repeated PlayerStateMsg nearby_players = 2;
+  double speed_mps = 3;
+  string travel_mode = 4;
+}
+
+message WorldSyncResponse {
+  string type = 1;
+  int32 active_radius_m = 2;
+  string resolved_mode = 3;
+  repeated GeoActivityMsg activities = 4;
+  repeated PlayerMatchMsg nearby_matches = 5;
+}
+
+service TwoWordsPipelineService {
+  rpc HealthCheck (Empty) returns (HealthResponse);
+  rpc GenerateLocalActivities (LocalActivitiesRequest) returns (LocalActivitiesResponse);
+  rpc MatchNearbyPlayers (MatchPlayersRequest) returns (MatchPlayersResponse);
+  rpc BuildWorldSyncUpdate (WorldSyncRequest) returns (WorldSyncResponse);
+}

@@ -1,0 +1,83 @@
+-- TwoWords Persistent Relational Schema (PostgreSQL)
+
+CREATE TABLE IF NOT EXISTS leaderboard (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  faction TEXT NOT NULL DEFAULT 'Black Flag Corsairs',
+  doubloons INTEGER NOT NULL DEFAULT 0,
+  ship TEXT NOT NULL DEFAULT 'The Sea Sparrow',
+  wins INTEGER NOT NULL DEFAULT 0,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS player_saves (
+  player_id TEXT PRIMARY KEY,
+  payload JSONB NOT NULL,
+  saved_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS fleet_events (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  title TEXT NOT NULL,
+  lat DOUBLE PRECISION NOT NULL,
+  lng DOUBLE PRECISION NOT NULL,
+  altitude DOUBLE PRECISION NOT NULL DEFAULT 0,
+  hp INTEGER NOT NULL,
+  max_hp INTEGER NOT NULL,
+  reward INTEGER NOT NULL DEFAULT 0,
+  radius_meters DOUBLE PRECISION NOT NULL DEFAULT 180,
+  participants JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at BIGINT NOT NULL,
+  updated_at BIGINT NOT NULL,
+  expires_at BIGINT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS ambitions (
+  id BIGSERIAL PRIMARY KEY,
+  word1 TEXT NOT NULL DEFAULT '',
+  word2 TEXT NOT NULL DEFAULT '',
+  ambition TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS fleet_messages (
+  id TEXT PRIMARY KEY,
+  sender_id TEXT NOT NULL,
+  sender_name TEXT NOT NULL,
+  target_id TEXT,
+  target_name TEXT,
+  text TEXT NOT NULL,
+  msg_type TEXT NOT NULL DEFAULT 'parley',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS custom_pois (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'Custom',
+  latitude DOUBLE PRECISION NOT NULL,
+  longitude DOUBLE PRECISION NOT NULL,
+  altitude DOUBLE PRECISION NOT NULL DEFAULT 0,
+  icon TEXT NOT NULL DEFAULT '📍',
+  color TEXT NOT NULL DEFAULT '#00e5ff',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS stripe_orders (
+  order_ref TEXT PRIMARY KEY,
+  player_id TEXT NOT NULL,
+  item_id TEXT NOT NULL,
+  doubloons_awarded INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS pipeline_dlq (
+  event_id TEXT PRIMARY KEY,
+  stage TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  error TEXT NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 1,
+  failed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

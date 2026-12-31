@@ -13,15 +13,8 @@ const API_CACHE      = `${CACHE_VERSION}-api`;
 const SHELL_ASSETS = [
   '/',
   '/index.html',
-  '/js/config.js',
-  '/js/eventbus.js',
-  '/js/state.js',
-  '/js/ws.js',
-  '/js/gps.js',
-  '/js/camera.js',
-  '/js/geo.js',
+  '/legacy-map.html',
   '/manifest.json',
-  // Fonts (if self-hosted in future)
 ];
 
 // ── Install ───────────────────────────────────────────────────────────────────

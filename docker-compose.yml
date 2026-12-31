@@ -1,0 +1,93 @@
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: twowords
+      POSTGRES_USER: twowords
+      POSTGRES_PASSWORD: twowords_dev_password
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U twowords -d twowords"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  python-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile.python
+    environment:
+      GRPC_HOST: 0.0.0.0
+      GRPC_PORT: "50051"
+      SPATIAL_DB_PATH: /app/data/spatial_pois.db
+    ports:
+      - "8010:8010"
+      - "50051:50051"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  node-1:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    environment:
+      PORT: "3001"
+      INSTANCE_ID: node-1
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://twowords:twowords_dev_password@postgres:5432/twowords
+      PY_GRPC_TARGET: python-engine:50051
+      PY_HTTP_URL: http://python-engine:8010
+      DISABLE_HTTPS: "1"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      python-engine:
+        condition: service_started
+
+  node-2:
+    build:
+      context: .
+      dockerfile: Dockerfile.node
+    environment:
+      PORT: "3001"
+      INSTANCE_ID: node-2
+      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgres://twowords:twowords_dev_password@postgres:5432/twowords
+      PY_GRPC_TARGET: python-engine:50051
+      PY_HTTP_URL: http://python-engine:8010
+      DISABLE_HTTPS: "1"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      python-engine:
+        condition: service_started
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      - node-1
+      - node-2
+      - python-engine

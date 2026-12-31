@@ -1,3 +1,5 @@
+import type { MmoReplicationPacket } from '../mmo/mmoClient';
+
 export interface FleetSyncPayload {
   playerId: string;
   name: string;
@@ -87,6 +89,16 @@ export const pirateApi = {
   getBuildings(): Promise<{ buildings?: Array<{ id?: string | number; name?: string; lat: number; lng?: number; lon?: number; height?: number; type?: string }> }> {
     return getJson('/buildings');
   },
+
+  getLocalActivities(wordA: string, wordB: string, lat: number, lng: number): Promise<Record<string, unknown>> {
+    return getJson(
+      `/activities/local?word_a=${encodeURIComponent(wordA)}&word_b=${encodeURIComponent(wordB)}&lat=${lat}&lng=${lng}`
+    );
+  },
+
+  getPipelineMetrics(): Promise<Record<string, unknown>> {
+    return getJson('/pipeline/metrics');
+  },
 };
 
 export interface FleetChatMessage {
@@ -153,7 +165,16 @@ export interface FleetRaidEvent {
   timestamp: number;
 }
 
+export interface FleetMmoEvent {
+  packetType: 'state' | 'ability' | 'interact';
+  playerId: string;
+  zoneId: string;
+  timestamp: number;
+  payload: Record<string, unknown>;
+}
+
 export interface FleetSocketCallbacks {
+  onStatusChange?: (connected: boolean) => void;
   onRoster?: (peers: FleetPeer[]) => void;
   onPeerJoined?: (peer: FleetPeer) => void;
   onPeerMoved?: (playerId: string, lat: number, lng: number, heading: number) => void;
@@ -166,100 +187,130 @@ export interface FleetSocketCallbacks {
   onWhisper?: (evt: FleetWhisperEvent) => void;
   onDuelChallenge?: (evt: FleetDuelChallengeEvent) => void;
   onRaidDamage?: (evt: FleetRaidEvent) => void;
+  onMmoEvent?: (evt: FleetMmoEvent) => void;
+  onWorldSyncUpdate?: (payload: Record<string, unknown>) => void;
 }
 
 export class FleetSocketClient {
   private ws: WebSocket | null = null;
   private reconnectTimer: number | null = null;
+  private heartbeatTimer: number | null = null;
+  private pongTimeoutTimer: number | null = null;
   private reconnectAttempts = 0;
   private intentionalDisconnect = false;
   private wsAbort: AbortController | null = null;
+  private pendingQueue: unknown[] = [];
+  private activeCallbacks: FleetSocketCallbacks | null = null;
+  private connected = false;
+  private readonly maxQueueSize = 64;
+
+  isConnected(): boolean {
+    return this.connected && this.ws !== null && this.ws.readyState === WebSocket.OPEN;
+  }
 
   connect(joinPayload: FleetSyncPayload, callbacks: FleetSocketCallbacks): void {
     this.intentionalDisconnect = false;
+    this.activeCallbacks = callbacks;
     if (this.reconnectTimer !== null) {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
+    this.stopHeartbeat();
     if (this.ws) {
-          try {
-            this.ws.close();
-          } catch {
-            // ignore close errors on stale socket
-          }
-          this.ws = null;
-        }
-        // Detach listeners from the previous socket so a late close/error cannot
-        // schedule a duplicate reconnect against the new connection.
-        this.wsAbort?.abort();
-        this.wsAbort = null;
+      try {
+        this.ws.close();
+      } catch {
+        // ignore close errors on stale socket
+      }
+      this.ws = null;
+    }
+    // Detach listeners from the previous socket so a late close/error cannot
+    // schedule a duplicate reconnect against the new connection.
+    this.wsAbort?.abort();
+    this.wsAbort = null;
 
-        const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const url = `${proto}//${window.location.host}/ws/fleet`;
-        const abort = new AbortController();
-        this.wsAbort = abort;
-        const on = <K extends keyof WebSocketEventMap>(
-          type: K,
-          listener: (this: WebSocket, ev: WebSocketEventMap[K]) => void
-        ) => this.ws?.addEventListener(type, listener, { signal: abort.signal });
-        try {
-          this.ws = new WebSocket(url);
-        } catch {
-          this.scheduleReconnect(joinPayload, callbacks);
-          return;
-        }
+    const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const url = `${proto}//${window.location.host}/ws/fleet`;
+    const abort = new AbortController();
+    this.wsAbort = abort;
+    const on = <K extends keyof WebSocketEventMap>(
+      type: K,
+      listener: (this: WebSocket, ev: WebSocketEventMap[K]) => void
+    ) => this.ws?.addEventListener(type, listener, { signal: abort.signal });
+    try {
+      this.ws = new WebSocket(url);
+    } catch {
+      this.setConnected(false);
+      this.scheduleReconnect(joinPayload, callbacks);
+      return;
+    }
 
-        on('open', () => {
-          this.reconnectAttempts = 0;
-          this.send({
-            type: 'join',
-            playerId: joinPayload.playerId,
-            name: joinPayload.name,
-            ship: joinPayload.ship,
-            faction: joinPayload.faction,
-            lat: joinPayload.lat,
-            lng: joinPayload.lng,
-            heading: joinPayload.heading,
-          });
-        });
+    on('open', () => {
+      this.reconnectAttempts = 0;
+      this.setConnected(true);
+      this.sendImmediate({
+        type: 'join',
+        playerId: joinPayload.playerId,
+        name: joinPayload.name,
+        ship: joinPayload.ship,
+        faction: joinPayload.faction,
+        lat: joinPayload.lat,
+        lng: joinPayload.lng,
+        heading: joinPayload.heading,
+      });
+      this.flushPendingQueue();
+      this.startHeartbeat();
+    });
 
     on('close', () => {
+      this.stopHeartbeat();
+      this.setConnected(false);
       if (!this.intentionalDisconnect) {
         this.scheduleReconnect(joinPayload, callbacks);
       }
     });
 
     on('error', () => {
-          // An error without a close would otherwise stall the reconnect loop.
-          this.scheduleReconnect(joinPayload, callbacks);
-        });
+      this.stopHeartbeat();
+      this.setConnected(false);
+      this.scheduleReconnect(joinPayload, callbacks);
+    });
 
     on('message', (event) => {
       try {
         const msg = JSON.parse(String(event.data));
+        if (msg.type === 'pong' || msg.type === 'PONG') {
+          if (this.pongTimeoutTimer !== null) {
+            window.clearTimeout(this.pongTimeoutTimer);
+            this.pongTimeoutTimer = null;
+          }
+          return;
+        }
+        if (msg.type === 'ping') {
+          this.sendImmediate({ type: 'pong', ts: Date.now() });
+          return;
+        }
         if (msg.type === 'fleet_roster' && Array.isArray(msg.players)) {
           callbacks.onRoster?.(msg.players.filter((p: FleetPeer) => p.id !== joinPayload.playerId));
         } else if (msg.type === 'player_joined' && msg.player && msg.player.id !== joinPayload.playerId) {
           callbacks.onPeerJoined?.(msg.player as FleetPeer);
         } else if (
-                  msg.type === 'player_moved' &&
-                  msg.playerId &&
-                  msg.playerId !== joinPayload.playerId &&
-                  Number.isFinite(msg.lat) &&
-                                    Number.isFinite(msg.lng) &&
-                                    Math.abs(msg.lat) <= 90 &&
-                                    Math.abs(msg.lng) <= 180
-                                  ) {
-                  callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, Number.isFinite(msg.heading) ? msg.heading : 0);
-                } else if (msg.type === 'fleet_snapshot' && Array.isArray(msg.peers)) {
-                  // Server batches position updates through the AOI tick; flatten them
-                  // into the same peer-update callback the client already uses.
-                  for (const peer of msg.peers) {
-                    if (!peer || peer.playerId === joinPayload.playerId) continue;
-                    if (!Number.isFinite(peer.lat) || !Number.isFinite(peer.lng)) continue;
-                    callbacks.onPeerMoved?.(peer.playerId, peer.lat, peer.lng, Number.isFinite(peer.heading) ? peer.heading : 0);
-                  }
-                } else if (msg.type === 'player_left' && msg.playerId) {
+          msg.type === 'player_moved' &&
+          msg.playerId &&
+          msg.playerId !== joinPayload.playerId &&
+          Number.isFinite(msg.lat) &&
+          Number.isFinite(msg.lng) &&
+          Math.abs(msg.lat) <= 90 &&
+          Math.abs(msg.lng) <= 180
+        ) {
+          callbacks.onPeerMoved?.(msg.playerId, msg.lat, msg.lng, Number.isFinite(msg.heading) ? msg.heading : 0);
+        } else if (msg.type === 'fleet_snapshot' && Array.isArray(msg.peers)) {
+          for (const peer of msg.peers) {
+            if (!peer || peer.playerId === joinPayload.playerId) continue;
+            if (!Number.isFinite(peer.lat) || !Number.isFinite(peer.lng)) continue;
+            callbacks.onPeerMoved?.(peer.playerId, peer.lat, peer.lng, Number.isFinite(peer.heading) ? peer.heading : 0);
+          }
+        } else if (msg.type === 'player_left' && msg.playerId) {
           callbacks.onPeerLeft?.(msg.playerId);
         } else if (msg.type === 'fleet_chat' && msg.text) {
           callbacks.onChat?.({
@@ -329,6 +380,16 @@ export class FleetSocketClient {
             damage: msg.damage,
             timestamp: msg.timestamp ?? Date.now(),
           });
+        } else if (msg.type === 'mmo_event' && msg.playerId !== joinPayload.playerId) {
+          callbacks.onMmoEvent?.({
+            packetType: msg.packetType ?? 'interact',
+            playerId: msg.playerId ?? 'unknown',
+            zoneId: msg.zoneId ?? 'surface_harbor',
+            timestamp: msg.timestamp ?? Date.now(),
+            payload: (msg.payload as Record<string, unknown>) ?? {},
+          });
+        } else if (msg.type === 'WORLD_SYNC_UPDATE') {
+          callbacks.onWorldSyncUpdate?.(msg as Record<string, unknown>);
         }
       } catch {
         // Ignore malformed WS frames
@@ -338,6 +399,17 @@ export class FleetSocketClient {
 
   sendPosition(lat: number, lng: number, heading: number): void {
     this.send({ type: 'position', lat, lng, heading });
+  }
+
+  sendMmoPacket(packet: MmoReplicationPacket): void {
+    this.send({
+      type: 'mmo_packet',
+      packetType: packet.type,
+      playerId: packet.playerId,
+      zoneId: packet.zoneId,
+      timestamp: packet.timestamp,
+      payload: packet.payload,
+    });
   }
 
   sendChat(text: string): void {
@@ -374,29 +446,86 @@ export class FleetSocketClient {
 
   disconnect(): void {
     this.intentionalDisconnect = true;
+    this.stopHeartbeat();
+    this.setConnected(false);
+    this.pendingQueue = [];
     if (this.reconnectTimer !== null) {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = null;
     }
     this.wsAbort?.abort();
-        this.wsAbort = null;
-        this.ws?.close();
-        this.ws = null;
-      }
+    this.wsAbort = null;
+    this.ws?.close();
+    this.ws = null;
+  }
+
+  private setConnected(next: boolean): void {
+    if (this.connected !== next) {
+      this.connected = next;
+      this.activeCallbacks?.onStatusChange?.(next);
+    }
+  }
+
+  private startHeartbeat(): void {
+    this.stopHeartbeat();
+    this.heartbeatTimer = window.setInterval(() => {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      this.sendImmediate({ type: 'ping', ts: Date.now() });
+      if (this.pongTimeoutTimer !== null) window.clearTimeout(this.pongTimeoutTimer);
+      this.pongTimeoutTimer = window.setTimeout(() => {
+        // Force socket recycle if server stops responding to heartbeats
+        try {
+          this.ws?.close();
+        } catch {
+          // ignore
+        }
+      }, 8000);
+    }, 15000);
+  }
+
+  private stopHeartbeat(): void {
+    if (this.heartbeatTimer !== null) {
+      window.clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
+    if (this.pongTimeoutTimer !== null) {
+      window.clearTimeout(this.pongTimeoutTimer);
+      this.pongTimeoutTimer = null;
+    }
+  }
 
   private scheduleReconnect(joinPayload: FleetSyncPayload, callbacks: FleetSocketCallbacks): void {
     if (this.intentionalDisconnect || this.reconnectTimer !== null) return;
-    const delayMs = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempts));
+    const baseDelay = Math.min(30000, 1000 * Math.pow(2, this.reconnectAttempts));
+    const jitter = Math.floor(Math.random() * 400);
     this.reconnectAttempts += 1;
     this.reconnectTimer = window.setTimeout(() => {
       this.reconnectTimer = null;
       this.connect(joinPayload, callbacks);
-    }, delayMs);
+    }, baseDelay + jitter);
+  }
+
+  private sendImmediate(data: unknown): boolean {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+      this.ws.send(JSON.stringify(data));
+      return true;
+    }
+    return false;
+  }
+
+  private flushPendingQueue(): void {
+    while (this.pendingQueue.length > 0 && this.ws?.readyState === WebSocket.OPEN) {
+      const next = this.pendingQueue.shift();
+      this.sendImmediate(next);
+    }
   }
 
   private send(data: unknown): void {
-    if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-      this.ws.send(JSON.stringify(data));
+    if (!this.sendImmediate(data)) {
+      if (this.pendingQueue.length >= this.maxQueueSize) {
+        this.pendingQueue.shift();
+      }
+      this.pendingQueue.push(data);
     }
   }
 }

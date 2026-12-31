@@ -37,6 +37,8 @@ export default defineConfig({
     },
     proxy: {
       '/api': 'http://localhost:3001',
+      '/ws/fleet': { target: 'ws://localhost:3001', ws: true },
+      '/ws/gameplay': { target: 'ws://localhost:8010', ws: true },
       '/ws': { target: 'ws://localhost:3001', ws: true },
       '/socket.io': { target: 'ws://localhost:3001', ws: true }
     }
@@ -46,6 +48,8 @@ export default defineConfig({
     host: true,
     proxy: {
       '/api': 'http://localhost:3001',
+      '/ws/fleet': { target: 'ws://localhost:3001', ws: true },
+      '/ws/gameplay': { target: 'ws://localhost:8010', ws: true },
       '/ws': { target: 'ws://localhost:3001', ws: true },
       '/socket.io': { target: 'ws://localhost:3001', ws: true }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,7 +15,7 @@ namespace TwoWords.Core
         public static TwoWordsMasterSync Instance { get; private set; }
 
         [Header("Backend Connection")]
-        [SerializeField] private string serverUrl = "http://localhost:3000";
+        [SerializeField] private string serverUrl = "http://localhost:3001";
         [SerializeField] private float syncIntervalSeconds = 2.0f;
 
         [Header("Player Telemetry")]

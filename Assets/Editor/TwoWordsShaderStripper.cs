@@ -51,7 +51,8 @@ namespace TwoWords.Editor
             }
 
             string shaderName = shader != null ? shader.name : string.Empty;
-            if (shaderName.StartsWith("Hidden/HDRP/", System.StringComparison.Ordinal) ||
+            if (shaderName.StartsWith("Cesium/", System.StringComparison.Ordinal) ||
+                shaderName.StartsWith("Hidden/HDRP/", System.StringComparison.Ordinal) ||
                 shaderName.StartsWith("Hidden/Universal/", System.StringComparison.Ordinal) ||
                 shaderName.StartsWith("Hidden/VFX/", System.StringComparison.Ordinal) ||
                 shaderName == "Hidden/VoxelizeShader")

@@ -11,14 +11,20 @@
   'use strict';
 
   // ── Config ──────────────────────────────────────────────────────────────
-  const WS_RECONNECT_DELAY = 3000;
+  const WS_BASE_RECONNECT_MS = 1000;
+  const WS_MAX_RECONNECT_MS = 30000;
+  const WS_HEARTBEAT_INTERVAL_MS = 15000;
+  const WS_PONG_TIMEOUT_MS = 8000;
   const POSITION_BROADCAST_INTERVAL = 2000; // ms
   const STALE_PLAYER_TIMEOUT = 15000;       // remove markers after 15s of silence
 
   let ws = null;
   let myPlayerId = null;
   let positionInterval = null;
+  let heartbeatInterval = null;
+  let pongTimeoutTimer = null;
   let reconnectTimer = null;
+  let reconnectAttempts = 0;
   let isConnected = false;
 
   // Live player markers on the Leaflet map: { playerId: L.marker }
@@ -31,10 +37,31 @@
   // ── Connection ──────────────────────────────────────────────────────────
   function getWsUrl() {
     const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-    // In dev mode (Vite on 5173 or 8000) route fleet WebSocket to server on 3000
-    const host = location.hostname;
-    const port = (location.port === '8000' || location.port === '5173') ? '3000' : (location.port || '3000');
-    return `${proto}//${host}:${port}/ws/fleet`;
+    if (location.port === '8000' || location.port === '5173' || location.port === '3001' || location.port === '3443' || !location.port) {
+      return `${proto}//${location.host}/ws/fleet`;
+    }
+    return `${proto}//${location.hostname}:3001/ws/fleet`;
+  }
+
+  function startHeartbeat() {
+    stopHeartbeat();
+    heartbeatInterval = setInterval(() => {
+      if (!ws || ws.readyState !== WebSocket.OPEN) return;
+      ws.send(JSON.stringify({ type: 'ping', ts: Date.now() }));
+      clearTimeout(pongTimeoutTimer);
+      pongTimeoutTimer = setTimeout(() => {
+        try { if (ws) ws.close(); } catch (_) {}
+      }, WS_PONG_TIMEOUT_MS);
+    }, WS_HEARTBEAT_INTERVAL_MS);
+  }
+
+  function stopHeartbeat() {
+    if (heartbeatInterval) {
+      clearInterval(heartbeatInterval);
+      heartbeatInterval = null;
+    }
+    clearTimeout(pongTimeoutTimer);
+    pongTimeoutTimer = null;
   }
 
   function connect() {
@@ -53,6 +80,7 @@
 
     ws.onopen = () => {
       isConnected = true;
+      reconnectAttempts = 0;
       console.log('[FleetSync] ✅ Connected to fleet server');
       clearTimeout(reconnectTimer);
 
@@ -81,7 +109,7 @@
         doubloons: player.doubloons || 0
       }));
 
-      // Start broadcasting position
+      startHeartbeat();
       startPositionBroadcast();
       showFleetToast('⚓ Connected to Fleet Server', 'success');
     };
@@ -93,11 +121,23 @@
       } catch {
         return;
       }
+      if (msg.type === 'pong' || msg.type === 'PONG') {
+        clearTimeout(pongTimeoutTimer);
+        pongTimeoutTimer = null;
+        return;
+      }
+      if (msg.type === 'ping') {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'pong', ts: Date.now() }));
+        }
+        return;
+      }
       handleMessage(msg);
     };
 
     ws.onclose = () => {
       isConnected = false;
+      stopHeartbeat();
       stopPositionBroadcast();
       console.log('[FleetSync] Connection closed');
       scheduleReconnect();
@@ -110,13 +150,16 @@
 
   function scheduleReconnect() {
     clearTimeout(reconnectTimer);
+    const delay = Math.min(WS_MAX_RECONNECT_MS, WS_BASE_RECONNECT_MS * Math.pow(2, reconnectAttempts));
+    reconnectAttempts += 1;
     reconnectTimer = setTimeout(() => {
       console.log('[FleetSync] Attempting reconnect...');
       connect();
-    }, WS_RECONNECT_DELAY);
+    }, delay);
   }
 
   function disconnect() {
+    stopHeartbeat();
     stopPositionBroadcast();
     clearTimeout(reconnectTimer);
     if (ws) ws.close();
@@ -178,6 +221,20 @@
           livePlayers[msg.playerId].heading = msg.heading;
           livePlayers[msg.playerId].lastSeen = Date.now();
           updatePlayerMarker(msg.playerId, msg.lat, msg.lng, msg.heading);
+        }
+        break;
+
+      case 'fleet_snapshot':
+        if (Array.isArray(msg.peers)) {
+          msg.peers.forEach(peer => {
+            if (peer && peer.playerId && livePlayers[peer.playerId]) {
+              livePlayers[peer.playerId].lat = peer.lat;
+              livePlayers[peer.playerId].lng = peer.lng;
+              livePlayers[peer.playerId].heading = peer.heading || 0;
+              livePlayers[peer.playerId].lastSeen = Date.now();
+              updatePlayerMarker(peer.playerId, peer.lat, peer.lng, peer.heading || 0);
+            }
+          });
         }
         break;
 

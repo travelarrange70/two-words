@@ -1,0 +1,41 @@
+name: TwoWords CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  node-and-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install root dependencies
+        run: npm ci
+      - name: Install server dependencies
+        run: cd server && npm ci
+      - name: Typecheck TypeScript
+        run: npm run typecheck
+      - name: Build Vite frontend
+        run: npm run build
+      - name: Run Node test suite
+        run: npm test
+
+  python-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest fastapi uvicorn pydantic httpx grpcio grpcio-tools redis "psycopg[binary]"
+      - name: Run Python test suite
+        run: pytest -q
