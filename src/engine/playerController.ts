@@ -20,6 +20,8 @@ export interface DiveGaugeState {
   pressureAtm: number;
   airRatio: number;
   ascentBoost: number;
+  pitchDeg: number;
+  rollDeg: number;
 }
 
 /**
@@ -34,6 +36,8 @@ export class DiveGauge {
     pressureAtm: 1,
     airRatio: 1,
     ascentBoost: 0,
+    pitchDeg: 0,
+    rollDeg: 0,
   };
   private readonly listeners = new Set<(state: DiveGaugeState) => void>();
 
@@ -49,7 +53,7 @@ export class DiveGauge {
     };
   }
 
-  update(depthY: number, ascentBoost: number): void {
+  update(depthY: number, ascentBoost: number, pitchRad = 0, rollRad = 0): void {
     const submerged = depthY < -0.5;
     const pressureAtm = 1 + Math.max(0, -depthY) * ATM_PER_METER;
     const airRatio = THREE.MathUtils.clamp(
@@ -57,16 +61,20 @@ export class DiveGauge {
       0,
       1
     );
+    const pitchDeg = Math.round(THREE.MathUtils.radToDeg(pitchRad));
+    const rollDeg = Math.round(THREE.MathUtils.radToDeg(rollRad));
     const previous = this.state;
     if (
       Math.abs(depthY - previous.depthY) < GAUGE_EMIT_DEPTH_M &&
       Math.abs(pressureAtm - previous.pressureAtm) < 0.002 &&
       Math.abs(airRatio - previous.airRatio) < 0.002 &&
-      ascentBoost === previous.ascentBoost
+      ascentBoost === previous.ascentBoost &&
+      pitchDeg === previous.pitchDeg &&
+      rollDeg === previous.rollDeg
     ) {
       return;
     }
-    this.state = { depthY, submerged, pressureAtm, airRatio, ascentBoost };
+    this.state = { depthY, submerged, pressureAtm, airRatio, ascentBoost, pitchDeg, rollDeg };
     for (const handler of this.listeners) handler(this.state);
   }
 }
@@ -348,7 +356,7 @@ export class PlayerController {
       this.world.y = SEA_LEVEL_Y;
     }
 
-    this.diveGauge.update(this.world.y, ventBoost);
+    this.diveGauge.update(this.world.y, ventBoost, this.pitch, this.roll);
 
     if (this.mode === 'foot') {
       const walkBob = Math.abs(this.speed) > 0.3 ? Math.abs(Math.sin(elapsed * 11)) * 0.25 : 0;
