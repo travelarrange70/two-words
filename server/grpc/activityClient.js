@@ -38,7 +38,7 @@ class ActivityPipelineClient {
     return new Promise((resolve, reject) => {
       const client = this._ensureGrpcClient();
       if (!client) return reject(new Error('gRPC client unavailable'));
-      const timeoutMs = Number(process.env.PY_GRPC_TIMEOUT_MS) || 8000;
+      const timeoutMs = Number(process.env.PY_GRPC_TIMEOUT_MS) || 15000;
       const deadline = new Date(Date.now() + timeoutMs);
       client.GenerateLocalActivities(
         { word_a: wordA, word_b: wordB, lat, lng, radius_m: radiusM },
