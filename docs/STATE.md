@@ -1,5 +1,10 @@
 # Working Memory / Current State
-- **Last Completed:** 2026-12-30 — (1) verified the underwater `SEABED_Y = -120` fix in `src/engine/submergedWorld.ts` + `src/engine/playerController.ts` (dive target -60, clamp floor -119.0, underwater vspeed 22) and the `:3001` BackendNetworkManager alignment; (2) fixed `Start-PermanentTunnel.ps1` Funnel routing (app 443 -> :8000, API 8443 -> :3001), added an explicit `PUBLIC` confirmation, and un-ignored the file so it is version-controllable; (3) made `UnitySubmergedWorldParity` islands GPS-anchored (same dx/dz table as web `entityManager.ts`, projected through `GeoCoordinateUtils.GPSToUnityPosition`) and aligned depth to -120/-119.85, plus `Submerged6DOFMode` dive target -60 / floor -119.5; (4) added the 80-building data-driven submerged city + parity gate (`8b8a7b4`), sea-level altitude / island dz mirroring / 600 m anchor-distance guard (`aa0e10e`), removed nonexistent `GameManager` fields from the Unity payload (`5fa2400`), added the headless `SubmergedParitySmokeTest` (`42a90e1`), and committed the MMORPG research report + 4-phase masterplan (`9566102`).
+- **Last Completed:** 2026-12-30 — (1) verified the underwater `SEABED_Y = -120` fix in `src/engine/submergedWorld.ts` + `src/engine/playerController.ts` (dive target -60, clamp floor -119.0, underwater vspeed 22) and the `:3001` BackendNetworkManager alignment; (2) fixed `Start-PermanentTunnel.ps1` Funnel routing (app 443 -> :8000, API 8443 -> :3001), added an explicit `PUBLIC` confirmation, and un-ignored the file so it is version-controllable; (3) made `UnitySubmergedWorldParity` islands GPS-anchored (same dx/dz table as web `entityManager.ts`, projected through `GeoCoordinateUtils.GPSToUnityPosition`) and aligned depth to -120/-119.85, plus `Submerged6DOFMode` dive target -60 / floor -119.5; (4) added the 80-building data-driven submerged city + parity gate (`8b8a7b4`), sea-level altitude / island dz mirroring / 600 m anchor-distance guard (`aa0e10e`), removed nonexistent `GameManager` fields from the Unity payload (`5fa2400`), added the headless `SubmergedParitySmokeTest` (`42a90e1`), and committed the MMORPG research report + 4-phase masterplan (`9566102`); (5) fixed the dive path to use
+  `-60` / `-118` / `-120` targets, corrected `/api/buildings` to preserve 0 lat/lon and stop serving
+  Oakland buildings outside the Bay Area, added `depthConstants.ts` plus submerged dive/survey tests
+  (35 total) and a TS test loader, and added Unity bootstrap scenes (`TwoWordsBootstrap`,
+  `TwoWordsBootstrapLean`, `TwoWordsMinimal`) plus build metadata. The Windows player build still stalls
+  in Unity batch prep (see Known Issues).
 - **Submerged city parity (2026-12-30):** Unity now spawns the same 80 OSM buildings as the web layer from
   `Assets/Scripts/Generated/SubmergedBuildingTable.g.cs` (exported by `scripts/gen-submerged-buildings.cjs`
   from `GET /api/buildings`), using the web formulas `min(110, max(12, rawH*0.85))` and the 18/12
@@ -10,8 +15,9 @@
   `GET /api/buildings?lat&lon&radius=600` around the locked anchor (30 s per-key / 1 s global
   throttle, 8 s request timeout) and swaps the snapshot for live results; the static table stays
   the fallback on any failure. Verification so far: stubbed `dotnet build` 0 errors / 0 warnings and
-  the parity gate green. Editor execution of the fetcher is NOT run — there is no Unity Editor binary
-  on this machine (`/c/Users/x/AppData/Local/Unity/bin/unity` is a CLI wrapper, no Editor under hub/Editor).
+  the parity gate green. Unity 6000.3.24f1 Editor is installed; headless compile and
+  `SubmergedParitySmokeTest.Run` pass, and the fetcher is covered by the smoke test. A Windows player
+  build is attempted but currently stalls in batch prep (Known Issues).
 - **Local config:** `TwoWordsApiKeys.cs` carries no key defaults (the gitignored asset supplies them) and defaults to
   `http://localhost:3001`; keep the local asset's `backendServerUrl` at `:3001`. Hardcoded keys were removed from the
   tracked source but remain in older commits, so rotate them if they were ever shared.
@@ -21,10 +27,13 @@
   assigned the raw list, which silently placed every marker at (0,0). The headless smoke test now
   asserts the lat/lng/kind/title round-trip. `npm test` also covers the engage per-player cooldown/range
   (429/403) and the WebSocket heartbeat reaper (10 pass).
-- **Current Focus:** Unity Editor runtime verification of the data-driven submerged city in Unity Editor 6000.3.24f1
-  (headless `Assets/Editor/SubmergedParitySmokeTest.cs`, PASS). The web island stack (foam/sand/grass/tower/roof/
-  beacon/dock/nameplate) and 60 world items are ported to Unity; web/Unity data and formula parity is also
-  gated by `scripts/check-submerged-parity.cjs`.
+- **Current Focus:** Unity 6000.3.24f1 verification of the data-driven submerged city
+  (headless `Assets/Editor/SubmergedParitySmokeTest.cs`, PASS) and the bootstrap scenes
+  (`TwoWordsBootstrap`, `TwoWordsBootstrapLean`, `TwoWordsMinimal`), with
+  `ProjectSettings/EditorBuildSettings.asset` pointing at `TwoWordsMinimal.unity`. The web island stack
+  (foam/sand/grass/tower/roof/beacon/dock/nameplate) and 60 world items are ported to Unity; web/Unity
+  data and formula parity is gated by `scripts/check-submerged-parity.cjs`. The Windows player build is
+  attempted but currently stalls in Unity batch prep (Known Issues).
 - **Improvement Plan (2026-12-30, docs/MASTERPLAN.md):** Executed all 8 items. Server: spawn clamping + unique ids +
   12-event cap, 100-entry ambition ring with type/length validation and no key spreading, `verifyClient` origin
   check, dual `playerId`/`name` + `fromId`/`fromName`/`fromPlayerId` WS attribution, `lootAmount` in loot replies,
