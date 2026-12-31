@@ -99,8 +99,8 @@ export class MidWaterLife {
     this.fishMesh.name = 'MidWaterFishSchool';
     for (let i = 0; i < fishCount; i++) {
       const school = i % 4;
-      const baseR = 26 + school * 20;
-      const baseY = -16 - school * 22;
+      const baseR = 28 + school * 28;
+      const baseY = -20 - school * 46;
       this.fish.push({
         radius: baseR + ((i * 13) % 12) - 6,
         baseY: baseY + ((i * 7) % 8) - 4,
@@ -132,7 +132,7 @@ export class MidWaterLife {
       const r = 20 + ((i * 17) % 68);
       this.jellies.push({
         x: Math.cos(a) * r,
-        baseY: -28 - ((i * 13) % 54),
+        baseY: -30 - ((i * 17) % 140),
         z: Math.sin(a) * r,
         phase: i * 0.9,
         speed: 0.35 + (i % 4) * 0.08,
@@ -145,11 +145,12 @@ export class MidWaterLife {
     // 4. Drifting marine snow / rising micro-bubbles
     const snowCount = 240;
     const positions = new Float32Array(snowCount * 3);
+    const snowSpanY = Math.max(20, Math.abs(SEABED_Y) - 4);
     for (let i = 0; i < snowCount; i++) {
       const a = (i * 2.39996) % (Math.PI * 2);
-      const r = 8 + Math.sqrt((i + 1) / snowCount) * 145;
+      const r = 8 + Math.sqrt((i + 1) / snowCount) * 260;
       positions[i * 3] = Math.cos(a) * r;
-      positions[i * 3 + 1] = SEABED_Y + 2 + ((i * 17.3) % 116);
+      positions[i * 3 + 1] = SEABED_Y + 2 + ((i * 17.3) % snowSpanY);
       positions[i * 3 + 2] = Math.sin(a) * r;
     }
     this.snowBasePositions = new Float32Array(positions);
