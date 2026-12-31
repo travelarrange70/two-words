@@ -1,14 +1,24 @@
 # Hermes Handoff — TwoWords
 
-- **Updated:** 2026-12-30 11:16 -08:00
+- **Updated:** 2026-12-30 21:52 -08:00
 - **Project Path:** `C:\Users\x\Desktop\TwoWords`
-- **Branch / HEAD:** `main` (`origin/main`) — Phase 1 (`52a864a`) + Phase 2 AOI/snapshot ticks committed
+- **Branch / HEAD:** `main` (`003e4df`, 17 commits ahead of `origin/main`)
 - **Primary Docs:** [ROADMAP.md](../ROADMAP.md), [docs/STATE.md](./STATE.md), [docs/MMORPG_RESEARCH_MASTERPLAN.md](./MMORPG_RESEARCH_MASTERPLAN.md)
 
 ## Working Tree Status
-- Clean on `main` at `defeaa4` (+ `7962f6a`, `4657efa`). Parity, cleanup, research, and the smoke test are all committed.
-- `7962f6a` — Unity `/api/fleet/events` now maps `lat`/`lng` to `POIData` (`latitude`/`longitude`) via `MapFleetEventsToPOIs` instead of assigning the raw list (which placed every marker at 0,0); the headless smoke test asserts the mapping.
-- `4657efa` — server tests for the engage per-player cooldown/range (429/403) and the WebSocket heartbeat reaper.
+
+- `main` at `003e4df` (`docs: record bootstrap scenes, 35-test suite, and build OOM`).
+- Unstaged local deletions: `Assets/AddressableAssetsData/link.xml` and `Assets/AddressableAssetsData/link.xml.meta` (auto-generated Addressables stripping linker file preserving `Addressables`, `InstanceProvider`, and `SceneProvider`).
+- Recent commits since `defeaa4`:
+  - `003e4df` — docs: record bootstrap scenes, 35-test suite, and build OOM.
+  - `4843467` — chore(unity): track generated GDK folder metadata.
+  - `4ae7332` — feat(unity): bootstrap scene and build metadata (`TwoWordsBootstrap`, `TwoWordsBootstrapLean`, `TwoWordsMinimal`; `EditorBuildSettings.asset` points at `TwoWordsMinimal.unity`).
+  - `ac6f618` — fix(web/server): dive shelves, survey locality, and TS test coverage (`depthConstants.ts`, 35 total tests).
+  - `3395c44` — feat(unity): re-query submerged buildings around the live anchor (`SubmergedCityFetcher.cs`).
+  - `31aacff` — fix(server/client): harden validation, WS contracts, and disposal.
+  - `f8f968b` / `f17c583` / `e351f14` — web clue-to-vault quests, Voyage Log, dive air/pressure gauge, depth atmosphere/caustics/toon lighting/220m LOD.
+  - `7962f6a` — Unity `/api/fleet/events` now maps `lat`/`lng` to `POIData` (`latitude`/`longitude`) via `MapFleetEventsToPOIs`.
+  - `4657efa` — server tests for engage cooldown/range (429/403) and WebSocket heartbeat reaper.
 - `defeaa4` — `scripts/patch-cesium-readonlyarray.cjs` records the local Cesium 1.25.1/Unity 6 `ReadOnlyArray` patch (use LINQ `.Any()` + `using System.Linq;`).
 - `8b8a7b4` — Unity submerged-city parity: `UnitySubmergedWorldParity.cs` spawns the 80 OSM buildings with the web height clamp and 18/12 footprint rule, GPS-anchored (centroid fallback when unanchored), procedural grid fallback; generated table + generator + parity gate.
 - `808fec9` — tracked Unity .meta for the generated table; ROADMAP/handoff updated.
@@ -19,6 +29,7 @@
 - `ROADMAP.md`, `docs/PROJECT_MEMORY.md`, `docs/STATE.md` — updated with verified results.
 
 ## Latest Verification
+
 - `node scripts/check-submerged-parity.cjs` -> **PARITY OK** (`80` buildings, height range `12.0..103.7`, clamped to `110`: `0`, footprint `18`: `4`, `12`: `76`).
 - `npm run check` (tsc + vite build): exit 0.
 - `pytest -q`: 13 passed (1 `DeprecationWarning` in `starlette/testclient.py:53`).
@@ -37,15 +48,14 @@
   `node scripts/patch-cesium-readonlyarray.cjs`.
 
 ## Key Entrypoints
+
 - **Web Frontend:** `index.html` -> `src/main.ts` (Vite 8 + TypeScript + Three.js + WebXR); engine in `src/engine/`, UI in `src/ui/`.
 - **Backend:** `server/pirateServer.js` (ESM, `:3001`, REST + `/ws/fleet`).
 - **Python Engine:** `activity_engine/`, `activity_generator/`, `two_words/`.
 - **Unity AR:** `Assets/Scripts/` (`UnitySubmergedWorldParity.cs`, `Submerged6DOFMode.cs`, `BackendNetworkManager.cs`, `GPSLocationProvider.cs`, `GeospatialLiveViewManager.cs`, `Google3DTilesMapController.cs`, `ViewModeManager.cs`).
 
 ## Next Steps for Hermes
-1. Remaining ROADMAP item: visual/player-build verification — the project still has no scenes/prefabs or build settings,
-   so the smoke test proves geometry/counts in an editor-constructed world, not a rendered player build.
-2. Optional: add a first scene + build settings, then run a real player build and capture a frame to validate the
-   billboard/nameplate and item rendering visually (headless bounds/counts cannot prove shading or culling).
-3. Do not touch `Assets/Resources/TwoWordsApiKeys.asset` or the Cesium package file without re-applying the local
-   `using System.Linq;` / `.Any()` patch after package updates (`node scripts/patch-cesium-readonlyarray.cjs`).
+
+1. **Unity Windows player build stall/OOM:** Root-cause lead found in `ProjectSettings/GraphicsSettings.asset` — `m_RenderPipelineGlobalSettingsMap` includes **both** `HDRenderPipeline` and `UniversalRenderPipeline` while `m_CustomRenderPipeline` is `{fileID: 0}` (Built-in), and `Packages/com.cesium.unity/Source/Runtime/Resources/` materials (`CesiumUnlitTilesetMaterial.mat`, `CesiumDefaultTilesetMaterial.mat`) pull in massive shader variants during build prep (plus `Assets/HDRPDefaultResources/`). Verify with a `-logFile Logs/player_build.log` batch build of `TwoWordsMinimal.unity`.
+2. **Deleted `Assets/AddressableAssetsData/link.xml(.meta)`:** Auto-generated Addressables stripping linker file preserving `Addressables`, `InstanceProvider`, and `SceneProvider`. Restore via `git restore` or let Unity regenerate on build.
+3. Do not touch `Assets/Resources/TwoWordsApiKeys.asset` or the Cesium package file without re-applying the local `using System.Linq;` / `.Any()` patch after package updates (`node scripts/patch-cesium-readonlyarray.cjs`).

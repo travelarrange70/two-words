@@ -60,6 +60,12 @@
   4 docks, 4 nameplates, 12 island tokens, 60 world items, water y=0, seabed y=-120, heights
   12.00..103.70, footprints 4×18m/76×12m, island part heights/foam diameter, nameplate y=10.4 +
   14-char truncation + Billboard, and the fleet-event lat/lng -> POI mapper); PS1 parse OK.
+- **Smoke test rerun (2026-12-30):** A false failure (`GetComponent ... 'GameObject'`, compiled line 48 vs source line 50)
+  was a stale `Library/ScriptAssemblies/Assembly-CSharp-editor.dll`; deleting it and rebuilding fixed it. An
+  interrupted batch run left `Temp/UnityLockfile`, so later runs aborted with "another Unity instance is running";
+  removing the stale lock fixed that. Final clean run: exit 0, PASS (80/80 buildings+roofs, 4 islands, 4
+  docks/nameplates, 12 tokens, 60 items, heights 12.00..103.70, footprints 4×18m/76×12m). Batch mode can delete
+  `Assets/AddressableAssetsData/link.xml(.meta)` and rewrite XR setting metas; restore with `git checkout --`.
 - **Architectural Decisions:**
   - **Web Frontend:** `index.html` -> `src/main.ts` (Vite 8 + TypeScript + Three.js + WebXR), `legacy-map.html` (secondary Vite entry). Engine in `src/engine/`, UI in `src/ui/`, API/save in `src/services/`.
   - **Backend / Server:** `server/pirateServer.js` (ESM, `:3001`, REST + `/ws/fleet` WebSocket, used by root `package.json` and `Start-PermanentTunnel.ps1`); `server/server.js` (CJS, `:3001`/`:3443` HTTPS, GIS/AI/VERA services).
