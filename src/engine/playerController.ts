@@ -5,6 +5,7 @@ import { world3DToGeo } from './spatialIndex';
 import { AbilitySystem } from '../abilities/abilitySystem';
 import { StateMachine } from '../state/stateMachine';
 import { PLAYER_STATES, resolveDesiredPlayerState, type PlayerStateContext } from '../state/playerStates';
+import { DIVE_STEPS, SEA_LEVEL_Y, SEABED_Y } from './depthConstants';
 
 const VENT_DEPTH_M = -40;
 const VENT_BOOST_MPS = 4;
@@ -148,15 +149,28 @@ export class PlayerController {
     this.verticalVelocity = 0;
     this.pitch = 0;
     this.roll = 0;
-    const isNearSurface = (this.diveTargetY ?? this.world.y) > -2;
-    if (isNearSurface) {
-      this.diveTargetY = -60;
-      this.wasUnderwater = true;
-      return true;
+    // Step through the shared dive waypoints (0 -> -60 -> -120 -> 0). The next target is
+    // chosen from the nearest waypoint so pressing I mid-dive reverses sensibly instead of
+    // stacking targets, and the final stop is the real ocean floor (SEABED_Y = -120).
+    const currentY = this.diveTargetY ?? this.world.y;
+    let nearest = 0;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < DIVE_STEPS.length; i++) {
+      const distance = Math.abs(DIVE_STEPS[i] - currentY);
+      if (distance < nearestDistance) {
+        nearestDistance = distance;
+        nearest = i;
+      }
     }
-    this.diveTargetY = 0;
-    this.wasUnderwater = false;
-    return false;
+    const next = (nearest + 1) % DIVE_STEPS.length;
+    if (next === 0) {
+      this.diveTargetY = SEA_LEVEL_Y;
+      this.wasUnderwater = false;
+      return false;
+    }
+    this.diveTargetY = DIVE_STEPS[next];
+    this.wasUnderwater = true;
+    return true;
   }
 
   triggerDash(): boolean {
@@ -327,11 +341,11 @@ export class PlayerController {
       ventBoost = this.computeVentBoost(this.world.y, ventAscending);
       this.world.y = THREE.MathUtils.clamp(
         this.world.y + (this.verticalVelocity + pitchVy + ventBoost) * dt,
-        -119.0,
-        4.0
+        SEABED_Y,
+        SEA_LEVEL_Y
       );
     } else {
-      this.world.y = 0;
+      this.world.y = SEA_LEVEL_Y;
     }
 
     this.diveGauge.update(this.world.y, ventBoost);
@@ -371,9 +385,12 @@ export class PlayerController {
     const baseY = this.world.y;
     const isSubmerged = baseY < -0.5;
     const chaseCamHeight = isSubmerged ? baseY + 4.5 : baseY + 11.5;
+    // Sea-chart view is a top-down overview: never let it sink below the waterline or
+    // inside the sunken towers when the boat is at depth.
+    const mapCamY = Math.max(baseY + 46, 34);
     const targetCamPos =
       this.viewMode === 'map'
-        ? new THREE.Vector3(this.world.x, baseY + 46, this.world.z + 12)
+        ? new THREE.Vector3(this.world.x, mapCamY, this.world.z + 12)
         : isFirstPerson
           ? new THREE.Vector3(
               this.world.x - Math.sin(this.heading) * 0.6,
@@ -387,9 +404,13 @@ export class PlayerController {
             );
 
     camera.position.lerp(targetCamPos, isFirstPerson ? 0.35 : 0.14);
-    if (Math.abs(camera.position.y) < 0.25) {
-      camera.position.y = isSubmerged ? -0.35 : 0.35;
+    // Only nudge the camera off the water plane at the surface; at depth a camera near
+    // y=0 is a legitimate mid-dive chase position and must not be snapped.
+    if (baseY > -0.5 && Math.abs(camera.position.y) < 0.25) {
+      camera.position.y = 0.35;
     }
+    // Hard safety net: the camera never clips through the seabed.
+    camera.position.y = Math.max(camera.position.y, SEABED_Y + 1);
     if (isFirstPerson) {
       camera.lookAt(
         this.world.x - Math.sin(this.heading) * 20 * Math.cos(this.pitch),

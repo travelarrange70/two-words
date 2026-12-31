@@ -632,3 +632,50 @@ describe('WebSocket heartbeat reaper', () => {
     ws.close();
   });
 });
+
+describe('GET /api/buildings geography', () => {
+  let port;
+  let baseUrl;
+  let serverProc;
+
+  before(async () => {
+    port = await getFreePort();
+    baseUrl = `http://127.0.0.1:${port}`;
+    serverProc = spawn(process.execPath, [path.join(projectRoot, 'server', 'pirateServer.js')], {
+      cwd: projectRoot,
+      env: { ...process.env, PORT: String(port) },
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    await waitForServer(baseUrl);
+  });
+
+  after(() => {
+    if (serverProc && !serverProc.killed) serverProc.kill();
+  });
+
+  it('never serves Oakland skyline for a (0,0) coordinate', async () => {
+    const res = await fetch(`${baseUrl}/api/buildings?lat=0&lon=0&radius=600`);
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    const buildings = data.buildings ?? [];
+    for (const b of buildings) {
+      const nearOakland = Math.abs(b.lat - 37.804456) < 0.02 && Math.abs(b.lon + 122.271356) < 0.02;
+      assert.equal(nearOakland, false, `Oakland building leaked for (0,0): ${b.name}`);
+      // 600m around (0,0) is roughly within 0.01 degrees of the equator/prime meridian.
+      assert.ok(
+        Math.abs(b.lat) < 0.01 && Math.abs(b.lon) < 0.01,
+        `building outside the requested area: ${b.lat},${b.lon}`
+      );
+    }
+  });
+
+  it('returns buildings near Oakland when asked', async (t) => {
+    const res = await fetch(`${baseUrl}/api/buildings?lat=37.804456&lon=-122.271356&radius=600`);
+    const data = await res.json();
+    if (!data.buildings?.length) return t.skip('Overpass unavailable for this run');
+    for (const b of data.buildings) {
+      const d = Math.abs(b.lat - 37.804456) + Math.abs(b.lon + 122.271356);
+      assert.ok(d < 0.01, `building outside Oakland query: ${b.lat},${b.lon}`);
+    }
+  });
+});

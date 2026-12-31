@@ -96,6 +96,7 @@ export class GameEngine {
     hemiIntensity: 0,
   };
   private hitstopFrames = 0;
+  private announcedSubmergedReady = false;
   private timeOfDayOffset = 0;
   private reducedMotion =
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -359,6 +360,15 @@ export class GameEngine {
     this.scene.add(this.animeWater.mesh);
     this.scene.add(this.submergedWorld.group);
     this.submergedWorld.setCamera(this.camera);
+    this.submergedWorld.onDataStatus = (status, message) => {
+      if (status === 'ready') {
+        if (this.announcedSubmergedReady) return;
+        this.announcedSubmergedReady = true;
+      } else {
+        this.announcedSubmergedReady = false;
+      }
+      this.callbacks.onStatusChanged?.(message);
+    };
     void this.submergedWorld.loadAroundOrigin(this.gps.getOrigin());
   }
 
@@ -739,7 +749,9 @@ export class GameEngine {
     } else if (key === 'i') {
       const submerged = this.playerController.toggleSubmersible();
       this.callbacks.onStatusChanged?.(
-        submerged ? '🌊 Submersible Mode: Diving to Submerged City (-10.5m)' : '⛵ Surface Mode: Rising to Ocean Surface'
+        submerged
+          ? '🌊 Submersible Mode: Diving to Submerged City (-60m shelf → -120m seabed)'
+          : '⛵ Surface Mode: Rising to Ocean Surface'
       );
     }
   };

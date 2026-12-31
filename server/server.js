@@ -766,8 +766,12 @@ app.get('/api/payment/charges', async (req, res) => {
 
 // 1b. Real 3D Geographic Buildings (Cached Oakland + Dynamic Overpass)
 app.get('/api/buildings', (req, res) => {
-  const reqLat = parseFloat(req.query.lat) || database.currentCalibration.latitude;
-  const reqLon = parseFloat(req.query.lon) || database.currentCalibration.longitude;
+  // NB: use Number.isFinite, not `||` — a legitimate 0 latitude/longitude must not
+  // fall back to the calibration default.
+  const rawLat = Number(req.query.lat);
+  const rawLon = Number(req.query.lon);
+  const reqLat = Number.isFinite(rawLat) ? rawLat : database.currentCalibration.latitude;
+  const reqLon = Number.isFinite(rawLon) ? rawLon : database.currentCalibration.longitude;
   const radius = parseInt(req.query.radius) || 450;
 
   // If near Oakland calibration center (~1.5km), return high-speed cached real buildings

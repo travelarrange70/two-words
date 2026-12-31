@@ -1,3 +1,5 @@
+import { SEABED_Y } from './depthConstants';
+
 /**
  * Vertical Clue-to-Vault data + persistent collection log (MMORPG_RESEARCH_MASTERPLAN.md
  * Phase 4, items 27 & 30 — web client).
@@ -11,7 +13,7 @@
  * All vaults sit on the -120m seabed (submergedWorld.SEABED_Y).
  */
 
-export const DEEP_VAULT_DEPTH_M = -120;
+export const DEEP_VAULT_DEPTH_M = SEABED_Y;
 
 export interface SubmergedBuildingRow {
   id: number;

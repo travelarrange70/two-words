@@ -508,10 +508,22 @@ app.get('/api/load', (req, res) => {
 
 // GET /api/buildings - Dynamic Geographic Building Stream (Real OSM Overpass API + spatial cache)
 const buildingCache = new Map();
+const OAKLAND_CENTER = { latitude: 37.804456, longitude: -122.271356 };
+
+function isNearOakland(lat, lon) {
+  return (
+    Math.abs(lat - OAKLAND_CENTER.latitude) < 0.02 &&
+    Math.abs(lon - OAKLAND_CENTER.longitude) < 0.02
+  );
+}
 
 app.get('/api/buildings', async (req, res) => {
-  const lat = parseFloat(req.query.lat) || 37.804456;
-  const lon = parseFloat(req.query.lon) || -122.271356;
+  // NB: use Number.isFinite, not `||` — a legitimate 0 latitude/longitude must not
+  // fall back to the Oakland default.
+  const rawLat = Number(req.query.lat);
+  const rawLon = Number(req.query.lon);
+  const lat = Number.isFinite(rawLat) ? rawLat : 37.804456;
+  const lon = Number.isFinite(rawLon) ? rawLon : -122.271356;
   const radius = Math.min(Math.max(parseInt(req.query.radius) || 450, 100), 1200);
   const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${radius}`;
 
@@ -563,9 +575,32 @@ app.get('/api/buildings', async (req, res) => {
         }
         return res.json({ success: true, source: 'osm-overpass', count: buildings.length, buildings });
       }
+
+      // Never answer an unrelated GPS fix with another city's buildings.
+      if (!isNearOakland(lat, lon)) {
+        return res.json({
+          success: false,
+          source: 'none',
+          count: 0,
+          buildings: [],
+          note: 'No OSM buildings found in this area',
+        });
+      }
     }
   } catch (err) {
     console.warn('[PirateServer] Overpass API fallback:', err.message);
+  }
+
+  // Oakland fallback only near Oakland, so a far-away GPS fix never gets the
+  // wrong city's skyline.
+  if (!isNearOakland(lat, lon)) {
+    return res.json({
+      success: false,
+      source: 'none',
+      count: 0,
+      buildings: [],
+      note: 'No OSM buildings found in this area',
+    });
   }
 
   // Fallback Oakland buildings data if Overpass is unreachable
