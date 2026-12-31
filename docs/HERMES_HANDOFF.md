@@ -1,6 +1,8 @@
 # Hermes Handoff — TwoWords
 
-- **Updated:** 2026-12-30 21:52 -08:00
+> **NOTICE TO HERMES (2026-12-30 22:42 -08:00):** Multiple instances of Hermes are currently open at the same time working on similar tasks in `C:\Users\x\Desktop\TwoWords`. Coordinate carefully to avoid conflicting edits, stale `Temp/UnityLockfile` collisions, or duplicate builds. **Do NOT run Unity Windows player build tasks** (`BuildWindowsPlayer`, `buildWindows64Player`, or `inspect-unitybuild`) — those are now handled by agents directly.
+
+- **Updated:** 2026-12-30 22:42 -08:00
 - **Project Path:** `C:\Users\x\Desktop\TwoWords`
 - **Branch / HEAD:** `main` (`003e4df`, 17 commits ahead of `origin/main`)
 - **Primary Docs:** [ROADMAP.md](../ROADMAP.md), [docs/STATE.md](./STATE.md), [docs/MMORPG_RESEARCH_MASTERPLAN.md](./MMORPG_RESEARCH_MASTERPLAN.md)
