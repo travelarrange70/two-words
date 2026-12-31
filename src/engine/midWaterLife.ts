@@ -44,6 +44,7 @@ export class MidWaterLife {
   private readonly kelpMesh: THREE.InstancedMesh;
   private readonly fishMesh: THREE.InstancedMesh;
   private readonly jellyMesh: THREE.InstancedMesh;
+  private readonly lightShaftMesh: THREE.InstancedMesh;
   private readonly snowPoints: THREE.Points;
   private readonly snowBasePositions: Float32Array;
 
@@ -166,6 +167,32 @@ export class MidWaterLife {
     this.snowPoints = new THREE.Points(snowGeo, snowMat);
     this.snowPoints.name = 'MidWaterMarineSnow';
     this.group.add(this.snowPoints);
+
+    // 5. Volumetric vertical light shafts descending from the ocean surface
+    const shaftCount = 8;
+    const shaftGeo = new THREE.CylinderGeometry(5, 24, 135, 12, 1, true);
+    shaftGeo.translate(0, -67.5, 0);
+    const shaftMat = new THREE.MeshBasicMaterial({
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0.045,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    this.lightShaftMesh = new THREE.InstancedMesh(shaftGeo, shaftMat, shaftCount);
+    this.lightShaftMesh.name = 'MidWaterLightShafts';
+    for (let i = 0; i < shaftCount; i++) {
+      const a = (i / shaftCount) * Math.PI * 2 + 0.3;
+      const r = 35 + (i % 3) * 45;
+      this.dummy.position.set(Math.cos(a) * r, -1, Math.sin(a) * r);
+      this.dummy.rotation.set(0.06 * Math.sin(i), a, 0.06 * Math.cos(i));
+      this.dummy.scale.set(1 + (i % 2) * 0.35, 1, 1 + (i % 2) * 0.35);
+      this.dummy.updateMatrix();
+      this.lightShaftMesh.setMatrixAt(i, this.dummy.matrix);
+    }
+    this.lightShaftMesh.instanceMatrix.needsUpdate = true;
+    this.group.add(this.lightShaftMesh);
 
     this.update(0);
   }
