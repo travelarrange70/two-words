@@ -9,10 +9,10 @@
 export const SEA_LEVEL_Y = 0;
 
 /** Mid-water Twilight Shelf waypoint and the deck height of that ruin layer. */
-export const MID_LEVEL_Y = -60;
+export const MID_LEVEL_Y = -110;
 
 /** Ocean floor. Buildings, street centre-lines and vault depths are anchored here. */
-export const SEABED_Y = -120;
+export const SEABED_Y = -220;
 
 /** Flat street ribbon height, just above the seabed and below the building bases. */
 export const STREET_Y = SEABED_Y + 0.15;

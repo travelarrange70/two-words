@@ -357,11 +357,11 @@ interface DepthBand {
   hemiIntensity: number;
 }
 
-/** Smooth 0m (surface) / -60m (Twilight Shelf) / -120m (seabed) strata for fog + ambient light. */
+/** Smooth 0m (surface) / MID_LEVEL_Y (Twilight Shelf) / SEABED_Y (seabed) strata for fog + ambient light. */
 const DEPTH_BANDS: readonly DepthBand[] = [
   { depthY: 0, fogColor: '#082f49', fogDensity: 0.0, hemiIntensity: 1.15 },
-  { depthY: -60, fogColor: '#082f49', fogDensity: 0.006, hemiIntensity: 0.9 },
-  { depthY: -120, fogColor: '#030e1a', fogDensity: 0.016, hemiIntensity: 0.8 },
+  { depthY: MID_LEVEL_Y, fogColor: '#082f49', fogDensity: 0.0035, hemiIntensity: 0.9 },
+  { depthY: SEABED_Y, fogColor: '#030e1a', fogDensity: 0.009, hemiIntensity: 0.8 },
 ];
 
 const _bandA = new THREE.Color();

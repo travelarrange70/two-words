@@ -165,7 +165,7 @@ export function createAnimeWaterMesh(): AnimeWaterHandle {
     `,
   });
 
-  const geometry = new THREE.PlaneGeometry(360, 360, 128, 128);
+  const geometry = new THREE.PlaneGeometry(1200, 1200, 128, 128);
   geometry.rotateX(-Math.PI / 2);
 
   const mesh = new THREE.Mesh(geometry, material);

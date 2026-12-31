@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SEABED_Y } from './depthConstants';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
@@ -155,7 +156,7 @@ export class GameEngine {
 
     const width = container.clientWidth || window.innerWidth;
     const height = container.clientHeight || window.innerHeight;
-    this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 400);
+    this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1800);
     this.camera.position.set(0, 12, 18);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -494,7 +495,7 @@ export class GameEngine {
       }
 
       const depthAtmo = sampleDepthAtmosphere(camY, this.depthAtmosphere);
-      const depthBlend = THREE.MathUtils.clamp(-camY / 120, 0, 1);
+      const depthBlend = THREE.MathUtils.clamp(-camY / Math.abs(SEABED_Y), 0, 1);
       if (depthAtmo.fogDensity > 0.0001 && !isCameraAr) {
         if (!(this.scene.fog instanceof THREE.FogExp2)) {
           this.scene.fog = new THREE.FogExp2('#04243a', 0.0);
