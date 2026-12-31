@@ -34,6 +34,9 @@ public class UnitySubmergedWorldParity : MonoBehaviour
     /// <summary>Live buildings from SubmergedCityFetcher; null until the first successful re-query.</summary>
     private SubmergedBuildingTable.Building[] _runtimeBuildings;
 
+    /// <summary>Emissive roof material shared by buildings in the current grid (cyan beacon, web parity).</summary>
+    private Material _roofMaterial;
+
     private void Start()
     {
         BuildSubmergedParityWorld();
@@ -143,6 +146,12 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         var bldgMat = new Material(Shader.Find("Standard"));
         bldgMat.color = buildingColor;
         bldgMat.enableInstancing = true;
+
+        _roofMaterial = new Material(Shader.Find("Standard"));
+        _roofMaterial.color = buildingColor;
+        _roofMaterial.enableInstancing = true;
+        _roofMaterial.EnableKeyword("_EMISSION");
+        _roofMaterial.SetColor("_EmissionColor", new Color(0.24f, 0.72f, 0.97f, 1f));
 
         if (_runtimeBuildings != null && _runtimeBuildings.Length > 0)
         {
@@ -272,7 +281,7 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         var roofCol = roof.GetComponent<Collider>();
         if (roofCol != null) DestroySafe(roofCol);
         var roofRenderer = roof.GetComponent<Renderer>();
-        if (roofRenderer != null) roofRenderer.material = mat;
+        if (roofRenderer != null) roofRenderer.material = _roofMaterial != null ? _roofMaterial : mat;
         _spawnedObjects.Add(roof);
     }
 

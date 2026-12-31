@@ -12,6 +12,9 @@
   the fallback on any failure. Verification so far: stubbed `dotnet build` 0 errors / 0 warnings and
   the parity gate green. Editor execution of the fetcher is NOT run — there is no Unity Editor binary
   on this machine (`/c/Users/x/AppData/Local/Unity/bin/unity` is a CLI wrapper, no Editor under hub/Editor).
+- **Local config:** `TwoWordsApiKeys.cs` carries no key defaults (the gitignored asset supplies them) and defaults to
+  `http://localhost:3001`; keep the local asset's `backendServerUrl` at `:3001`. Hardcoded keys were removed from the
+  tracked source but remain in older commits, so rotate them if they were ever shared.
 - **Fleet event -> POI mapping (2026-12-30):** `BackendNetworkManager` now parses `GET /api/fleet/events`
   (which returns `lat`/`lng`) into `FleetEventDto` and maps it to `POIData` (`latitude`/`longitude`)
   via `MapFleetEventsToPOIs`, skipping untitled events and synthesizing ids. The previous code
