@@ -189,7 +189,9 @@ describe('Node <-> Python gRPC Integration', () => {
     });
 
     // Wait until Python gRPC port accepts TCP connections (allows embedding warmup)
-    const deadline = Date.now() + 15000;
+    // The Python pipeline warms its local embedding model before it listens; under a
+    // parallel test run that can take longer than the default readiness window.
+    const deadline = Date.now() + 45000;
     while (Date.now() < deadline) {
       try {
         await new Promise((resolve, reject) => {
