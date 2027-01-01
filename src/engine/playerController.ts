@@ -27,7 +27,7 @@ export interface DiveGaugeState {
 /**
  * Small depth-derived observable for the dive air/pressure gauge.
  * pressureAtm rises with depth (1 atm per 10 m); airRatio is the depth-scaled
- * air reserve (1 at surface, 0 at the -120m seabed), not a consumable timer.
+ * air reserve (1 at surface, 0 at the -320m seabed), not a consumable timer.
  */
 export class DiveGauge {
   private state: DiveGaugeState = {
@@ -157,9 +157,9 @@ export class PlayerController {
     this.verticalVelocity = 0;
     this.pitch = 0;
     this.roll = 0;
-    // Step through the shared dive waypoints (0 -> -60 -> -120 -> 0). The next target is
+    // Step through the shared dive waypoints (0 -> -160 -> -320 -> 0). The next target is
     // chosen from the nearest waypoint so pressing I mid-dive reverses sensibly instead of
-    // stacking targets, and the final stop is the real ocean floor (SEABED_Y = -120).
+    // stacking targets, and the final stop is the real ocean floor (SEABED_Y = -320).
     const currentY = this.diveTargetY ?? this.world.y;
     let nearest = 0;
     let nearestDistance = Number.POSITIVE_INFINITY;

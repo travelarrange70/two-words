@@ -752,9 +752,9 @@ async function startUnifiedServer(options = {}) {
     }
 
     try {
-      const query = `[out:json][timeout:3];(way["building"](around:${radius},${lat},${lon}););out center 80;`;
+      const query = `[out:json][timeout:8];(way["building"](around:${radius},${lat},${lon}););out center 80;`;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 3500);
+      const timer = setTimeout(() => controller.abort(), 8500);
       const osmRes = await fetch('https://overpass-api.de/api/interpreter', {
         method: 'POST',
         headers: {
@@ -831,6 +831,107 @@ async function startUnifiedServer(options = {}) {
       { id: 31149229, name: '1615 Broadway Financial Center', type: 'office', lat: 37.806235, lon: -122.270256, height: 65, levels: 16 },
     ];
     res.json({ success: true, source: 'fallback', count: sampleBuildings.length, buildings: sampleBuildings });
+  });
+
+  app.get('/api/streets', async (req, res) => {
+    const rawLat = Number(req.query.lat);
+    const rawLon = Number(req.query.lon);
+    const lat = Number.isFinite(rawLat) ? rawLat : OAKLAND_CENTER.latitude;
+    const lon = Number.isFinite(rawLon) ? rawLon : OAKLAND_CENTER.longitude;
+    const radius = Math.min(Math.max(parseInt(req.query.radius, 10) || 450, 100), 1200);
+    const cacheKey = `streets:${lat.toFixed(3)},${lon.toFixed(3)},${radius}`;
+
+    const cached = await presenceCache.getCachedJson(cacheKey);
+    if (cached) {
+      return res.json({ success: true, source: 'osm-cache', count: cached.length, streets: cached });
+    }
+
+    try {
+      const query = `[out:json][timeout:8];way["highway"](around:${radius},${lat},${lon});out geom 250;`;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 8500);
+      const osmRes = await fetch('https://overpass-api.de/api/interpreter', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+          'User-Agent': 'TwoWords/1.0',
+        },
+        body: `data=${encodeURIComponent(query)}`,
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (osmRes.ok) {
+        const data = await osmRes.json();
+        const ROAD_WIDTH_BY_CLASS = {
+          motorway: 11, trunk: 10, primary: 8.5, secondary: 7, tertiary: 5.5,
+          residential: 4.5, unclassified: 4, service: 3, living_street: 3,
+          pedestrian: 3.5, footway: 1.8, path: 1.5, cycleway: 2,
+        };
+        const streets = (data.elements || [])
+          .filter((el) => Array.isArray(el.geometry) && el.geometry.length >= 2)
+          .filter((el) => {
+            const hw = el.tags && el.tags.highway;
+            return hw && !/^(proposed|construction|abandoned|razed)$/i.test(hw);
+          })
+          .map((el) => {
+            const tags = el.tags || {};
+            const hw = tags.highway || 'road';
+            return {
+              id: el.id,
+              name: tags.name || '',
+              highway: hw,
+              width: ROAD_WIDTH_BY_CLASS[hw] || 3.4,
+              points: el.geometry
+                .filter((pt) => typeof pt.lat === 'number' && typeof pt.lon === 'number')
+                .map((pt) => ({ lat: pt.lat, lon: pt.lon })),
+            };
+          })
+          .filter((s) => s.points.length >= 2);
+
+        if (streets.length > 0) {
+          await presenceCache.setCachedJson(cacheKey, streets, 600);
+          return res.json({ success: true, source: 'osm-overpass', count: streets.length, streets });
+        }
+      }
+    } catch (err) {
+      console.warn('[UnifiedServer] Overpass /api/streets fallback:', err.message);
+    }
+
+    return res.json({
+      success: false,
+      source: 'none',
+      count: 0,
+      streets: [],
+      note: 'No OSM streets found in this area',
+    });
+  });
+
+  app.get('/api/submerged/geo', async (req, res) => {
+    const rawLat = Number(req.query.lat);
+    const rawLon = Number(req.query.lon);
+    const lat = Number.isFinite(rawLat) ? rawLat : OAKLAND_CENTER.latitude;
+    const lon = Number.isFinite(rawLon) ? rawLon : OAKLAND_CENTER.longitude;
+    const depth = Number(req.query.depth);
+    const baseDepthM = Number.isFinite(depth) ? depth : 320;
+
+    try {
+      const { fetchSubmergedGeo } = await import('../submerged-geo-server.mjs');
+      const data = await fetchSubmergedGeo({
+        lat,
+        lon,
+        radius: req.query.radius || 500,
+        mode: req.query.mode || 'both',
+        baseDepthM,
+      });
+      res.setHeader('X-Spatial-Cache-Key', data.cacheKey);
+      res.setHeader('X-Spatial-Cache-Hit', String(data.cacheHit));
+      return res.json({ success: true, ...data });
+    } catch (err) {
+      console.warn('[UnifiedServer] /api/submerged/geo failed:', err.message);
+      return res.status(502).json({ success: false, error: err.message });
+    }
   });
 
   app.post('/api/routes', (req, res) => {

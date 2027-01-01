@@ -22,8 +22,8 @@ namespace TwoWords.Physics6DOF
 
         [Header("Buoyancy & Depth Bounds")]
         public float waterLevelY = 0f;
-        public float initialDiveDepthY = -110f; // web: playerController dive target -110
-        public float streetLevelFloorY = -219.5f; // web: vertical clamp floor -219.5 (seabed -220 + 0.5)
+        public float initialDiveDepthY = -160f; // web: playerController dive target -160
+        public float streetLevelFloorY = -319.5f; // web: vertical clamp floor -319.5 (seabed -320 + 0.5)
         public float buoyancyLerpSpeed = 3.5f;
 
         [Header("6-DOF Linear Speeds (m/s)")]

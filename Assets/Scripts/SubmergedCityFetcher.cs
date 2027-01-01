@@ -46,11 +46,35 @@ public class SubmergedCityFetcher : MonoBehaviour
     /// <summary>Latest successfully parsed buildings; null until the first successful response.</summary>
     public static SubmergedBuildingTable.Building[] Current { get; private set; }
 
+    /// <summary>Latest successfully parsed streets; null until the first successful response.</summary>
+    public static StreetRoute[] CurrentStreets { get; private set; }
+
     /// <summary>Raised on the main thread after a successful re-query with the new building array.</summary>
     public static event Action<SubmergedBuildingTable.Building[]> BuildingsUpdated;
 
+    /// <summary>Raised on the main thread after a successful re-query with the new street routes.</summary>
+    public static event Action<StreetRoute[]> StreetsUpdated;
+
+    [Serializable]
+    public struct StreetPoint
+    {
+        public double lat;
+        public double lon;
+    }
+
+    [Serializable]
+    public class StreetRoute
+    {
+        public long id;
+        public string name;
+        public string highway;
+        public float width;
+        public StreetPoint[] points;
+    }
+
     private readonly Dictionary<string, float> _lastRequestByKey = new Dictionary<string, float>();
     private bool _requestPending;
+    private bool _streetsRequestPending;
     private float _nextRequestTime;
     private GeoLocationAnchor _anchor;
 
@@ -89,6 +113,81 @@ public class SubmergedCityFetcher : MonoBehaviour
         if (anchor == null || !anchor.isLocked) return;
 
         StartCoroutine(FetchBuildingsCoroutine(anchor.anchorLatitude, anchor.anchorLongitude));
+        StartCoroutine(FetchStreetsCoroutine(anchor.anchorLatitude, anchor.anchorLongitude));
+    }
+
+    private IEnumerator FetchStreetsCoroutine(double latitude, double longitude)
+    {
+        if (_streetsRequestPending) yield break;
+        _streetsRequestPending = true;
+
+        string url = BuildUrl(latitude, longitude, "/api/streets");
+        UnityWebRequest request = TryCreateRequest(url);
+        if (request == null)
+        {
+            _streetsRequestPending = false;
+            yield break;
+        }
+
+        try
+        {
+            request.timeout = Mathf.Max(1, Mathf.RoundToInt(requestTimeoutSeconds));
+            yield return request.SendWebRequest();
+            ProcessStreetsResponse(request);
+        }
+        finally
+        {
+            request.Dispose();
+            _streetsRequestPending = false;
+        }
+    }
+
+    private void ProcessStreetsResponse(UnityWebRequest request)
+    {
+        try
+        {
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                Debug.LogWarning($"[SubmergedCityFetcher] Street request failed ({request.responseCode}: {request.error}).");
+                return;
+            }
+
+            string json = request.downloadHandler != null ? request.downloadHandler.text : null;
+            if (string.IsNullOrEmpty(json)) return;
+
+            StreetsPayload payload = JsonUtility.FromJson<StreetsPayload>(json);
+            if (payload == null || payload.streets == null || payload.streets.Count == 0) return;
+
+            var routes = new List<StreetRoute>(payload.streets.Count);
+            foreach (ApiStreet s in payload.streets)
+            {
+                if (s == null || s.points == null || s.points.Count < 2) continue;
+                var pts = new StreetPoint[s.points.Count];
+                for (int i = 0; i < s.points.Count; i++)
+                {
+                    pts[i] = new StreetPoint { lat = s.points[i].lat, lon = s.points[i].lon };
+                }
+                routes.Add(new StreetRoute
+                {
+                    id = s.id,
+                    name = s.name ?? "",
+                    highway = s.highway ?? "road",
+                    width = s.width > 0f ? s.width : 3.4f,
+                    points = pts
+                });
+            }
+
+            if (routes.Count > 0)
+            {
+                CurrentStreets = routes.ToArray();
+                Debug.Log($"[SubmergedCityFetcher] Runtime streets updated ({CurrentStreets.Length}).");
+                StreetsUpdated?.Invoke(CurrentStreets);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.LogWarning($"[SubmergedCityFetcher] Street response handling failed ({ex.GetType().Name}: {ex.Message}).");
+        }
     }
 
     private IEnumerator FetchBuildingsCoroutine(double latitude, double longitude)
@@ -192,12 +291,12 @@ public class SubmergedCityFetcher : MonoBehaviour
         }
     }
 
-    private string BuildUrl(double latitude, double longitude)
+    private string BuildUrl(double latitude, double longitude, string endpoint = "/api/buildings")
     {
         string baseUrl = string.IsNullOrEmpty(serverUrl) ? DefaultServerUrl : serverUrl.TrimEnd('/');
         int effectiveRadius = Mathf.Clamp(radius, 100, 1200);
 
-        return $"{baseUrl}/api/buildings" +
+        return $"{baseUrl}{endpoint}" +
                $"?lat={latitude.ToString("F6", CultureInfo.InvariantCulture)}" +
                $"&lon={longitude.ToString("F6", CultureInfo.InvariantCulture)}" +
                $"&radius={effectiveRadius}";
@@ -260,6 +359,30 @@ public class SubmergedCityFetcher : MonoBehaviour
         public float lon;
         public float height;
         public int levels;
+    }
+
+    [System.Serializable]
+    private class StreetsPayload
+    {
+        public int count;
+        public List<ApiStreet> streets;
+    }
+
+    [System.Serializable]
+    private class ApiStreet
+    {
+        public long id;
+        public string name;
+        public string highway;
+        public float width;
+        public List<ApiStreetPoint> points;
+    }
+
+    [System.Serializable]
+    private class ApiStreetPoint
+    {
+        public double lat;
+        public double lon;
     }
 #pragma warning restore CS0649
 }

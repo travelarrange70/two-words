@@ -11,7 +11,7 @@ using UnityEngine;
 /// centroid fallback path is exercised) and asserts the same geometry contract
 /// that scripts/check-submerged-parity.cjs enforces on the data side:
 ///   80 buildings + 80 roof caps, 4 named islands with dock/nameplate/3 tokens each,
-///   water at y=0, seabed at y=-120, heights clamped to [12, 110],
+///   water at y=0, seabed at y=-320, heights clamped to [12, 310],
 ///   footprints 18 (commercial/office) / 12 (else).
 /// Run with:
 ///   Unity.exe -batchmode -executeMethod SubmergedParitySmokeTest.Run -projectPath &lt;project&gt;
@@ -19,7 +19,7 @@ using UnityEngine;
 public static class SubmergedParitySmokeTest
 {
     private const int ExpectedBuildings = 80;
-    private const float SeabedY = -120f;
+    private const float SeabedY = -320f;
     private const float WaterY = 0f;
 
     [MenuItem("TwoWords/Run Submerged Parity Smoke Test")]
@@ -67,8 +67,8 @@ public static class SubmergedParitySmokeTest
                 maxHeight = Mathf.Max(maxHeight, h);
                 footprints[f] = footprints.TryGetValue(f, out int n) ? n + 1 : 1;
 
-                Require(failures, h >= 12f - 0.01f && h <= 110f + 0.01f,
-                    $"building {b.name} height {h:F2} outside [12,110]");
+                Require(failures, h >= 12f - 0.01f && h <= 310f + 0.01f,
+                    $"building {b.name} height {h:F2} outside [12,310]");
                 Require(failures, Mathf.Abs(b.transform.position.y - (SeabedY + h * 0.5f)) < 0.01f,
                     $"building {b.name} base not seated on seabed");
             }
@@ -201,6 +201,37 @@ public static class SubmergedParitySmokeTest
                     && Mathf.Abs(tetsuo.transform.localPosition.x + 34f) < 0.01f
                     && Mathf.Abs(tetsuo.transform.localPosition.z - 26f) < 0.01f,
                 "Tetsuo token at (-34, 2.5, 26) [dz=-26]");
+
+            // Runtime street data rebuilds the world and lays ribbons on the street level.
+            var testRoutes = new[]
+            {
+                new SubmergedCityFetcher.StreetRoute
+                {
+                    id = 9001,
+                    name = "Parity Street",
+                    highway = "residential",
+                    width = 4.5f,
+                    points = new[]
+                    {
+                        new SubmergedCityFetcher.StreetPoint { lat = 37.8715, lon = -122.2730 },
+                        new SubmergedCityFetcher.StreetPoint { lat = 37.8716, lon = -122.2728 },
+                    },
+                },
+            };
+            parity.SetRuntimeStreets(testRoutes);
+            Transform streetsRoot = GameObject.Find("SubmergedStreets")?.transform;
+            Require(failures, streetsRoot != null, "runtime streets root exists");
+            if (streetsRoot != null)
+            {
+                Require(failures, streetsRoot.childCount == 1,
+                    $"street segments={streetsRoot.childCount} (expected 1)");
+                if (streetsRoot.childCount > 0)
+                {
+                    Transform street = streetsRoot.GetChild(0);
+                    Require(failures, Mathf.Abs(street.position.y - parity.streetLevelY) < 0.01f,
+                        $"street y={street.position.y:F2} (expected {parity.streetLevelY:F2})");
+                }
+            }
 
             log.AppendLine($"buildings={buildings.Count} roofs={roofs.Count} islands={islandNames.Length} " +
                            $"docks={docks.Count} nameplates={plates.Count} tokens={tokens.Count} items={items.Count}");

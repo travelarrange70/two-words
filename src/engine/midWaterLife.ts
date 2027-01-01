@@ -32,7 +32,7 @@ interface JellyState {
 
 /**
  * Lightweight, non-solid living ocean layer spanning the mid-water zone
- * between the ocean surface (y = 0) and the sunken city seabed (y = -120):
+ * between the ocean surface (y = 0) and the sunken city seabed (y = -320):
  * - Swaying kelp stalks rising from the seafloor
  * - Schools of instanced fish orbiting in gentle currents
  * - Pulsing translucent jellyfish drifting through the Twilight Shelf

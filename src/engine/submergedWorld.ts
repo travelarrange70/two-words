@@ -899,7 +899,7 @@ export class SubmergedWorldManager {
 
   /**
    * Builds the navigable mid-water Twilight Shelf at y = MID_LEVEL_Y (-60),
-   * sitting halfway between the ocean surface (y = 0) and the sunken city floor (y = -120).
+   * sitting halfway between the ocean surface (y = 0) and the sunken city floor (y = -320).
    *
    * The deck is a low, translucent ruin at MID_LEVEL_Y - 2 so the -60m dive waypoint
    * clears it with 2m to spare, and the group is flagged non-solid/navigable: there is

@@ -54,7 +54,7 @@ async function main() {
   lines.push(`// Source: ${API_URL} (count=${items.length}) at ${new Date().toISOString()}`);
   lines.push("// Mirror of the web submerged layer (src/engine/submergedWorld.ts):");
   lines.push("//   rawH = height ?? (levels ? levels * 3.5 : 24)");
-  lines.push("//   h    = min(110, max(12, rawH * 0.85))");
+  lines.push("//   h    = min(310, max(12, rawH * 0.85))");
   lines.push("//   footprint = (type === 'commercial' || type === 'office') ? 18 : 12");
   lines.push("public static class SubmergedBuildingTable");
   lines.push("{");
@@ -87,12 +87,12 @@ async function main() {
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, lines.join("\n"), "utf8");
 
-  const heights = items.map((b) => Math.min(110, Math.max(12, b.height * 0.85)));
+  const heights = items.map((b) => Math.min(310, Math.max(12, b.height * 0.85)));
   const footprints = items.map((b) => (b.type === "commercial" || b.type === "office" ? 18 : 12));
-  const tall = heights.filter((h) => h >= 110).length;
+  const tall = heights.filter((h) => h >= 310).length;
   console.log(`wrote ${OUT}`);
   console.log(`  buildings: ${items.length}`);
-  console.log(`  height range: ${Math.min(...heights).toFixed(1)}..${Math.max(...heights).toFixed(1)} (clamped at 110: ${tall})`);
+  console.log(`  height range: ${Math.min(...heights).toFixed(1)}..${Math.max(...heights).toFixed(1)} (clamped at 310: ${tall})`);
   console.log(`  footprint 18: ${footprints.filter((f) => f === 18).length}, 12: ${footprints.filter((f) => f === 12).length}`);
   console.log(`  lat range: ${Math.min(...items.map((b) => b.lat)).toFixed(6)}..${Math.max(...items.map((b) => b.lat)).toFixed(6)}`);
 }

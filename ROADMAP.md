@@ -1,7 +1,7 @@
 # Autonomous Game Dev Roadmap
 
 ## Next Up
-- [x] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers — data, formulas, depth and GPS anchoring all aligned and gated (see Unity Parity below). Unity Editor 6000.3.24f1 runtime verification PASS: headless smoke test reports 80 buildings + 80 roof caps, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m / 76×12m; batchmode compile 0 errors/0 warnings. Docks, nameplates and 3 pickable tokens per island are added and asserted by the smoke test (4 docks / 4 nameplates / 12 tokens), plus the full web island mesh stack (foam ring, sand, grass, tower, roof, beacon) and 60 world items (28 surface + 18 submerged + 7 partner + 7 relics), all asserted with counts, part heights, nameplate y=10.4 / 14-char truncation / Billboard, and item colliders.
+- [x] Expand Unity 3D AR parity with Web 3D Anime Island & Submerged City layers — data, formulas, depth and GPS anchoring all aligned and gated (see Unity Parity below). Unity Editor 6000.3.24f1 runtime verification PASS: headless smoke test reports 80 buildings + 80 roof caps, 4 islands, water y=0, seabed y=-320, OSM street ribbons at y=-319.85, heights 12.00..103.70, footprints 4×18m / 76×12m; batchmode compile 0 errors/0 warnings. Docks, nameplates and 3 pickable tokens per island are added and asserted by the smoke test (4 docks / 4 nameplates / 12 tokens), plus the full web island mesh stack (foam ring, sand, grass, tower, roof, beacon) and 60 world items (28 surface + 18 submerged + 7 partner + 7 relics), all asserted with counts, part heights, nameplate y=10.4 / 14-char truncation / Billboard, and item colliders.
 
 ## In Progress
 - [x] Enable Tailscale Funnel one-time admin toggle for public HTTPS access (`Start-PermanentTunnel.ps1`)
@@ -11,12 +11,13 @@
   - Live state currently: tailnet-only Serve (443 -> :3001, 8443 -> :8000).
 
 ## Unity Parity (Lane 3) — progress
-- [x] `UnitySubmergedWorldParity`: islands no longer hardcode `Vector3`; they use the same (dx, dz) table as web `entityManager.ts`, convert to real lat/lon, and project via `GeoCoordinateUtils.GPSToUnityPosition` against the locked anchor. Depth layout aligned to web (-120 seabed / -119.85 street). Missing `using TwoWords.Location;` added.
+- [x] `UnitySubmergedWorldParity`: islands no longer hardcode `Vector3`; they use the same (dx, dz) table as web `entityManager.ts`, convert to real lat/lon, and project via `GeoCoordinateUtils.GPSToUnityPosition` against the locked anchor. Depth layout aligned to web (-320 seabed / -319.85 street), with OSM street ribbons from `/api/streets`. Missing `using TwoWords.Location;` added.
 - [x] `Submerged6DOFMode`: dive target -60 and floor -119.5 aligned to web `playerController.ts` (were -4.5 / -13.5).
 - [x] Submerged city is data-driven: `scripts/gen-submerged-buildings.cjs` exports the 80-building `/api/buildings` payload to `Assets/Scripts/Generated/SubmergedBuildingTable.g.cs`, and `UnitySubmergedWorldParity` spawns those buildings with the web height clamp (`min(110, max(12, rawH*0.85))`) and 18/12 footprint rule, anchored through `GeoCoordinateUtils.GPSToUnityPosition` (centroid fallback when no GPS anchor is locked). Procedural grid kept as fallback.
 - [x] Parity gate: `node scripts/check-submerged-parity.cjs` asserts table == API (ids, coords, heights, levels) and that the C# formulas mirror the web layer. Latest run: **PARITY OK** (80 buildings, 12.0..103.7, footprint 18:4 / 12:76).
 - [x] Unity .meta tracking for the generated table (`Assets/Scripts/Generated.meta`, `SubmergedBuildingTable.g.cs.meta`) so Unity sees the new asset.
-- [x] Verify in Unity Editor 6000.3.24f1: `Unity.exe -batchmode -quit` compiles with 0 errors/0 warnings, and `SubmergedParitySmokeTest.Run` exits 0 with PASS (80/80 buildings and roofs, 4 islands, water y=0, seabed y=-120, heights 12.00..103.70, footprints 4×18m/76×12m). The project still has no scenes/prefabs, so this is headless editor verification, not a player build.
+- [x] OSM street ribbons in Unity: `SubmergedCityFetcher` fetches `/api/streets` (Overpass active highways, 100-1200 m radius, 600 s cache) and `UnitySubmergedWorldParity` builds ribbon meshes at `STREET_Y` on the seabed; the smoke test asserts a runtime segment at y=-319.85 after `SetRuntimeStreets`. Live `/api/streets` returns 250 active-highway segments with valid point arrays.
+- [x] Verify in Unity Editor 6000.3.24f1: `Unity.exe -batchmode -quit` compiles with 0 errors/0 warnings, and `SubmergedParitySmokeTest.Run` exits 0 with PASS (80/80 buildings and roofs, 4 islands, water y=0, seabed y=-320, OSM street ribbons at y=-319.85, heights 12.00..103.70, footprints 4×18m/76×12m). The project still has no scenes/prefabs, so this is headless editor verification, not a player build.
 
 ## Completed
 - [x] Fix crystal-clear see-through anime water (`uOpacity` uniform) & opaque illuminated submerged city (`submergedWorld.ts`)

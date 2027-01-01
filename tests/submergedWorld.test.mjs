@@ -105,12 +105,12 @@ const terrainElements = [
   },
 ];
 
-test('dive cycle is 0 -> -60 -> -120 -> 0 and reaches the ocean floor', () => {
+test('dive cycle is 0 -> MID_LEVEL_Y -> SEABED_Y -> 0 and reaches the ocean floor', () => {
   const { pc, playerMesh, avatarMesh } = makePlayer();
   pc.world.y = 0;
 
   assert.equal(pc.toggleSubmersible(), true, 'first press dives to the mid-water shelf');
-  assert.equal(pc.diveTargetY, -60);
+  assert.equal(pc.diveTargetY, MID_LEVEL_Y);
   run(pc, playerMesh, avatarMesh, new Set(), 8);
   assert.ok(Math.abs(pc.world.y - MID_LEVEL_Y) < 0.05, `mid-water depth ${pc.world.y}`);
 
@@ -138,7 +138,7 @@ test('pressing dive mid-descent reverses using the active target, and C never pa
   run(pc, playerMesh, avatarMesh, new Set(), 6);
   assert.ok(Math.abs(pc.world.y - MID_LEVEL_Y) < 0.05);
 
-  pc.toggleSubmersible(); // -> -120 (target stays set until the dive completes)
+  pc.toggleSubmersible(); // -> -320 (target stays set until the dive completes)
   run(pc, playerMesh, avatarMesh, new Set(), 1.5);
   assert.ok(pc.world.y < MID_LEVEL_Y && pc.world.y > SEABED_Y, `mid-descent depth ${pc.world.y}`);
   assert.equal(pc.toggleSubmersible(), false, 'mid-descent press surfaces instead of stacking targets');

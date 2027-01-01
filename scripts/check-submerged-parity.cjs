@@ -15,14 +15,16 @@ const unitySrc = fs.readFileSync(UNITY, "utf8");
 // --- 1. Unity formulas must mirror the web layer -------------------------
 const expectedFormulas = [
   "rawH = height ?? (levels ? levels * 3.5 : 24)",
-  "h    = min(110, max(12, rawH * 0.85))",
+  "h    = min(310, max(12, rawH * 0.85))",
   "(type == \"commercial\" || type == \"office\") ? 18f : 12f",
 ];
 for (const f of expectedFormulas) {
   if (!unitySrc.includes(f)) fail(`Unity file is missing the mirrored formula: ${f}`);
 }
-if (!/Mathf\.Min\(110f, Mathf\.Max\(12f, rawH \* 0\.85f\)\)/.test(unitySrc))
-  fail("C# height clamp does not match min(110, max(12, rawH*0.85))");
+if (!/Mathf\.Min\(maxHeight, Mathf\.Max\(12f, rawH \* 0\.85f\)\)/.test(unitySrc))
+  fail("C# height clamp does not match min(maxHeight, max(12, rawH*0.85))");
+if (!/Mathf\.Abs\(seabedLevelY\) - 10f/.test(unitySrc))
+  fail("C# max height does not derive from |SEABED_Y| - 10");
 if (!/type == "commercial" \|\| type == "office"\) \? 18f : 12f/.test(unitySrc))
   fail("C# footprint rule does not match the web 18/12 split");
 
@@ -61,17 +63,17 @@ for (const r of rows) {
 let maxH = 0, fp18 = 0, clamped = 0;
 for (const r of rows) {
   const rawH = r.height > 0 ? r.height : (r.levels > 0 ? r.levels * 3.5 : 24);
-  const h = Math.min(110, Math.max(12, rawH * 0.85));
-  if (h > 110.0001 || h < 11.9999) fail(`computed height out of range: ${h}`);
+  const h = Math.min(310, Math.max(12, rawH * 0.85));
+  if (h > 310.0001 || h < 11.9999) fail(`computed height out of range: ${h}`);
   maxH = Math.max(maxH, h);
-  if (Math.abs(h - 110) < 1e-9) clamped++;
+  if (Math.abs(h - 310) < 1e-9) clamped++;
   if (r.type === "commercial" || r.type === "office") fp18++;
 }
 
 console.log("PARITY OK");
 console.log(`  buildings: ${rows.length} (table == API == ids)`);
 console.log(`  coords/heights/levels verified per building`);
-console.log(`  height range: ${Math.min(...rows.map((r) => Math.min(110, Math.max(12, (r.height > 0 ? r.height : (r.levels > 0 ? r.levels * 3.5 : 24)) * 0.85)))).toFixed(1)}..${maxH.toFixed(1)} (clamped to 110: ${clamped})`);
+console.log(`  height range: ${Math.min(...rows.map((r) => Math.min(310, Math.max(12, (r.height > 0 ? r.height : (r.levels > 0 ? r.levels * 3.5 : 24)) * 0.85)))).toFixed(1)}..${maxH.toFixed(1)} (clamped to 310: ${clamped})`);
 console.log(`  footprint 18: ${fp18}, 12: ${rows.length - fp18}`);
 }
 

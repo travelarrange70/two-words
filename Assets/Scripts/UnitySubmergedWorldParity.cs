@@ -20,8 +20,8 @@ public class UnitySubmergedWorldParity : MonoBehaviour
 {
     [Header("Depth Layout (Meters) — matches src/engine/submergedWorld.ts")]
     public float waterLevelY = 0f;
-    public float streetLevelY = -119.85f; // STREET_Y in web (SEABED_Y + 0.15)
-    public float seabedLevelY = -220f;    // SEABED_Y in web
+    public float streetLevelY = -319.85f; // STREET_Y in web (SEABED_Y + 0.15)
+    public float seabedLevelY = -320f;    // SEABED_Y in web
 
     [Header("Water Appearance")]
     public Color waterTint = new Color(0.06f, 0.58f, 0.85f, 0.22f);
@@ -33,6 +33,9 @@ public class UnitySubmergedWorldParity : MonoBehaviour
 
     /// <summary>Live buildings from SubmergedCityFetcher; null until the first successful re-query.</summary>
     private SubmergedBuildingTable.Building[] _runtimeBuildings;
+
+    /// <summary>Live streets from SubmergedCityFetcher; null until the first successful re-query.</summary>
+    private SubmergedCityFetcher.StreetRoute[] _runtimeStreets;
 
     /// <summary>Emissive roof material shared by buildings in the current grid (cyan beacon, web parity).</summary>
     private Material _roofMaterial;
@@ -51,11 +54,13 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         fetcherObject.transform.SetParent(transform, false);
         fetcherObject.AddComponent<SubmergedCityFetcher>();
         SubmergedCityFetcher.BuildingsUpdated += SetRuntimeBuildings;
+        SubmergedCityFetcher.StreetsUpdated += SetRuntimeStreets;
     }
 
     private void OnDestroy()
     {
         SubmergedCityFetcher.BuildingsUpdated -= SetRuntimeBuildings;
+        SubmergedCityFetcher.StreetsUpdated -= SetRuntimeStreets;
     }
 
     /// <summary>
@@ -65,6 +70,16 @@ public class UnitySubmergedWorldParity : MonoBehaviour
     public void SetRuntimeBuildings(SubmergedBuildingTable.Building[] buildings)
     {
         _runtimeBuildings = buildings;
+        BuildSubmergedParityWorld();
+    }
+
+    /// <summary>
+    /// Installs a runtime street list (from SubmergedCityFetcher) and rebuilds the world so
+    /// real OSM streets manifest on the seabed underneath the player's GPS location.
+    /// </summary>
+    public void SetRuntimeStreets(SubmergedCityFetcher.StreetRoute[] streets)
+    {
+        _runtimeStreets = streets;
         BuildSubmergedParityWorld();
     }
 
@@ -81,6 +96,7 @@ public class UnitySubmergedWorldParity : MonoBehaviour
 
         CreateTranslucentWaterPlane();
         CreateSeabedPlane();
+        CreateSubmergedStreets();
         CreateSubmergedCityGrid();
         CreateNamedIslands();
         CreateWorldItems();
@@ -139,6 +155,57 @@ public class UnitySubmergedWorldParity : MonoBehaviour
             renderer.material = mat;
         }
         _spawnedObjects.Add(seabed);
+    }
+
+    private void CreateSubmergedStreets()
+    {
+        if (_runtimeStreets == null || _runtimeStreets.Length == 0) return;
+
+        double originLat;
+        double originLon;
+        TryGetOrigin(out originLat, out originLon);
+
+        var streetsRoot = new GameObject("SubmergedStreets").transform;
+        streetsRoot.SetParent(_root, false);
+
+        var roadMat = new Material(Shader.Find("Standard"));
+        roadMat.color = new Color(0.08f, 0.22f, 0.34f, 1f);
+        roadMat.EnableKeyword("_EMISSION");
+        roadMat.SetColor("_EmissionColor", new Color(0.05f, 0.35f, 0.55f, 1f));
+        roadMat.enableInstancing = true;
+
+        foreach (var route in _runtimeStreets)
+        {
+            if (route == null || route.points == null || route.points.Length < 2) continue;
+            float roadWidth = Mathf.Clamp(route.width, 1.5f, 12f);
+
+            for (int i = 0; i < route.points.Length - 1; i++)
+            {
+                Vector3 a = GeoCoordinateUtils.GPSToUnityPosition(
+                    route.points[i].lat, route.points[i].lon, streetLevelY, originLat, originLon, 0f);
+                Vector3 b = GeoCoordinateUtils.GPSToUnityPosition(
+                    route.points[i + 1].lat, route.points[i + 1].lon, streetLevelY, originLat, originLon, 0f);
+
+                Vector3 delta = b - a;
+                float length = delta.magnitude;
+                if (length < 0.25f) continue;
+
+                var seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                seg.name = string.IsNullOrEmpty(route.name) ? $"Street_{route.id}_{i}" : $"{route.name}_{i}";
+                seg.transform.SetParent(streetsRoot, false);
+                seg.transform.position = (a + b) * 0.5f;
+                seg.transform.rotation = Quaternion.LookRotation(delta.normalized, Vector3.up);
+                seg.transform.localScale = new Vector3(roadWidth, 0.12f, length);
+
+                var col = seg.GetComponent<Collider>();
+                if (col != null) DestroySafe(col);
+
+                var renderer = seg.GetComponent<Renderer>();
+                if (renderer != null) renderer.sharedMaterial = roadMat;
+
+                _spawnedObjects.Add(seg);
+            }
+        }
     }
 
     private void CreateSubmergedCityGrid()
@@ -214,13 +281,14 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         }
     }
 
-    private static float ComputeBuildingHeight(float height, int levels)
+    private float ComputeBuildingHeight(float height, int levels)
     {
         // Mirrors src/engine/submergedWorld.ts:
         //   rawH = height ?? (levels ? levels * 3.5 : 24)
-        //   h    = min(110, max(12, rawH * 0.85))
+        //   h    = min(310, max(12, rawH * 0.85))  // 310 = |SEABED_Y| - 10
         float rawH = height > 0f ? height : (levels > 0 ? levels * 3.5f : 24f);
-        return Mathf.Min(110f, Mathf.Max(12f, rawH * 0.85f));
+        float maxHeight = Mathf.Abs(seabedLevelY) - 10f;
+        return Mathf.Min(maxHeight, Mathf.Max(12f, rawH * 0.85f));
     }
 
     private static float FootprintForType(string type)
@@ -229,30 +297,34 @@ public class UnitySubmergedWorldParity : MonoBehaviour
         return (type == "commercial" || type == "office") ? 18f : 12f;
     }
 
+    /// <summary>
+    /// Returns the live GPS anchor when locked, otherwise the building table centroid
+    /// (editor fallback). Shared by buildings and streets so both use the same origin.
+    /// </summary>
+    private bool TryGetOrigin(out double originLat, out double originLon)
+    {
+        var anchor = GeoLocationAnchor.Instance;
+        if (anchor != null && anchor.isLocked)
+        {
+            originLat = anchor.anchorLatitude;
+            originLon = anchor.anchorLongitude;
+            return true;
+        }
+
+        EnsureCentroid();
+        originLat = _centroidLat;
+        originLon = _centroidLon;
+        return true;
+    }
+
     private void CreateSubmergedBuilding(SubmergedBuildingTable.Building b, Material mat)
     {
-        bool anchored = GeoLocationAnchor.Instance != null && GeoLocationAnchor.Instance.isLocked;
         double originLat;
         double originLon;
-        float originAlt;
-
-        if (anchored)
-        {
-            originLat = GeoLocationAnchor.Instance.anchorLatitude;
-            originLon = GeoLocationAnchor.Instance.anchorLongitude;
-            // Scene is sea-level: ignore GPS altitude so buildings sit on the same
-            // -120 m seabed as the web layer (which also uses altitude 0).
-            originAlt = 0f;
-        }
-        else
-        {
-            // Editor fallback: sit the city around its own centroid so it is still
-            // visible when no GPS anchor is locked (same intent as the islands' fallback).
-            EnsureCentroid();
-            originLat = _centroidLat;
-            originLon = _centroidLon;
-            originAlt = 0f;
-        }
+        TryGetOrigin(out originLat, out originLon);
+        // Scene is sea-level: ignore GPS altitude so buildings sit on the same
+        // seabed as the web layer (which also uses altitude 0).
+        float originAlt = 0f;
 
         // GPSToUnityPosition returns (X=east meters, Y=altitude delta, Z=north meters).
         Vector3 basePos = GeoCoordinateUtils.GPSToUnityPosition(
