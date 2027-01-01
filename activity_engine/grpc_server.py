@@ -212,10 +212,12 @@ def serve() -> None:
     )
     host = os.getenv("GRPC_HOST", "0.0.0.0")
     port = os.getenv("GRPC_PORT", "50051")
-    # Warm up local offline embeddings so first gRPC request responds quickly
+    # Warm up local offline embeddings so first gRPC request responds quickly.
+    # Use score_candidates (EmbeddingRanker has no embed_text method) and keep the
+    # model load local-only so the first request cannot stall on a network check.
     try:
         from .engine import _DEFAULT_EMBEDDINGS
-        _DEFAULT_EMBEDDINGS.embed_text("warmup")
+        _DEFAULT_EMBEDDINGS.score_candidates("warmup", "warmup", ["warmup activity"])
     except Exception as exc:
         logger.warning("Embedding warmup skipped: %s", exc)
     server, bound_port = create_grpc_server(f"{host}:{port}")

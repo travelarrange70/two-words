@@ -44,10 +44,17 @@ class EmbeddingRanker:
             return
         self._tried_load = True
         try:
+            # Prefer the local Hugging Face cache: a network-checked load can stall
+            # 10-15s on the first request, which blows past the gRPC client deadline.
             from sentence_transformers import SentenceTransformer  # type: ignore
 
-            self._model = SentenceTransformer(self.config.embedding_model)
-            logger.info("Loaded embedding model: %s", self.config.embedding_model)
+            try:
+                self._model = SentenceTransformer(self.config.embedding_model, local_files_only=True)
+                logger.info("Loaded embedding model (local cache): %s", self.config.embedding_model)
+            except Exception as local_exc:
+                logger.info("Local embedding cache unavailable (%s); loading model", local_exc)
+                self._model = SentenceTransformer(self.config.embedding_model)
+                logger.info("Loaded embedding model (downloaded): %s", self.config.embedding_model)
         except Exception as exc:
             logger.info("Using lightweight offline n-gram similarity (%s)", exc)
             self._model = None
