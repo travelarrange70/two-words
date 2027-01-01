@@ -108,6 +108,7 @@ server/player_save.json
 
 # Audit/recovery backups, logs & Python caches
 .agent_backups/
+.cache/
 *.log
 .tunnel/*.log
 .pytest_cache/

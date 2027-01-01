@@ -46,3 +46,11 @@
 - [x] Execute the 8-item `docs/MASTERPLAN.md` improvement plan: server spawn/ambition/event caps and type checks,
   WS origin verification + dual attribution keys, loot `lootAmount`, Stripe origin guard, JSON 404/logging/generic 5xx,
   client per-socket reconnect cleanup and complete disposal (wired to player-setup re-init), and 6 new integration tests
+
+## Unit 2 — Submarine 6-DoF & Free-Swim (Tier 2)
+- [x] Full 6-DoF submarine (pitch/yaw/roll + surge/sway/heave), depth-aware buoyancy, headlight/sonar, and data-driven bounds from `UnitySubmergedWorldParity.CurrentBuildings` (seabed -320 / water 0).
+- [x] Free-swim disembark/re-board mid-water (G), 0.45s smooth re-board, 3D avatar with neutral buoyancy and axis-separated collision resolution.
+- [x] Headless verification: `Submerged6DOFModeSmokeTest` PASS (80 bounds volumes, building solid/roof clear, disembark, avatar near/outside, re-board, blocked disembark in building, toggles/headlight/sonar); `SubmergedParitySmokeTest` PASS (80 buildings/roofs, 4 islands, 4 docks, 4 nameplates, 12 tokens, 60 items, heights 12..103.7, 18/12 footprints).
+- [x] Files: `Assets/Scripts/Submerged6DOFMode.cs`, `FreeSwimController.cs`, new `SubmergedDiveBounds.cs`, new `Assets/Editor/Submerged6DOFModeSmokeTest.cs`. `BackendNetworkManager` keeps a persistent `/ws/fleet` connection (with REST fallback) and maps `/api/fleet/events` to POIs; the parity test re-asserts the lat/lng -> latitude/longitude mapping after an accidental REST-only rewrite removed it.
+- [x] Robustness: disembark picks a clear avatar spawn (never starts inside a building); web clean UI is opt-in via `?clean-ui`; gRPC readiness and child-pipe draining fixed so the suite is stable under parallel runs (40 passed, 1 skipped).
+- Note: component verified headless; no scene/prefab added (minimal scene is a placeholder per the project's existing note). Attach `Submerged6DOFMode` to a submarine GameObject to use it.
