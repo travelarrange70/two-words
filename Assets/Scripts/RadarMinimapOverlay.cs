@@ -87,7 +87,32 @@ namespace TwoWords.UI
 
                         // Rotate according to heading if radar is compass-aligned
                         Vector2 uiPos = new Vector2(normX * radarUiRadius, normZ * radarUiRadius);
-                        _activeBlips[i].GetComponent<RectTransform>().anchoredPosition = uiPos;
+                        RectTransform blipRt = _activeBlips[i].GetComponent<RectTransform>();
+                        blipRt.anchoredPosition = uiPos;
+
+                        // MMORPG-style vertical elevation cue (GW2 / FFXIV pattern):
+                        // tint & fade blips based on vertical delta (above = cyan, below = amber, same-plane = emerald).
+                        Image blipImg = _activeBlips[i].GetComponent<Image>();
+                        if (blipImg != null)
+                        {
+                            float dy = delta.y;
+                            float alpha = Mathf.Clamp(1f - Mathf.Abs(dy) / 160f, 0.35f, 1f);
+                            if (dy > 4f)
+                            {
+                                blipImg.color = new Color(0.4f, 0.95f, 1f, alpha);
+                                blipRt.localScale = Vector3.one * 0.85f;
+                            }
+                            else if (dy < -4f)
+                            {
+                                blipImg.color = new Color(1f, 0.7f, 0.25f, alpha);
+                                blipRt.localScale = Vector3.one * 0.85f;
+                            }
+                            else
+                            {
+                                blipImg.color = new Color(0.3f, 1f, 0.55f, 1f);
+                                blipRt.localScale = Vector3.one * 1.15f;
+                            }
+                        }
                     }
                     else
                     {
