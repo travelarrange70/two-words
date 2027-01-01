@@ -16,13 +16,12 @@ namespace TwoWords.Network
     public class PlayerUpdatePayload
     {
         public string playerId;
-        public double lat;
-        public double lng;
+        public double latitude;
+        public double longitude;
         public float altitude;
         public float heading;
         public int score;
         public int level;
-        public int doubloons;
         public string mode;
     }
 
@@ -58,9 +57,20 @@ namespace TwoWords.Network
         public List<FleetEventDto> events;
     }
 
+    [System.Serializable]
+    public class POIListResponse
+    {
+        public bool success;
+        public int count;
+        public List<POIData> pois;
+    }
+
     /// <summary>
     /// Connects Unity to the local TwoWords Backend Server (http://localhost:3001).
-    /// Periodically syncs live GPS position, score, level, and fetches server fleet events.
+    /// Keeps a persistent /ws/fleet connection for live fleet events and position
+    /// broadcasts, with a REST fallback (/api/player/update, /api/fleet/events) when
+    /// the socket is unavailable. Periodically syncs GPS position, score, level,
+    /// fetches the GPS lock, and merges server POIs + fleet events onto the map.
     /// </summary>
     public class BackendNetworkManager : MonoBehaviour
     {
@@ -80,6 +90,9 @@ namespace TwoWords.Network
         private CancellationTokenSource _wsCts;
         private readonly ConcurrentQueue<string> _incomingWsMessages = new ConcurrentQueue<string>();
         private int _wsReconnectAttempts = 0;
+
+        private List<POIData> _staticPois = new List<POIData>();
+        private List<POIData> _fleetPois;
 
         public event Action<string> OnFleetSocketMessage;
 
@@ -107,6 +120,7 @@ namespace TwoWords.Network
             StartCoroutine(CheckServerHealthCoroutine());
             StartCoroutine(FetchGpsLockCoroutine());
             StartCoroutine(FetchServerPOIsCoroutine());
+            StartCoroutine(FetchFleetEventsCoroutine());
             StartWebSocketLoop();
         }
 
@@ -170,7 +184,7 @@ namespace TwoWords.Network
                     string joinJson = $"{{\"type\":\"join\",\"playerId\":\"{playerId}\",\"name\":\"{playerId}\",\"lat\":{lat},\"lng\":{lng},\"platform\":\"unity\"}}";
                     await SendWsTextAsync(joinJson, ct);
 
-                    var heartbeatTask = RunWsHeartbeatAsync(_ws, ct);
+                    Task heartbeatTask = RunWsHeartbeatAsync(_ws, ct);
                     await ReceiveWsLoopAsync(_ws, ct);
                     await heartbeatTask;
                 }
@@ -219,14 +233,14 @@ namespace TwoWords.Network
         private async Task ReceiveWsLoopAsync(ClientWebSocket socket, CancellationToken ct)
         {
             byte[] buffer = new byte[16384];
-            var sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder();
             while (!ct.IsCancellationRequested && socket.State == WebSocketState.Open)
             {
                 var segment = new ArraySegment<byte>(buffer);
                 WebSocketReceiveResult result = await socket.ReceiveAsync(segment, ct);
                 if (result.MessageType == WebSocketMessageType.Close)
                 {
-                    await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "closing", ct);
+                    try { await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "closing", ct); } catch { }
                     break;
                 }
                 sb.Append(Encoding.UTF8.GetString(buffer, 0, result.Count));
@@ -302,7 +316,7 @@ namespace TwoWords.Network
 
         private IEnumerator CheckServerHealthCoroutine()
         {
-            using (UnityWebRequest req = UnityWebRequest.Get($"{serverUrl}/api/fleet/events"))
+            using (UnityWebRequest req = UnityWebRequest.Get($"{serverUrl}/api/status"))
             {
                 yield return req.SendWebRequest();
 
@@ -344,26 +358,17 @@ namespace TwoWords.Network
 
         private IEnumerator FetchServerPOIsCoroutine()
         {
-            using (UnityWebRequest req = UnityWebRequest.Get($"{serverUrl}/api/fleet/events"))
+            using (UnityWebRequest req = UnityWebRequest.Get($"{serverUrl}/api/pois"))
             {
                 yield return req.SendWebRequest();
 
                 if (req.result == UnityWebRequest.Result.Success)
                 {
-                    string json = req.downloadHandler.text;
                     try
                     {
-                        FleetEventListResponse response = JsonUtility.FromJson<FleetEventListResponse>(json);
-                        if (response != null && MapPOIController.Instance != null)
-                        {
-                            // The events endpoint returns world events with lat/lng; map
-                            // them to POIData (latitude/longitude) instead of assigning
-                            // the raw list, which would place every POI at (0,0).
-                            List<POIData> pois = MapFleetEventsToPOIs(response.events);
-                            MapPOIController.Instance.predefinedPOIs = pois;
-                            MapPOIController.Instance.SpawnAllPOIsInWorld();
-                            Debug.Log($"[BackendNetworkManager] Synced {pois.Count} POIs from backend.");
-                        }
+                        POIListResponse response = JsonUtility.FromJson<POIListResponse>(req.downloadHandler.text);
+                        _staticPois = response != null && response.pois != null ? response.pois : new List<POIData>();
+                        ApplyPois();
                     }
                     catch (Exception ex)
                     {
@@ -371,6 +376,55 @@ namespace TwoWords.Network
                     }
                 }
             }
+        }
+
+        private IEnumerator FetchFleetEventsCoroutine()
+        {
+            using (UnityWebRequest req = UnityWebRequest.Get($"{serverUrl}/api/fleet/events"))
+            {
+                yield return req.SendWebRequest();
+
+                if (req.result == UnityWebRequest.Result.Success)
+                {
+                    try
+                    {
+                        FleetEventListResponse response = JsonUtility.FromJson<FleetEventListResponse>(req.downloadHandler.text);
+                        _fleetPois = MapFleetEventsToPOIs(response != null ? response.events : null);
+                        ApplyPois();
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.LogWarning($"[BackendNetworkManager] Error parsing fleet event response: {ex.Message}");
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// Merges static POIs and fleet events (de-duplicated by id) and re-spawns the map pins.
+        /// </summary>
+        private void ApplyPois()
+        {
+            if (MapPOIController.Instance == null) return;
+
+            var merged = new List<POIData>(_staticPois);
+            var seen = new HashSet<string>();
+            foreach (var poi in merged)
+            {
+                if (!string.IsNullOrEmpty(poi.id)) seen.Add(poi.id);
+            }
+            if (_fleetPois != null)
+            {
+                foreach (var poi in _fleetPois)
+                {
+                    if (string.IsNullOrEmpty(poi.id) || !seen.Add(poi.id)) continue;
+                    merged.Add(poi);
+                }
+            }
+
+            MapPOIController.Instance.predefinedPOIs = merged;
+            MapPOIController.Instance.SpawnAllPOIsInWorld();
+            Debug.Log($"[BackendNetworkManager] Synced {merged.Count} POIs from backend.");
         }
 
         private IEnumerator SendLocationUpdateCoroutine()
@@ -382,25 +436,21 @@ namespace TwoWords.Network
             int currentScore = GameManager.Instance != null ? GameManager.Instance.playerScore : 0;
             int currentLevel = GameManager.Instance != null ? GameManager.Instance.playerLevel : 1;
 
-            // NOTE: habitStreakDays / shipFuel / legoBricks / idleNauticalMiles are not
-            // tracked by GameManager and are not read by the server, so they are omitted
-            // from the Unity->server update payload instead of sending zero placeholders.
             PlayerUpdatePayload payload = new PlayerUpdatePayload
             {
                 playerId = playerId,
-                lat = GPSLocationProvider.Instance.currentLatitude,
-                lng = GPSLocationProvider.Instance.currentLongitude,
+                latitude = GPSLocationProvider.Instance.currentLatitude,
+                longitude = GPSLocationProvider.Instance.currentLongitude,
                 altitude = GPSLocationProvider.Instance.currentAltitude,
                 heading = GPSLocationProvider.Instance.currentHeading,
                 score = currentScore,
                 level = currentLevel,
-                doubloons = currentScore,
                 mode = modeStr
             };
 
             string json = JsonUtility.ToJson(payload);
 
-            using (UnityWebRequest req = new UnityWebRequest($"{serverUrl}/api/fleet/sync", "POST"))
+            using (UnityWebRequest req = new UnityWebRequest($"{serverUrl}/api/player/update", "POST"))
             {
                 byte[] bodyRaw = Encoding.UTF8.GetBytes(json);
                 req.uploadHandler = new UploadHandlerRaw(bodyRaw);
