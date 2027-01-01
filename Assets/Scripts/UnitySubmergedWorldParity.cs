@@ -34,6 +34,14 @@ public class UnitySubmergedWorldParity : MonoBehaviour
     /// <summary>Live buildings from SubmergedCityFetcher; null until the first successful re-query.</summary>
     private SubmergedBuildingTable.Building[] _runtimeBuildings;
 
+    /// <summary>
+    /// Buildings currently rendered by the parity world: the live runtime set when the
+    /// fetcher has hydrated it, otherwise the generated snapshot. Shared with the
+    /// 6-DoF dive-bounds provider so collision volumes match the visible city.
+    /// </summary>
+    public IReadOnlyList<SubmergedBuildingTable.Building> CurrentBuildings =>
+        _runtimeBuildings != null && _runtimeBuildings.Length > 0 ? _runtimeBuildings : SubmergedBuildingTable.Items;
+
     /// <summary>Live streets from SubmergedCityFetcher; null until the first successful re-query.</summary>
     private SubmergedCityFetcher.StreetRoute[] _runtimeStreets;
 
