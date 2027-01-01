@@ -136,7 +136,10 @@ export class GameEngine {
       this.looking = false;
     };
 
-  constructor(container: HTMLElement, player: PlayerProfile, callbacks: EngineCallbacks = {}) {
+  private readonly cleanUi: boolean;
+
+  constructor(container: HTMLElement, player: PlayerProfile, callbacks: EngineCallbacks = {}, cleanUi = false) {
+    this.cleanUi = cleanUi;
     this.container = container;
     this.player = player;
     this.callbacks = callbacks;
@@ -278,7 +281,7 @@ export class GameEngine {
       navigator.xr
         .isSessionSupported('immersive-ar')
         .then((supported) => {
-          if (!supported) return;
+          if (this.cleanUi || !supported) return;
           const arBtn = ARButton.createButton(this.renderer, {
             optionalFeatures: ['hit-test', 'local-floor'],
           });
@@ -549,7 +552,7 @@ export class GameEngine {
           this.recentlyExitedLocations.delete(id);
         }
       }
-      if (!this.activeLocationOpen) {
+      if (!this.activeLocationOpen && !this.cleanUi) {
         const entered = nearby.find((e) => {
           if (e.state !== 'active' || this.recentlyExitedLocations.has(e.id)) return false;
           if (e.category !== 'map_node' && !e.metadata?.partner) return false;
@@ -701,6 +704,7 @@ export class GameEngine {
       this.timeOfDayOffset += 21;
       this.callbacks.onStatusChanged?.('🌤️ Shifted Time of Day / Ocean Lighting');
     } else if (key === 'h') {
+      if (this.cleanUi) return;
       const open = this.controlsLegend.toggle();
       this.callbacks.onStatusChanged?.(open ? '⌨️ Controls Legend Open' : '⌨️ Controls Legend Closed');
     } else if (key === 'r') {
@@ -713,8 +717,8 @@ export class GameEngine {
       const target = this.entityManager.getNearestEncounter(this.playerController.world, 24);
       if (target) {
         if (target.category === 'map_node' || target.metadata?.partner) {
-          this.openVenueScreen(target);
-        } else {
+          if (!this.cleanUi) this.openVenueScreen(target);
+        } else if (!this.cleanUi) {
           openEncounterModal(this.container, { id: target.id, name: target.name, rewardDoubloons: 25 }, (caught, reward) => {
             if (caught && reward > 0) {
               this.player.doubloons += reward;
@@ -746,6 +750,7 @@ export class GameEngine {
     } else if (key === 'g') {
       this.toggleDisembark();
     } else if (key === 'v') {
+      if (this.cleanUi) return;
       this.cycleViewMode();
     } else if (key === 'i') {
       const submerged = this.playerController.toggleSubmersible();
@@ -768,9 +773,9 @@ export class GameEngine {
       const nearIsland = this.entityManager.getNearestEncounter(this.playerController.world, 18);
       if (nearIsland && (nearIsland.category === 'map_node' || nearIsland.metadata?.partner)) {
         this.callbacks.onStatusChanged?.(`🏝️ Went ashore at ${nearIsland.name}!`);
-        if (!this.activeLocationOpen) {
-          this.openVenueScreen(nearIsland);
-        }
+        if (!this.activeLocationOpen && !this.cleanUi) {
+                  this.openVenueScreen(nearIsland);
+                }
       } else {
         this.callbacks.onStatusChanged?.('🚶 Disembarked! Walking on foot (Press G to board ship)');
       }

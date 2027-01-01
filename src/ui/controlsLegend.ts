@@ -9,7 +9,7 @@ const CONTROLS_LIST: Array<[string, string]> = [
   ['Q / C / PgDn', 'Dive Underwater (to submerged city)'],
   ['U / PgUp', 'Ascend Underwater'],
   ['I', 'Toggle Dive / Surface (Submersible Mode)'],
-  ['E', 'Interact / Encounter nearby target'],
+  ['E', 'Interact with nearby target'],
   ['O / K', 'Pitch Nose Up / Down (dive angle)'],
   ['J / L', 'Roll Left / Right (bank & barrel roll)'],
   ['Space', 'Wind Dash (ship) / Jump Roll (on foot)'],

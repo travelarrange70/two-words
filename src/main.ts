@@ -13,6 +13,9 @@ import { TwoWordsQuestHud } from './ui/twoWordsQuestHud';
 const appRoot = document.getElementById('app') || document.body;
 const hudBar = document.getElementById('hud-bar');
 
+// Opt-in clean mode (?clean-ui): no HUD/panels/modals/popups, only the 3D canvas.
+const CLEAN_UI = new URLSearchParams(window.location.search).has('clean-ui');
+
 let activeEngine: GameEngine | null = null;
 let activeHud: AnimeHudController | null = null;
 let activeSocial: SocialPanelController | null = null;
@@ -22,6 +25,18 @@ let activeIdleEngine: IdlePirateEngine | null = null;
 let activeMiniGames: MiniGamesController | null = null;
 let fleetSocket: FleetSocketClient | null = null;
 let syncTimer: number | null = null;
+
+function stripGameUi(): void {
+  const canvas = appRoot.querySelector('canvas');
+  if (canvas) {
+    for (const child of Array.from(appRoot.children)) {
+      if (child !== canvas) child.remove();
+    }
+  }
+  document
+    .querySelectorAll('#tw-voyage-log, #pirate-minigames-modal, #tw-location-screen, #tw-encounter-modal, #ARButton, .ARButton')
+    .forEach((el) => el.remove());
+}
 
 mountPlayerSetup(appRoot, (profile) => {
   const saved = loadLocalSave();
@@ -36,7 +51,7 @@ mountPlayerSetup(appRoot, (profile) => {
   const wordB = saved?.wordB ?? initWordB;
   if (hudBar) hudBar.style.display = 'none';
   activeHud?.destroy();
-  activeHud = mountAnimeHud(
+  activeHud = CLEAN_UI ? null : mountAnimeHud(
     appRoot,
     profile,
     () => {
@@ -52,10 +67,10 @@ mountPlayerSetup(appRoot, (profile) => {
       if (mode) activeHud?.setDisembarkMode?.(mode);
     }
   );
-  activeHud.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
+  activeHud?.updateStatus(`🌍 "${twoWords}" — Eyes up, explore IRL!`);
 
   activeQuestHud?.dispose();
-  activeQuestHud = new TwoWordsQuestHud(
+  activeQuestHud = CLEAN_UI ? null : new TwoWordsQuestHud(
     appRoot,
     (wordA, wordB) => {
       activeHud?.updateStatus(`🧭 Compass tuned to "${wordA} ${wordB}"`);
@@ -130,7 +145,7 @@ mountPlayerSetup(appRoot, (profile) => {
     }
   );
   activeMiniGames?.destroy();
-  activeMiniGames = mountMiniGamesController(appRoot, {
+  activeMiniGames = CLEAN_UI ? null : mountMiniGamesController(appRoot, {
     getDoubloons: () => profile.doubloons,
     onDeltaDoubloons: (delta, reason) => {
       profile.doubloons = Math.max(0, profile.doubloons + delta);
@@ -145,7 +160,7 @@ mountPlayerSetup(appRoot, (profile) => {
     },
   });
 
-  activeIdleHud = mountIdlePirateHud(appRoot, activeIdleEngine.getSnapshot(), {
+  activeIdleHud = CLEAN_UI ? null : mountIdlePirateHud(appRoot, activeIdleEngine.getSnapshot(), {
     onDispatch: () => {
       const ev = activeIdleEngine?.dispatchExpedition();
       if (!ev && activeIdleEngine) {
@@ -179,7 +194,7 @@ mountPlayerSetup(appRoot, (profile) => {
   activeIdleEngine.start();
 
   activeSocial?.destroy();
-  activeSocial = mountSocialPanel(appRoot, profile, {
+  activeSocial = CLEAN_UI ? null : mountSocialPanel(appRoot, profile, {
     onSendChat: (text) => fleetSocket?.sendChat(text),
     onSendEmote: (emote) => {
       fleetSocket?.sendEmote(emote);
@@ -269,10 +284,14 @@ mountPlayerSetup(appRoot, (profile) => {
     onDepthChanged: (depthY) => {
       activeQuestHud?.setDepthZone(depthY);
     }
-  });
+  }, CLEAN_UI);
   activeEngine.start();
+  if (CLEAN_UI) {
+    stripGameUi();
+    window.setTimeout(stripGameUi, 1500);
+  }
   ownedUpgrades.forEach((u) => activeEngine?.applyUpgrade(u));
-  void activeQuestHud.fetchAndUpdateQuests(
+  void activeQuestHud?.fetchAndUpdateQuests(
     wordA,
     wordB,
     profile.geoCoordinates.latitude,
@@ -408,4 +427,5 @@ mountPlayerSetup(appRoot, (profile) => {
         // Offline / local-only mode
       });
   }, 3000);
-});
+}, { autoStart: CLEAN_UI });
+

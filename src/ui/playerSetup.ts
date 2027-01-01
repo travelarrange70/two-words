@@ -176,8 +176,45 @@ const ANIME_SETUP_STYLES = `
  */
 export function mountPlayerSetup(
   container: HTMLElement,
-  onStart: (profile: PlayerProfile) => void
+  onStart: (profile: PlayerProfile) => void,
+  options: { autoStart?: boolean } = {}
 ): void {
+  const buildProfile = (
+    selected: AnimeCharacterPreset,
+    displayName: string,
+    twoWords: string,
+    avatarStyle: { skinColor: string; hairColor: string; outfitColor: string; hatStyle: 'tricorn' | 'bandana' | 'none' }
+  ): PlayerProfile => {
+    const profile: PlayerProfile = {
+      id: `player_${Date.now()}`,
+      displayName,
+      faction: selected.faction,
+      teamColorHex: selected.accentHex,
+      avatarModelType: selected.shipClass,
+      stats: { ...selected.stats },
+      loadout: { ...selected.loadout },
+      geoCoordinates: { ...DEFAULT_ORIGIN },
+      worldCoordinates: { x: 0, y: 0, z: 0 },
+      level: 1,
+      doubloons: 150,
+      state: 'active',
+    };
+    (profile as PlayerProfile & { twoWords?: string; avatarStyle?: Record<string, string> }).twoWords = twoWords;
+    (profile as PlayerProfile & { avatarStyle?: Record<string, string> }).avatarStyle = avatarStyle;
+    return profile;
+  };
+
+  if (options.autoStart) {
+    const selected = ANIME_CHARACTERS[0];
+    onStart(buildProfile(selected, selected.name, 'crimson tide', {
+      skinColor: '#fcd34d',
+      hairColor: '#1e293b',
+      outfitColor: selected.accentHex,
+      hatStyle: 'tricorn',
+    }));
+    return;
+  }
+
   if (!document.getElementById('tw-anime-setup-styles')) {
     const style = document.createElement('style');
     style.id = 'tw-anime-setup-styles';
@@ -306,29 +343,13 @@ export function mountPlayerSetup(
       const outfitInput = detailEl.querySelector<HTMLInputElement>('#tw-av-outfit');
       const hatSelect = detailEl.querySelector<HTMLSelectElement>('#tw-av-hat');
       const twoWords = wordsInput?.value.trim() || 'crimson tide';
-      const profile: PlayerProfile = {
-        id: `player_${Date.now()}`,
-        displayName: nameInput?.value.trim() || selected.name,
-        faction: selected.faction,
-        teamColorHex: selected.accentHex,
-        avatarModelType: selected.shipClass,
-        stats: { ...selected.stats },
-        loadout: { ...selected.loadout },
-        geoCoordinates: { ...DEFAULT_ORIGIN },
-        worldCoordinates: { x: 0, y: 0, z: 0 },
-        level: 1,
-        doubloons: 150,
-        state: 'active'
-      };
-
-      overlay.remove();
-      (profile as PlayerProfile & { twoWords?: string; avatarStyle?: Record<string, string> }).twoWords = twoWords;
-      (profile as PlayerProfile & { avatarStyle?: Record<string, string> }).avatarStyle = {
+      const profile = buildProfile(selected, nameInput?.value.trim() || selected.name, twoWords, {
         skinColor: skinInput?.value || '#fcd34d',
         hairColor: hairInput?.value || '#1e293b',
         outfitColor: outfitInput?.value || selected.accentHex,
         hatStyle: (hatSelect?.value as 'tricorn' | 'bandana' | 'none') || 'tricorn',
-      };
+      });
+      overlay.remove();
       onStart(profile);
     });
   };
