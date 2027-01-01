@@ -23,6 +23,18 @@ function getFreePort() {
   });
 }
 
+function spawnDrained(cmd, args, env) {
+  const proc = spawn(cmd, args, { cwd: projectRoot, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  const drain = (chunk) => {
+    output = (output + chunk).slice(-16384);
+  };
+  proc.stdout.on('data', drain);
+  proc.stderr.on('data', drain);
+  proc.getOutput = () => output;
+  return proc;
+}
+
 async function waitForServer(baseUrl, timeoutMs = 8000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -63,10 +75,8 @@ describe('Unified Pipeline, Broker Broadcasts, MMO Replication & Health', () => 
   before(async () => {
     port = await getFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
-    serverProc = spawn(process.execPath, [path.join(projectRoot, 'server', 'server.js')], {
-      cwd: projectRoot,
-      env: { ...process.env, PORT: String(port), DISABLE_HTTPS: '1', NODE_ENV: 'test' },
-      stdio: ['ignore', 'pipe', 'pipe'],
+    serverProc = spawnDrained(process.execPath, [path.join(projectRoot, 'server', 'server.js')], {
+      PORT: String(port), DISABLE_HTTPS: '1', NODE_ENV: 'test',
     });
     await waitForServer(baseUrl);
   });
@@ -174,10 +184,8 @@ describe('Node <-> Python gRPC Integration', () => {
     const winPy312 = 'C:\\Users\\x\\AppData\\Local\\Programs\\Python\\Python312\\python.exe';
     const pyExe = process.env.PYTHON_BIN || (fs.existsSync(winPy312) ? winPy312 : 'python3');
 
-    pyProc = spawn(pyExe, ['-m', 'activity_engine.grpc_server'], {
-      cwd: projectRoot,
-      env: { ...process.env, GRPC_HOST: '127.0.0.1', GRPC_PORT: String(grpcPort) },
-      stdio: ['ignore', 'pipe', 'pipe'],
+    pyProc = spawnDrained(pyExe, ['-m', 'activity_engine.grpc_server'], {
+      GRPC_HOST: '127.0.0.1', GRPC_PORT: String(grpcPort),
     });
 
     // Wait until Python gRPC port accepts TCP connections (allows embedding warmup)
@@ -198,17 +206,16 @@ describe('Node <-> Python gRPC Integration', () => {
       }
     }
 
-    nodeProc = spawn(process.execPath, [path.join(projectRoot, 'server', 'pirateServer.js')], {
-      cwd: projectRoot,
-      env: {
+    nodeProc = spawnDrained(process.execPath, [path.join(projectRoot, 'server', 'pirateServer.js')], {
         ...process.env,
         PORT: String(httpPort),
         PY_GRPC_TARGET: `127.0.0.1:${grpcPort}`,
+        PY_GRPC_TIMEOUT_MS: '30000',
         NODE_ENV: 'test',
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    });
-    await waitForServer(`http://127.0.0.1:${httpPort}`);
+      });
+    // The Python pipeline warms its local embedding model before it listens; under a
+    // parallel test run that can take longer than the default readiness window.
+    await waitForServer(`http://127.0.0.1:${httpPort}`, 30000);
   });
 
   after(() => {

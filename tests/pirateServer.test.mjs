@@ -22,6 +22,24 @@ function getFreePort() {
   });
 }
 
+function spawnTestServer(port) {
+  const proc = spawn(process.execPath, [path.join(projectRoot, 'server', 'pirateServer.js')], {
+    cwd: projectRoot,
+    env: { ...process.env, PORT: String(port) },
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  // Drain the child pipes: if they fill up the server blocks and unrelated
+  // requests start timing out.
+  let output = '';
+  const drain = (chunk) => {
+    output = (output + chunk).slice(-16384);
+  };
+  proc.stdout.on('data', drain);
+  proc.stderr.on('data', drain);
+  proc.getOutput = () => output;
+  return proc;
+}
+
 async function waitForServer(baseUrl, timeoutMs = 8000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -44,11 +62,7 @@ describe('pirateServer REST & WebSocket', () => {
   before(async () => {
     port = await getFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
-    serverProc = spawn(process.execPath, [path.join(projectRoot, 'server', 'pirateServer.js')], {
-      cwd: projectRoot,
-      env: { ...process.env, PORT: String(port) },
-      stdio: ['ignore', 'pipe', 'pipe']
-    });
+    serverProc = spawnTestServer(port);
     await waitForServer(baseUrl);
   });
 
@@ -641,11 +655,7 @@ describe('GET /api/buildings geography', () => {
   before(async () => {
     port = await getFreePort();
     baseUrl = `http://127.0.0.1:${port}`;
-    serverProc = spawn(process.execPath, [path.join(projectRoot, 'server', 'pirateServer.js')], {
-      cwd: projectRoot,
-      env: { ...process.env, PORT: String(port) },
-      stdio: ['ignore', 'pipe', 'pipe']
-    });
+    serverProc = spawnTestServer(port);
     await waitForServer(baseUrl);
   });
 
