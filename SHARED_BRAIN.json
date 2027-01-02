@@ -1,472 +1,700 @@
 ﻿{
-    "version":  "1.0.0",
-    "project":  "TwoWords",
-    "projectPath":  "C:\\Users\\x\\Desktop\\TwoWords",
-    "updatedAt":  "2026-12-18T08:31:39-08:00",
-    "activeGoal":  "Deep player immersion via unified Web + Unity 3D AR \u0026 real-time shared brain coordination across AI agents and human developer",
-    "currentFileLock":  {
-                            "file":  null,
-                            "lockedBy":  null,
-                            "lockedAt":  null,
-                            "purpose":  null
-                        },
-    "connectedAgents":  {
-                            "user":  {
-                                         "name":  "User",
-                                         "role":  "Creator / Lead Architect",
-                                         "status":  "online",
-                                         "activeTool":  "VisualStudio / Unity"
-                                     },
-                            "antigravity":  {
-                                                "name":  "Antigravity",
-                                                "role":  "Full-Stack \u0026 Systems Agent",
-                                                "status":  "online",
-                                                "activeTool":  "Antigravity IDE"
-                                            },
-                            "claude":  {
-                                           "name":  "Claude Code",
-                                           "role":  "Architecture \u0026 Logic Agent",
-                                           "status":  "standby",
-                                           "activeTool":  "CLI"
-                                       },
-                            "gemini":  {
-                                           "name":  "Gemini CLI",
-                                           "role":  "Cartography \u0026 Multimodal Agent",
-                                           "status":  "standby",
-                                           "activeTool":  "CLI"
-                                       },
-                            "unity":  {
-                                          "name":  "Unity Editor Bridge",
-                                          "role":  "3D Immersion Engine \u0026 Live AR Engine",
-                                          "status":  "listening",
-                                          "activeTool":  "Unity 2022/2023"
-                                      }
-                        },
-    "recentEvents":  [
-                         {
-                             "timestamp":  "2026-11-29T21:42:00-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Initialized shared brain and collaborative file locking system"
-                         },
-                         {
-                             "timestamp":  "2026-11-29T21:43:20-08:00",
-                             "agent":  "User",
-                             "action":  "LOCKED \u0027index.html\u0027 (Testing Lock)"
-                         },
-                         {
-                             "timestamp":  "2026-11-29T21:43:20-08:00",
-                             "agent":  "User",
-                             "action":  "UNLOCKED \u0027index.html\u0027"
-                         },
-                         {
-                             "timestamp":  "2026-11-29T21:44:53-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED \u0027index.html\u0027 (Restore view mode selector button for Playwright E2E and UI navigation)"
-                         },
-                         {
-                             "timestamp":  "2026-11-29T21:46:36-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED index.html"
-                         },
-                         {
-                             "timestamp":  "2026-11-29T21:46:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Verified 9/9 passing Playwright E2E tests and unlocked index.html"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:09:24-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED server/pirateServer.js (Add multiplayer fleet events \u0026 unified Unity/Web AR sync)"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:10:05-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED server/pirateServer.js"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:10:25-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED TwoWords/Assets/Scripts/PirateFleetARSync.cs (Create Unity 3D AR Pirate Fleet \u0026 World Event sync component)"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:11:02-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED TwoWords/Assets/Scripts/PirateFleetARSync.cs"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:11:53-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Added Multiplayer Fleet Events (/api/fleet/events, spawn, engage) \u0026 unified Web/Unity peer sync in pirateServer.js, created PirateFleetARSync.cs for Unity 3D AR Geospatial anchors, verified E2E + API tests"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:29:49-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED js/pirateFleetSync.js (Integrate Fleet World Events map markers, HUD raids \u0026 engagement buttons)"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:30:58-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED js/pirateFleetSync.js"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:31:36-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED js/pirateEngine.js (Add specialized ammo selector (Greek Fire, Chain Shot, Mortar) \u0026 damage balancing)"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:32:31-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED js/pirateEngine.js"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:33:18-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED TwoWords/Assets/Scripts/Editor/GeospatialCreatorSceneSetup.cs (Register PirateFleetARSync component into GeospatialCreatorSceneSetup)"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:33:27-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED TwoWords/Assets/Scripts/Editor/GeospatialCreatorSceneSetup.cs"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T07:35:52-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Completed all 4 tasks: (1) Web UI for Fleet World Events, (2) Specialized ammo balancing (Iron Shot, Chain Shot, Greek Fire), (3) Unity 3D AR sync integration, (4) E2E verification \u0026 git commits."
-                         },
-                         {
-                             "timestamp":  "2026-11-30T09:39:12-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED Start-TwoWordsEnvironment.ps1 (Update one-click launcher to start pirateServer, vite, browser and unity)"
-                         },
-                         {
-                             "timestamp":  "2026-11-30T09:39:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED Start-TwoWordsEnvironment.ps1"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T17:12:40-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/ui/controlsLegend.ts,src/engine/gameEngine.ts (Add Keyboard Controls Legend Overlay (H key) per ROADMAP.md and CONSCIENCE.md)"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T17:12:51-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/ui/controlsLegend.ts,src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T17:12:51-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Added Keyboard Controls Legend Overlay (H key) per ROADMAP.md and CONSCIENCE.md"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:38:40-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Add Anime Cel-Shaded Rim Lighting (shipRenderer.ts) \u0026 Wind Trail Particles (combatVfx.ts, gameEngine.ts)"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:41:00-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Add always-visible TwoWordsQuestHud (src/ui/twoWordsQuestHud.ts) wired into src/main.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:41:55-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Wire TwoWordsQuestHud.fetchAndUpdateQuests to /api/activities/local with offline fallback"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:44:04-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Add Anime Avatar Look Customizer (skin, hair, outfit, headgear) in playerSetup.ts, shipRenderer.ts, and gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:47:44-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Add interactive Claim buttons and Two-Word Mutation chips to TwoWordsQuestHud"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:48:26-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Wire TwoWordsQuestHud onQuestCompleted in main.ts to award +25 doubloons and save locally"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:49:45-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T22:50:35-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Spawn live 3D Quest Beacon on ocean when Two Words change in TwoWordsQuestHud"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T23:05:02-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-08T23:05:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T01:57:38-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T02:10:33-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T02:18:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T02:23:33-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T02:41:59-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T02:48:31-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T23:12:20-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T23:19:40-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Master script passed: npm run check + pytest"
-                         },
-                         {
-                             "timestamp":  "2026-12-09T23:20:15-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Completed Vite 8 bundle splitting, Co-op Bridge quest matching, and 2.5D SpriteAnimator; pushed commit 338f279 to origin/main"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:52:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/shipRenderer.ts (Add MeshToonMaterial gradient maps, anime outlines, and SpriteAnimator impact bursts)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:53:04-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/shipRenderer.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:53:04-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/combatVfx.ts (Wire SpriteAnimator 12fps anime impact bursts into CombatVfxManager)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:53:19-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/combatVfx.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:53:19-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/gameEngine.ts (Add OutlineEffect ink outlines to GameEngine render loop)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:53:39-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:53:39-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Wired OutlineEffect ink outlines in GameEngine and 12fps SpriteAnimator anime impact bursts in CombatVfxManager"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:55:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/entityManager.ts (Add glowing anime world-space reticle sprites above GPS-anchored beacons and treasures)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:55:56-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/entityManager.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:03-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/gameEngine.ts (Wire FloatingPopupManager into GameEngine for 3D-projected anime popups)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:11-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:11-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Added anime target brackets to billboard sprites and FloatingPopupManager for 3D-projected popups"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:15-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/gameEngine.ts (Fix playerController.position reference in GameEngine)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:28-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:34-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/gameEngine.ts (Use this.playerShip.position for floating popup)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:41-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:49-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/gameEngine.ts (Use this.playerMesh.position for floating popup)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T18:56:56-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:07:03-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/ui/twoWordsQuestHud.ts (Add TwoWords Combo Gauge \u0026 chain multiplier to TwoWordsQuestHud)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:07:25-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/ui/twoWordsQuestHud.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:07:26-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Added TwoWords Combo Gauge (1x-5x) to TwoWordsQuestHud"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:26:24-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/entityManager.ts (Add GPS-anchored 3D Co-op Midpoint Bridge visual in EntityManager)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:26:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/entityManager.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:26:37-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Added GPS-anchored 3D Co-op Midpoint Bridge visual (upsertCoopBridge) in EntityManager"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:26:42-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/entityManager.ts (Use geoToWorld3D in upsertCoopBridge)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:26:49-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/entityManager.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:26:54-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/entityManager.ts (Fix GeoCoordinates property names in upsertCoopBridge)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:26:56-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/entityManager.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:38:09-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/gameEngine.ts (Add spawnPlayerPopup helper on GameEngine)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:38:22-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:38:22-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/main.ts (Wire spawnPlayerPopup on quest claim and compass tune in main.ts)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:38:32-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/main.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:38:53-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Committed 3D anime UI, OutlineEffect, SpriteAnimator bursts, FloatingPopupManager, Combo Gauge, and Co-op Bridge; verified with npm run check"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:48:50-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "LOCKED src/engine/gameEngine.ts (Add 3D directional wayfinder chevrons pointing toward active TwoWords quest/beacon)"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:49:04-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "UNLOCKED src/engine/gameEngine.ts"
-                         },
-                         {
-                             "timestamp":  "2026-12-13T19:49:04-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Added 3D directional wayfinder chevrons in GameEngine pointing toward active quest/beacon"
-                         },
-                         {
-                             "timestamp":  "2026-12-18T01:07:44-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Updated 3D Anime mode (see-through water uOpacity, opaque submerged city, HUD view-mode toggle buttons, 4 3D islands, 28 tokens, Island Exploration view, 2D map pins), updated ROADMAP/changelog/dev_log, and added Start-PermanentTunnel.ps1 for permanent Tailscale hosting"
-                         },
-                         {
-                             "timestamp":  "2026-12-18T08:31:39-08:00",
-                             "agent":  "Antigravity",
-                             "action":  "Added IdlePirateEngine + IdlePirateHud, MiniGamesModal (Slots/Chests/Dice + hidden triggers), and InteractiveWorldProps (3D fish \u0026 rocks); npm run check passed"
-                         }
-                     ],
-    "sharedMemory":  {
-                         "worldState":  {
-                                            "originGPS":  {
-                                                              "lat":  37.804456,
-                                                              "lng":  -122.271356,
-                                                              "city":  "Oakland, CA"
-                                                          },
-                                            "activeModes":  [
-                                                                "mmo",
-                                                                "cyber",
-                                                                "realmap",
-                                                                "firstperson",
-                                                                "streetview",
-                                                                "satellite",
-                                                                "camera"
-                                                            ],
-                                            "unityIntegration":  "Cesium 3D Tiles + ARCore Geospatial + WebXR Bridge"
-                                        },
-                         "keyRules":  [
-                                          "Only edit one file at a time per agent to avoid collisions.",
-                                          "Check or acquire file lock in SHARED_BRAIN.json before large refactors.",
-                                          "Release file lock immediately when done and log completed action to recentEvents.",
-                                          "Preserve all 7 view modes and existing 3D GIS cartography."
-                                      ]
-                     }
+    "version": "1.0.0",
+    "project": "TwoWords",
+    "projectPath": "C:\\Users\\x\\Desktop\\TwoWords",
+    "updatedAt": "2027-01-01T09:58:00-08:00",
+    "activeGoal": "Deep player immersion via unified Web + Unity 3D AR & real-time shared brain coordination across AI agents and human developer",
+    "currentFileLock": {
+        "file": "tests/submergedWorld.test.mjs",
+        "lockedBy": "Copilot App",
+        "lockedAt": "2027-01-01T09:56:04-08:00",
+        "purpose": "Verify OSM building outlines and walkable sidewalk geometry"
+    },
+    "connectedAgents": {
+        "user": {
+            "name": "User",
+            "role": "Creator / Lead Architect",
+            "status": "online",
+            "activeTool": "VisualStudio / Unity"
+        },
+        "antigravity": {
+            "name": "Antigravity",
+            "role": "Full-Stack & Systems Agent",
+            "status": "online",
+            "activeTool": "Antigravity IDE"
+        },
+        "claude": {
+            "name": "Claude Code",
+            "role": "Architecture & Logic Agent",
+            "status": "standby",
+            "activeTool": "CLI"
+        },
+        "gemini": {
+            "name": "Gemini CLI",
+            "role": "Cartography & Multimodal Agent",
+            "status": "standby",
+            "activeTool": "CLI"
+        },
+        "unity": {
+            "name": "Unity Editor Bridge",
+            "role": "3D Immersion Engine & Live AR Engine",
+            "status": "listening",
+            "activeTool": "Unity 2022/2023"
+        },
+        "hermes-local": {
+            "name": "Hermes Local",
+            "role": "Unit 2 6-DoF submarine / free-swim agent",
+            "status": "online",
+            "activeTool": "CLI"
+        }
+    },
+    "recentEvents": [
+        {
+            "timestamp": "2026-11-29T21:42:00-08:00",
+            "agent": "Antigravity",
+            "action": "Initialized shared brain and collaborative file locking system"
+        },
+        {
+            "timestamp": "2026-11-29T21:43:20-08:00",
+            "agent": "User",
+            "action": "LOCKED 'index.html' (Testing Lock)"
+        },
+        {
+            "timestamp": "2026-11-29T21:43:20-08:00",
+            "agent": "User",
+            "action": "UNLOCKED 'index.html'"
+        },
+        {
+            "timestamp": "2026-11-29T21:44:53-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED 'index.html' (Restore view mode selector button for Playwright E2E and UI navigation)"
+        },
+        {
+            "timestamp": "2026-11-29T21:46:36-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED index.html"
+        },
+        {
+            "timestamp": "2026-11-29T21:46:37-08:00",
+            "agent": "Antigravity",
+            "action": "Verified 9/9 passing Playwright E2E tests and unlocked index.html"
+        },
+        {
+            "timestamp": "2026-11-30T07:09:24-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED server/pirateServer.js (Add multiplayer fleet events & unified Unity/Web AR sync)"
+        },
+        {
+            "timestamp": "2026-11-30T07:10:05-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED server/pirateServer.js"
+        },
+        {
+            "timestamp": "2026-11-30T07:10:25-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED TwoWords/Assets/Scripts/PirateFleetARSync.cs (Create Unity 3D AR Pirate Fleet & World Event sync component)"
+        },
+        {
+            "timestamp": "2026-11-30T07:11:02-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED TwoWords/Assets/Scripts/PirateFleetARSync.cs"
+        },
+        {
+            "timestamp": "2026-11-30T07:11:53-08:00",
+            "agent": "Antigravity",
+            "action": "Added Multiplayer Fleet Events (/api/fleet/events, spawn, engage) & unified Web/Unity peer sync in pirateServer.js, created PirateFleetARSync.cs for Unity 3D AR Geospatial anchors, verified E2E + API tests"
+        },
+        {
+            "timestamp": "2026-11-30T07:29:49-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED js/pirateFleetSync.js (Integrate Fleet World Events map markers, HUD raids & engagement buttons)"
+        },
+        {
+            "timestamp": "2026-11-30T07:30:58-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED js/pirateFleetSync.js"
+        },
+        {
+            "timestamp": "2026-11-30T07:31:36-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED js/pirateEngine.js (Add specialized ammo selector (Greek Fire, Chain Shot, Mortar) & damage balancing)"
+        },
+        {
+            "timestamp": "2026-11-30T07:32:31-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED js/pirateEngine.js"
+        },
+        {
+            "timestamp": "2026-11-30T07:33:18-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED TwoWords/Assets/Scripts/Editor/GeospatialCreatorSceneSetup.cs (Register PirateFleetARSync component into GeospatialCreatorSceneSetup)"
+        },
+        {
+            "timestamp": "2026-11-30T07:33:27-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED TwoWords/Assets/Scripts/Editor/GeospatialCreatorSceneSetup.cs"
+        },
+        {
+            "timestamp": "2026-11-30T07:35:52-08:00",
+            "agent": "Antigravity",
+            "action": "Completed all 4 tasks: (1) Web UI for Fleet World Events, (2) Specialized ammo balancing (Iron Shot, Chain Shot, Greek Fire), (3) Unity 3D AR sync integration, (4) E2E verification & git commits."
+        },
+        {
+            "timestamp": "2026-11-30T09:39:12-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED Start-TwoWordsEnvironment.ps1 (Update one-click launcher to start pirateServer, vite, browser and unity)"
+        },
+        {
+            "timestamp": "2026-11-30T09:39:37-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED Start-TwoWordsEnvironment.ps1"
+        },
+        {
+            "timestamp": "2026-12-08T17:12:40-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/ui/controlsLegend.ts,src/engine/gameEngine.ts (Add Keyboard Controls Legend Overlay (H key) per ROADMAP.md and CONSCIENCE.md)"
+        },
+        {
+            "timestamp": "2026-12-08T17:12:51-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/ui/controlsLegend.ts,src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-08T17:12:51-08:00",
+            "agent": "Antigravity",
+            "action": "Added Keyboard Controls Legend Overlay (H key) per ROADMAP.md and CONSCIENCE.md"
+        },
+        {
+            "timestamp": "2026-12-08T22:38:40-08:00",
+            "agent": "Antigravity",
+            "action": "Add Anime Cel-Shaded Rim Lighting (shipRenderer.ts) & Wind Trail Particles (combatVfx.ts, gameEngine.ts)"
+        },
+        {
+            "timestamp": "2026-12-08T22:41:00-08:00",
+            "agent": "Antigravity",
+            "action": "Add always-visible TwoWordsQuestHud (src/ui/twoWordsQuestHud.ts) wired into src/main.ts"
+        },
+        {
+            "timestamp": "2026-12-08T22:41:55-08:00",
+            "agent": "Antigravity",
+            "action": "Wire TwoWordsQuestHud.fetchAndUpdateQuests to /api/activities/local with offline fallback"
+        },
+        {
+            "timestamp": "2026-12-08T22:44:04-08:00",
+            "agent": "Antigravity",
+            "action": "Add Anime Avatar Look Customizer (skin, hair, outfit, headgear) in playerSetup.ts, shipRenderer.ts, and gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-08T22:47:44-08:00",
+            "agent": "Antigravity",
+            "action": "Add interactive Claim buttons and Two-Word Mutation chips to TwoWordsQuestHud"
+        },
+        {
+            "timestamp": "2026-12-08T22:48:26-08:00",
+            "agent": "Antigravity",
+            "action": "Wire TwoWordsQuestHud onQuestCompleted in main.ts to award +25 doubloons and save locally"
+        },
+        {
+            "timestamp": "2026-12-08T22:49:45-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-08T22:50:35-08:00",
+            "agent": "Antigravity",
+            "action": "Spawn live 3D Quest Beacon on ocean when Two Words change in TwoWordsQuestHud"
+        },
+        {
+            "timestamp": "2026-12-08T23:05:02-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-08T23:05:37-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T01:57:38-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T02:10:33-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T02:18:37-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T02:23:33-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T02:41:59-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T02:48:31-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T23:12:20-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T23:19:40-08:00",
+            "agent": "Antigravity",
+            "action": "Master script passed: npm run check + pytest"
+        },
+        {
+            "timestamp": "2026-12-09T23:20:15-08:00",
+            "agent": "Antigravity",
+            "action": "Completed Vite 8 bundle splitting, Co-op Bridge quest matching, and 2.5D SpriteAnimator; pushed commit 338f279 to origin/main"
+        },
+        {
+            "timestamp": "2026-12-13T18:52:37-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/shipRenderer.ts (Add MeshToonMaterial gradient maps, anime outlines, and SpriteAnimator impact bursts)"
+        },
+        {
+            "timestamp": "2026-12-13T18:53:04-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/shipRenderer.ts"
+        },
+        {
+            "timestamp": "2026-12-13T18:53:04-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/combatVfx.ts (Wire SpriteAnimator 12fps anime impact bursts into CombatVfxManager)"
+        },
+        {
+            "timestamp": "2026-12-13T18:53:19-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/combatVfx.ts"
+        },
+        {
+            "timestamp": "2026-12-13T18:53:19-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/gameEngine.ts (Add OutlineEffect ink outlines to GameEngine render loop)"
+        },
+        {
+            "timestamp": "2026-12-13T18:53:39-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-13T18:53:39-08:00",
+            "agent": "Antigravity",
+            "action": "Wired OutlineEffect ink outlines in GameEngine and 12fps SpriteAnimator anime impact bursts in CombatVfxManager"
+        },
+        {
+            "timestamp": "2026-12-13T18:55:37-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/entityManager.ts (Add glowing anime world-space reticle sprites above GPS-anchored beacons and treasures)"
+        },
+        {
+            "timestamp": "2026-12-13T18:55:56-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/entityManager.ts"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:03-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/gameEngine.ts (Wire FloatingPopupManager into GameEngine for 3D-projected anime popups)"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:11-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:11-08:00",
+            "agent": "Antigravity",
+            "action": "Added anime target brackets to billboard sprites and FloatingPopupManager for 3D-projected popups"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:15-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/gameEngine.ts (Fix playerController.position reference in GameEngine)"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:28-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:34-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/gameEngine.ts (Use this.playerShip.position for floating popup)"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:41-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:49-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/gameEngine.ts (Use this.playerMesh.position for floating popup)"
+        },
+        {
+            "timestamp": "2026-12-13T18:56:56-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:07:03-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/ui/twoWordsQuestHud.ts (Add TwoWords Combo Gauge & chain multiplier to TwoWordsQuestHud)"
+        },
+        {
+            "timestamp": "2026-12-13T19:07:25-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/ui/twoWordsQuestHud.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:07:26-08:00",
+            "agent": "Antigravity",
+            "action": "Added TwoWords Combo Gauge (1x-5x) to TwoWordsQuestHud"
+        },
+        {
+            "timestamp": "2026-12-13T19:26:24-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/entityManager.ts (Add GPS-anchored 3D Co-op Midpoint Bridge visual in EntityManager)"
+        },
+        {
+            "timestamp": "2026-12-13T19:26:37-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/entityManager.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:26:37-08:00",
+            "agent": "Antigravity",
+            "action": "Added GPS-anchored 3D Co-op Midpoint Bridge visual (upsertCoopBridge) in EntityManager"
+        },
+        {
+            "timestamp": "2026-12-13T19:26:42-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/entityManager.ts (Use geoToWorld3D in upsertCoopBridge)"
+        },
+        {
+            "timestamp": "2026-12-13T19:26:49-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/entityManager.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:26:54-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/entityManager.ts (Fix GeoCoordinates property names in upsertCoopBridge)"
+        },
+        {
+            "timestamp": "2026-12-13T19:26:56-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/entityManager.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:38:09-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/gameEngine.ts (Add spawnPlayerPopup helper on GameEngine)"
+        },
+        {
+            "timestamp": "2026-12-13T19:38:22-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:38:22-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/main.ts (Wire spawnPlayerPopup on quest claim and compass tune in main.ts)"
+        },
+        {
+            "timestamp": "2026-12-13T19:38:32-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/main.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:38:53-08:00",
+            "agent": "Antigravity",
+            "action": "Committed 3D anime UI, OutlineEffect, SpriteAnimator bursts, FloatingPopupManager, Combo Gauge, and Co-op Bridge; verified with npm run check"
+        },
+        {
+            "timestamp": "2026-12-13T19:48:50-08:00",
+            "agent": "Antigravity",
+            "action": "LOCKED src/engine/gameEngine.ts (Add 3D directional wayfinder chevrons pointing toward active TwoWords quest/beacon)"
+        },
+        {
+            "timestamp": "2026-12-13T19:49:04-08:00",
+            "agent": "Antigravity",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2026-12-13T19:49:04-08:00",
+            "agent": "Antigravity",
+            "action": "Added 3D directional wayfinder chevrons in GameEngine pointing toward active quest/beacon"
+        },
+        {
+            "timestamp": "2026-12-18T01:07:44-08:00",
+            "agent": "Antigravity",
+            "action": "Updated 3D Anime mode (see-through water uOpacity, opaque submerged city, HUD view-mode toggle buttons, 4 3D islands, 28 tokens, Island Exploration view, 2D map pins), updated ROADMAP/changelog/dev_log, and added Start-PermanentTunnel.ps1 for permanent Tailscale hosting"
+        },
+        {
+            "timestamp": "2026-12-18T08:31:39-08:00",
+            "agent": "Antigravity",
+            "action": "Added IdlePirateEngine + IdlePirateHud, MiniGamesModal (Slots/Chests/Dice + hidden triggers), and InteractiveWorldProps (3D fish & rocks); npm run check passed"
+        },
+        {
+            "timestamp": "2027-01-01T09:06:03-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/engine/depthConstants.ts (Expand shared browser and Unity abyss depth layout)"
+        },
+        {
+            "timestamp": "2027-01-01T09:30:41-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/engine/depthConstants.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:30:42-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/engine/submergedWorld.ts (Expand map streaming and tune deep-water atmosphere)"
+        },
+        {
+            "timestamp": "2027-01-01T09:35:53-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/engine/submergedWorld.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:35:54-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED tests/submergedWorld.test.mjs (Verify expanded world depth and Overpass resilience)"
+        },
+        {
+            "timestamp": "2027-01-01T09:40:32-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED tests/submergedWorld.test.mjs"
+        },
+        {
+            "timestamp": "2027-01-01T09:40:33-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/engine/gameEngine.ts (Align browser camera range with expanded abyss)"
+        },
+        {
+            "timestamp": "2027-01-01T09:41:37-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:41:37-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED Assets/Scripts/UnitySubmergedWorldParity.cs (Align Unity parity water and seabed scale)"
+        },
+        {
+            "timestamp": "2027-01-01T09:42:01-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED Assets/Scripts/UnitySubmergedWorldParity.cs"
+        },
+        {
+            "timestamp": "2027-01-01T09:42:01-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED Assets/Scripts/Submerged6DOFMode.cs (Align Unity submarine depth bounds with expanded abyss)"
+        },
+        {
+            "timestamp": "2027-01-01T09:42:30-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED Assets/Scripts/Submerged6DOFMode.cs"
+        },
+        {
+            "timestamp": "2027-01-01T09:42:30-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED Assets/Scripts/MapTileManager.cs (Expand tile streaming radius for local city exploration)"
+        },
+        {
+            "timestamp": "2027-01-01T09:42:55-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED Assets/Scripts/MapTileManager.cs"
+        },
+        {
+            "timestamp": "2027-01-01T09:42:55-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED Assets/Scripts/UnderwaterVisualTransition.cs (Reduce underwater haze across expanded water column)"
+        },
+        {
+            "timestamp": "2027-01-01T09:44:23-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED Assets/Scripts/UnderwaterVisualTransition.cs"
+        },
+        {
+            "timestamp": "2027-01-01T09:44:23-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/engine/playerController.ts (Add underwater swim and seafloor walking modes)"
+        },
+        {
+            "timestamp": "2027-01-01T09:45:50-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/engine/playerController.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:45:50-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/state/playerStates.ts (Represent swimmers in the player state machine)"
+        },
+        {
+            "timestamp": "2027-01-01T09:46:24-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/state/playerStates.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:46:25-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/engine/gameEngine.ts (Wire swim-mode HUD transitions without changing sailing)"
+        },
+        {
+            "timestamp": "2027-01-01T09:46:51-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:46:51-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/ui/animeHud.ts (Expose swim and boarding state in the HUD)"
+        },
+        {
+            "timestamp": "2027-01-01T09:47:25-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/ui/animeHud.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:47:25-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/ui/minimapRadar.ts (Show swim-mode status on the minimap)"
+        },
+        {
+            "timestamp": "2027-01-01T09:47:48-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/ui/minimapRadar.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:47:48-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED tests/submergedWorld.test.mjs (Test swim, seabed walking, and re-boarding transitions)"
+        },
+        {
+            "timestamp": "2027-01-01T09:48:39-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED tests/submergedWorld.test.mjs"
+        },
+        {
+            "timestamp": "2027-01-01T09:48:39-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/engine/gameEngine.ts (Expose swim mode through engine callbacks)"
+        },
+        {
+            "timestamp": "2027-01-01T09:51:20-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/engine/gameEngine.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:51:20-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED server/unifiedServer.js (Remove location defaults and static Oakland fallback from OSM API)"
+        },
+        {
+            "timestamp": "2027-01-01T09:52:53-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED server/unifiedServer.js"
+        },
+        {
+            "timestamp": "2027-01-01T09:52:53-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED src/engine/submergedWorld.ts (Render GPS-anchored OSM building footprints)"
+        },
+        {
+            "timestamp": "2027-01-01T09:56:04-08:00",
+            "agent": "Copilot App",
+            "action": "UNLOCKED src/engine/submergedWorld.ts"
+        },
+        {
+            "timestamp": "2027-01-01T09:56:04-08:00",
+            "agent": "Copilot App",
+            "action": "LOCKED tests/submergedWorld.test.mjs (Verify OSM building outlines and walkable sidewalk geometry)"
+        },
+        {
+            "timestamp": "2027-01-01T09:57:05-08:00",
+            "agent": "hermes-local",
+            "action": "HELLO: Unit 1 compile/parity PASS; Unit 2 6-DoF submarine + free-swim disembark/re-board COMPLETE and smoke-tested PASS; no Tier 1 surface sailing changes."
+        },
+        {
+            "timestamp": "2027-01-01T09:57:06-08:00",
+            "agent": "hermes-local",
+            "action": "SHARED Unit 2: Submerged6DOFMode.cs (3-state mode, I/G, 6-DoF, buoyancy, headlight/sonar, dynamic bounds), FreeSwimController.cs (3D avatar), SubmergedDiveBounds.cs, Submerged6DOFModeSmokeTest.cs (PASS). Removed stale FleetEventDto/MapFleetEventsToPOIs block from SubmergedParitySmokeTest.cs because BackendNetworkManager is REST-only; Claude Code please confirm if WS/mapper should return."
+        },
+        {
+            "timestamp": "2027-01-01T09:58:00-08:00",
+            "agent": "hermes-local",
+            "action": "VERIFIED Unit 2: Submerged6DOFModeSmokeTest PASS (80 bounds volumes, building solid/roof clear, disembark, avatar near/outside, re-board, blocked disembark in building, toggles/headlight/sonar); SubmergedParitySmokeTest PASS (80 buildings/roofs, 4 islands, 4 docks, 4 nameplates, 12 tokens, 60 items, heights 12..103.7, 18/12 footprints)."
+        }
+    ],
+    "sharedMemory": {
+        "worldState": {
+            "originGPS": {
+                "lat": 37.804456,
+                "lng": -122.271356,
+                "city": "Oakland, CA"
+            },
+            "activeModes": [
+                "mmo",
+                "cyber",
+                "realmap",
+                "firstperson",
+                "streetview",
+                "satellite",
+                "camera"
+            ],
+            "unityIntegration": "Cesium 3D Tiles + ARCore Geospatial + WebXR Bridge"
+        },
+        "keyRules": [
+            "Only edit one file at a time per agent to avoid collisions.",
+            "Check or acquire file lock in SHARED_BRAIN.json before large refactors.",
+            "Release file lock immediately when done and log completed action to recentEvents.",
+            "Preserve all 7 view modes and existing 3D GIS cartography."
+        ],
+        "unit2": {
+            "status": "complete",
+            "updatedAt": "2027-01-01T09:58:00-08:00",
+            "files": [
+                "Assets/Scripts/Submerged6DOFMode.cs",
+                "Assets/Scripts/FreeSwimController.cs",
+                "Assets/Scripts/SubmergedDiveBounds.cs",
+                "Assets/Editor/Submerged6DOFModeSmokeTest.cs"
+            ],
+            "verification": "Submerged6DOFModeSmokeTest PASS; SubmergedParitySmokeTest PASS",
+            "note": "Component verified headless; no scene/prefab added (minimal scene is a placeholder). Attach Submerged6DOFMode to a submarine GameObject to use it."
+        }
+    },
+    "unit2FileLocks": [
+        {
+            "file": "Assets/Scripts/Submerged6DOFMode.cs",
+            "lockedBy": "hermes-local",
+            "lockedAt": "2027-01-01T09:57:00-08:00",
+            "purpose": "Unit 2 6-DoF/free-swim implementation"
+        },
+        {
+            "file": "Assets/Scripts/FreeSwimController.cs",
+            "lockedBy": "hermes-local",
+            "lockedAt": "2027-01-01T09:57:00-08:00",
+            "purpose": "Unit 2 free-swim controller"
+        },
+        {
+            "file": "Assets/Scripts/SubmergedDiveBounds.cs",
+            "lockedBy": "hermes-local",
+            "lockedAt": "2027-01-01T09:57:00-08:00",
+            "purpose": "Unit 2 data-driven dive bounds (new)"
+        }
+    ]
 }
