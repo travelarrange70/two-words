@@ -1,5 +1,6 @@
 const { EventEmitter } = require('events');
 const crypto = require('crypto');
+const { createEventEnvelope } = require('../pipeline/eventEnvelope');
 
 let Redis = null;
 try {
@@ -123,7 +124,7 @@ class MessageBroker extends EventEmitter {
       return { eventId, deduplicated: true };
     }
 
-    const envelope = {
+    const envelope = createEventEnvelope({
       eventId,
       stageType,
       payload,
@@ -132,8 +133,9 @@ class MessageBroker extends EventEmitter {
         instanceId: this.instanceId,
         publishedAt: Date.now(),
       },
+      instanceId: this.instanceId,
       attempts: 0,
-    };
+    });
     this.stats.published += 1;
 
     if (this.redisReady && this.pubClient) {
