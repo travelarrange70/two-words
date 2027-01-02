@@ -23,6 +23,7 @@ const aiAgent = require('./services/aiAgentService');
 const wordEngine = require('./services/wordEngineService');
 const gisService = require('./services/gisService');
 const algorithmicEngine = require('./services/algorithmicEngine');
+const { createOrderReference, processStripeEvent } = require('./services/stripeWebhook');
 
 const OAKLAND_CENTER = { latitude: 37.804456, longitude: -122.271356 };
 const MAX_FLEET_EVENTS = 12;
@@ -354,6 +355,31 @@ async function startUnifiedServer(options = {}) {
   if (config.nodeEnv !== 'test') {
     app.use(morgan(':method :url :status :res[content-length] - :response-time ms'));
   }
+  // Stripe webhooks need the raw body for signature verification, so this route is
+  // registered before the JSON body parser and before the API rate limiter.
+  app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
+    if (!stripe || !config.stripeWebhookSecret) {
+      return res.status(503).json({ received: false, error: 'Stripe webhook is not configured (STRIPE_WEBHOOK_SECRET missing)' });
+    }
+    const signature = req.headers['stripe-signature'];
+    if (!signature) return res.status(400).json({ received: false, error: 'Missing stripe-signature header' });
+
+    let event;
+    try {
+      event = stripe.webhooks.constructEvent(req.body, signature, config.stripeWebhookSecret);
+    } catch (err) {
+      return res.status(400).json({ received: false, error: `Signature verification failed: ${err.message}` });
+    }
+
+    try {
+      const result = await processStripeEvent(event, persistence, SHOP_ITEMS);
+      return res.status(200).json({ received: true, ...result });
+    } catch (err) {
+      console.warn('[Stripe webhook] processing failed:', err.message);
+      return res.status(400).json({ received: false, error: err.message });
+    }
+  });
+
   app.use(express.json({ limit: '256kb' }));
 
   const apiLimiter = rateLimit({
@@ -1433,10 +1459,11 @@ async function startUnifiedServer(options = {}) {
       const { itemId, playerId = 'p3' } = req.body || {};
       const item = SHOP_ITEMS[itemId];
       if (!item) return res.status(400).json({ success: false, error: 'Invalid item ID' });
+      const orderRef = createOrderReference();
       const paymentIntent = await stripe.paymentIntents.create({
         amount: item.amount,
         currency: 'usd',
-        metadata: { itemId, playerId, doubloons: item.doubloons || 0, ship: item.ship || '' },
+        metadata: { orderRef, itemId, playerId, doubloons: item.doubloons || 0, ship: item.ship || '' },
         description: `TwoWords Store: ${item.name}`,
       });
       res.json({
@@ -1467,6 +1494,7 @@ async function startUnifiedServer(options = {}) {
         return res.status(403).json({ success: false, error: 'Origin not allowed' });
       }
       const origin = requestOrigin || config.appUrl || `http://localhost:${config.port}`;
+      const orderRef = createOrderReference();
       const session = await stripe.checkout.sessions.create({
         payment_method_types: ['card'],
         line_items: [
@@ -1483,7 +1511,7 @@ async function startUnifiedServer(options = {}) {
           },
         ],
         mode: 'payment',
-        metadata: { itemId, playerId, doubloons: item.doubloons || 0 },
+        metadata: { orderRef, itemId, playerId, doubloons: item.doubloons || 0 },
         success_url: `${origin}/?payment=success&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/?payment=cancelled`,
       });
@@ -1497,26 +1525,39 @@ async function startUnifiedServer(options = {}) {
     if (!stripe) return res.status(503).json({ success: false, error: 'Stripe is not configured (STRIPE_SECRET_KEY missing)' });
     try {
       const { paymentIntentId, sessionId } = req.body || {};
-      let metadata = null;
-      let isPaid = false;
+      let object = null;
+      let type = '';
       if (paymentIntentId) {
         const intent = await stripe.paymentIntents.retrieve(paymentIntentId);
-        isPaid = intent.status === 'succeeded';
-        metadata = intent.metadata;
+        if (intent.status !== 'succeeded') return res.status(400).json({ success: false, error: 'Payment not completed' });
+        object = intent;
+        type = 'payment_intent.succeeded';
       } else if (sessionId) {
         const session = await stripe.checkout.sessions.retrieve(sessionId);
-        isPaid = session.payment_status === 'paid';
-        metadata = session.metadata;
+        if (session.payment_status !== 'paid') return res.status(400).json({ success: false, error: 'Payment not completed' });
+        object = session;
+        type = 'checkout.session.completed';
       }
-      if (!isPaid || !metadata) return res.status(400).json({ success: false, error: 'Payment not completed' });
+      if (!object) return res.status(400).json({ success: false, error: 'Missing paymentIntentId or sessionId' });
 
-      const doubloonBonus = parseInt(metadata.doubloons, 10) || 0;
-      const existing = doubloonBonus > 0 ? await persistence.creditPlayer(metadata.playerId, doubloonBonus, 0) : null;
+      // Same idempotent award path as the webhook, so a client confirmation can
+      // never double-award an order the webhook already credited.
+      const result = await processStripeEvent(
+        { id: paymentIntentId || sessionId, type, data: { object } },
+        persistence,
+        SHOP_ITEMS
+      );
+      if (result.ignored) return res.status(400).json({ success: false, error: 'Payment not completed' });
+
+      const entry = persistence.findLeaderboardEntry(object.metadata?.playerId);
       res.json({
         success: true,
-        message: `Purchase confirmed! Granted ${doubloonBonus} doubloons.`,
-        doubloonsAwarded: doubloonBonus,
-        newTotal: existing ? existing.doubloons : null,
+        message: result.duplicate
+          ? 'Purchase already credited.'
+          : `Purchase confirmed! Granted ${result.doubloonsAwarded} Doubloons.`,
+        duplicate: result.duplicate,
+        doubloonsAwarded: result.doubloonsAwarded,
+        newTotal: entry ? entry.doubloons : null,
       });
     } catch (error) {
       res.status(500).json({ success: false, error: error.message });

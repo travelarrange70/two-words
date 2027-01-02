@@ -25,6 +25,7 @@ class PersistenceStore {
     this.pgReady = false;
     this.leaderboard = DEFAULT_LEADERBOARD.map((row) => ({ ...row }));
     this.dlqEntries = [];
+    this.processedStripeOrders = new Set();
   }
 
   async init() {
@@ -107,6 +108,84 @@ class PersistenceStore {
       }
     }
     return entry;
+  }
+
+  /**
+   * Idempotently credits a Stripe purchase. The order reference is the idempotency
+   * key, so a webhook retry or a confirm-order call racing the webhook returns
+   * duplicate=true instead of awarding twice. In PostgreSQL the order row and the
+   * leaderboard update commit together; in the file+memory fallback an in-memory
+   * set plays that role (lost on restart, which only affects un-persisted mode).
+   */
+  async creditStripeOrder(orderRef, playerId, itemId, doubloons) {
+    const ref = String(orderRef || '').slice(0, 200);
+    const player = String(playerId || '').slice(0, 64);
+    const item = String(itemId || '').slice(0, 64);
+    const amount = Math.max(0, Math.floor(Number(doubloons) || 0));
+
+    if (!ref || !player) {
+      const error = new Error('Stripe order is missing an order reference or player');
+      error.statusCode = 400;
+      throw error;
+    }
+
+    if (this.pgReady && this.pool) {
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        const claim = await client.query(
+          `INSERT INTO stripe_orders (order_ref, player_id, item_id, doubloons_awarded, status)
+           VALUES ($1, $2, $3, $4, 'awarded')
+           ON CONFLICT (order_ref) DO NOTHING
+           RETURNING order_ref`,
+          [ref, player, item, amount]
+        );
+        if (claim.rows.length === 0) {
+          await client.query('ROLLBACK');
+          return { duplicate: true, doubloonsAwarded: 0, orderRef: ref };
+        }
+
+        const updated = await client.query(
+          'UPDATE leaderboard SET doubloons = GREATEST(0, doubloons + $2), updated_at = NOW() WHERE id = $1',
+          [player, amount]
+        );
+        if (updated.rowCount === 0) {
+          // Unknown player: seed a minimal row so the purchase still lands.
+          await client.query(
+            `INSERT INTO leaderboard (id, name, doubloons)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (id) DO UPDATE
+               SET doubloons = GREATEST(0, leaderboard.doubloons + EXCLUDED.doubloons),
+                   updated_at = NOW()`,
+            [player, player, amount]
+          );
+        }
+
+        const entry = this.findLeaderboardEntry(player);
+        if (entry) entry.doubloons = Math.max(0, entry.doubloons + amount);
+        else this.leaderboard.push({ id: player, name: player, faction: 'Black Flag Corsairs', doubloons: amount, ship: 'The Sea Sparrow', wins: 0 });
+
+        await client.query('COMMIT');
+        return { duplicate: false, doubloonsAwarded: amount, orderRef: ref };
+      } catch (err) {
+        await client.query('ROLLBACK').catch(() => {});
+        throw err;
+      } finally {
+        client.release();
+      }
+    }
+
+    if (this.processedStripeOrders.has(ref)) {
+      return { duplicate: true, doubloonsAwarded: 0, orderRef: ref };
+    }
+    let entry = this.findLeaderboardEntry(player);
+    if (!entry) {
+      entry = { id: player, name: player, faction: 'Black Flag Corsairs', doubloons: 0, ship: 'The Sea Sparrow', wins: 0 };
+      this.leaderboard.push(entry);
+    }
+    entry.doubloons = Math.max(0, entry.doubloons + amount);
+    this.processedStripeOrders.add(ref);
+    return { duplicate: false, doubloonsAwarded: amount, orderRef: ref };
   }
 
   async upsertPlayerSave(playerId, playerData) {

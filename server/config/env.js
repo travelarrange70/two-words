@@ -74,6 +74,7 @@ function getConfig(overrides = {}) {
     wsSnapshotTickMs: Number(process.env.WS_SNAPSHOT_TICK_MS) || 200,
     engageCooldownMs: Number(process.env.ENGAGE_COOLDOWN_MS) || 250,
     stripeSecretKey: process.env.STRIPE_SECRET_KEY || '',
+    stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
     googleMapsApiKey: process.env.GOOGLE_MAPS_API_KEY || '',
     geminiApiKey: process.env.GEMINI_API_KEY || '',
     appUrl: process.env.APP_URL || '',
